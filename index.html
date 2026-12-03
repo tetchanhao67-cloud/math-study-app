@@ -24,6 +24,20 @@
   body.theme-jhs  { --primary: #2563eb; --primary-dark: #1d4ed8; --bg: #eff6ff; }
   body.theme-hs   { --primary: #7c3aed; --primary-dark: #6d28d9; --bg: #f5f3ff; }
 
+  /* 教師用・提示モード（画面共有・見せる用） */
+  body.teacher-present .keypad,
+  body.teacher-present .alpha-tray,
+  body.teacher-present .controls {
+    display: none !important;
+  }
+  body.teacher-present .question-text {
+    font-size: 26px;
+    padding: 18px 8px;
+  }
+  body.teacher-present .result-area {
+    font-size: 15px;
+  }
+
   * { box-sizing: border-box; touch-action: manipulation; }
   body {
     margin: 0;
@@ -40,22 +54,28 @@
   header {
     background: var(--primary);
     color: #fff;
-    padding: 9px 14px;
+    padding: 9px 12px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-weight: bold;
-    font-size: 15px;
+    font-size: 14px;
+    gap: 6px;
     flex-shrink: 0;
   }
   header button.nav-back {
     background: rgba(255,255,255,0.2);
     border: none;
     color: #fff;
-    padding: 5px 10px;
+    padding: 5px 9px;
     border-radius: 6px;
     font-size: 12px;
     font-weight: bold;
+    white-space: nowrap;
+  }
+  header button.teacher-toggle.active {
+    background: #facc15;
+    color: #1e293b;
   }
 
   .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
@@ -370,7 +390,10 @@
   <header>
     <button class="nav-back" onclick="goHome()">◀ メニュー</button>
     <span id="drillHeaderTitle">計算ドリル</span>
-    <span id="scoreDisplay" style="font-size:13px;">0 / 0</span>
+    <div style="display:flex; gap:5px; align-items:center;">
+      <button class="nav-back teacher-toggle" id="teacherBtn" onclick="toggleTeacherPresent()">教師提示</button>
+      <button class="nav-back" onclick="openNotebook()">ノート</button>
+    </div>
   </header>
 
   <div class="controls">
@@ -382,7 +405,7 @@
     <div class="card">
       <div class="top-row">
         <span class="unit-badge" id="unitBadge">単元</span>
-        <span class="hint-note">2乗: ² / 3乗: ³ / 分数: 3/4 / 複数: 2,-2</span>
+        <span class="hint-note" id="scoreDisplay">0 / 0</span>
       </div>
       <div class="question-text" id="questionText">読み込み中...</div>
       <div class="answer-box">
@@ -585,7 +608,6 @@ function fmtConst(c, isFirst = false) {
   return c < 0 ? ` - ${Math.abs(c)}` : ` + ${c}`;
 }
 
-/* ================= 小1〜小6・中1〜中3・高(数I・数II・数III・数A・数B・数C) 全単元 ================= */
 const CURRICULUM = {
   "小学校": {
     "【小1】1〜2けたのたし算・ひき算": () => {
@@ -803,7 +825,6 @@ const CURRICULUM = {
   },
 
   "高校": {
-    /* ===== 数I ===== */
     "【数I】たすき掛け因数分解": () => {
       const a = rand(2, 4), c = rand(1, 3), b = randNonZero(-5, 5), d = randNonZero(-5, 5);
       if (gcd(a, b) !== 1 || gcd(c, d) !== 1) return CURRICULUM["高校"]["【数I】たすき掛け因数分解"]();
@@ -826,8 +847,6 @@ const CURRICULUM = {
         steps: `分母・分子に √${k} を掛けます\n(${num}√${k}) / ${k} = ${m}√${k}`
       };
     },
-
-    /* ===== 数A ===== */
     "【数A】順列・組合せ (P / C)": () => {
       const n = rand(4, 7), r = rand(2, 3);
       if (rand(0, 1) === 0) {
@@ -856,8 +875,6 @@ const CURRICULUM = {
       const l = g * p * q;
       return { q: `${a} と ${b} の最小公倍数`, a: `${l}`, steps: `最大公約数 ${g} を用いて ${g}×${p}×${q} = ${l}` };
     },
-
-    /* ===== 数II ===== */
     "【数II】3次式の展開": () => {
       const p = randNonZero(-4, 4);
       const ans = `x³${fmtConst(3 * p, false)}x²${fmtConst(3 * p * p, false)}x${fmtConst(p ** 3, false)}`;
@@ -916,8 +933,6 @@ const CURRICULUM = {
         steps: `① 原始関数：${k1 === 1 ? "" : k1}x³ + ${k2 === 1 ? "" : k2}x²\n② [0→${u}] を代入して ${ans}`
       };
     },
-
-    /* ===== 数B ===== */
     "【数B】等差数列の一般項・和": () => {
       const a1 = rand(2, 10), d = rand(2, 6), n = rand(4, 7);
       if (rand(0, 1) === 0) {
@@ -953,8 +968,6 @@ const CURRICULUM = {
         steps: `Σ[k=1→n] k = n(n+1)/2 より\n${n} × ${n + 1} / 2 = ${ans}`
       };
     },
-
-    /* ===== 数III ===== */
     "【数III】数列・関数の極限": () => {
       const a = rand(2, 9), b = rand(2, 9);
       const ans = simplifyFraction(a, b);
@@ -981,8 +994,6 @@ const CURRICULUM = {
         steps: `∫ e^(kx) dx = (1/k)e^(kx) + C より\n(1/${k})e^(${k}x)+C`
       };
     },
-
-    /* ===== 数C ===== */
     "【数C】ベクトルの内積": () => {
       const x1 = randNonZero(-5, 5), y1 = randNonZero(-5, 5);
       const x2 = randNonZero(-5, 5), y2 = randNonZero(-5, 5);
@@ -1017,7 +1028,7 @@ const CURRICULUM = {
   }
 };
 
-const STORAGE_KEY = "math_master_onlyone_v5";
+const STORAGE_KEY = "math_master_onlyone_v6";
 let appData = {
   currentStudent: "ゲスト",
   students: {
@@ -1087,12 +1098,20 @@ function addStudentPrompt() {
   refreshStudentUI();
 }
 
+function toggleTeacherPresent() {
+  document.body.classList.toggle("teacher-present");
+  const btn = document.getElementById("teacherBtn");
+  btn.classList.toggle("active", document.body.classList.contains("teacher-present"));
+}
+
 function showScreen(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
 }
 
 function goHome() {
+  document.body.classList.remove("teacher-present");
+  document.getElementById("teacherBtn").classList.remove("active");
   refreshStudentUI();
   showScreen("homeScreen");
 }
