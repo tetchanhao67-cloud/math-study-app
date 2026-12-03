@@ -348,8 +348,8 @@
 
       <div class="level-card hs" onclick="startDrill('高校')">
         <div>
-          <h3>高校（数Ⅰ・数Ⅱ・数Ⅲ・数A・数B・数C）</h3>
-          <p>場合の数・数列・微積分・極限・ベクトル・行列・複素数</p>
+          <h3>高校（数I・数II・数III・数A・数B・数C）</h3>
+          <p>場合の数・数列・微積分・極限・三角関数・ベクトル・複素数・行列</p>
         </div>
         <span class="level-arrow">▶</span>
       </div>
@@ -538,6 +538,7 @@
 const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const randNonZero = (min, max) => { let n = 0; while (n === 0) n = rand(min, max); return n; };
 const gcd = (a, b) => b === 0 ? Math.abs(a) : gcd(b, a % b);
+const lcm = (a, b) => (Math.abs(a) * Math.abs(b)) / gcd(a, b);
 const formatNum = n => Number(n.toFixed(6)).toString();
 const sup = n => n === 2 ? "²" : n === 3 ? "³" : `^${n}`;
 
@@ -584,6 +585,7 @@ function fmtConst(c, isFirst = false) {
   return c < 0 ? ` - ${Math.abs(c)}` : ` + ${c}`;
 }
 
+/* ================= 小1〜小6・中1〜中3・高(数I・数II・数III・数A・数B・数C) 全単元 ================= */
 const CURRICULUM = {
   "小学校": {
     "【小1】1〜2けたのたし算・ひき算": () => {
@@ -647,13 +649,13 @@ const CURRICULUM = {
       } else if (mode === 1) {
         const d1 = rand(2, 6), d2 = rand(2, 6);
         const n1 = rand(1, d1 - 1), n2 = rand(1, d2 - 1);
-        const lcm = (d1 * d2) / gcd(d1, d2);
-        const m1 = n1 * (lcm / d1), m2 = n2 * (lcm / d2);
-        const ans = simplifyFraction(m1 + m2, lcm);
+        const l = lcm(d1, d2);
+        const m1 = n1 * (l / d1), m2 = n2 * (l / d2);
+        const ans = simplifyFraction(m1 + m2, l);
         return {
           q: `${n1}/${d1} + ${n2}/${d2}`,
           a: ans,
-          steps: `① ${lcm} に通分：${m1}/${lcm} + ${m2}/${lcm} = ${m1 + m2}/${lcm}\n② 約分して ${ans}`
+          steps: `① ${l} に通分：${m1}/${l} + ${m2}/${l} = ${m1 + m2}/${l}\n② 約分して ${ans}`
         };
       } else {
         const base = [100, 200, 400, 500][rand(0, 3)];
@@ -801,9 +803,10 @@ const CURRICULUM = {
   },
 
   "高校": {
-    "【数Ⅰ】たすき掛け因数分解": () => {
+    /* ===== 数I ===== */
+    "【数I】たすき掛け因数分解": () => {
       const a = rand(2, 4), c = rand(1, 3), b = randNonZero(-5, 5), d = randNonZero(-5, 5);
-      if (gcd(a, b) !== 1 || gcd(c, d) !== 1) return CURRICULUM["高校"]["【数Ⅰ】たすき掛け因数分解"]();
+      if (gcd(a, b) !== 1 || gcd(c, d) !== 1) return CURRICULUM["高校"]["【数I】たすき掛け因数分解"]();
       const A = a * c, B = a * d + b * c, C = b * d;
       const expr = `${A}x²${fmtTermX(B, false)}${fmtConst(C, false)}`;
       const f1 = `(${a}x${fmtConst(b, false)})`, f2 = `(${c === 1 ? "" : c}x${fmtConst(d, false)})`;
@@ -814,6 +817,17 @@ const CURRICULUM = {
         steps: `たすき掛けで (${a}, ${b}) と (${c}, ${d}) を選びます\nよって ${f1}${f2}`
       };
     },
+    "【数I】平方根の有理化・計算": () => {
+      const k = [2, 3, 5][rand(0, 2)], m = rand(2, 5);
+      const num = m * k;
+      return {
+        q: `${num} / √${k}`,
+        a: `${m}√${k}`,
+        steps: `分母・分子に √${k} を掛けます\n(${num}√${k}) / ${k} = ${m}√${k}`
+      };
+    },
+
+    /* ===== 数A ===== */
     "【数A】順列・組合せ (P / C)": () => {
       const n = rand(4, 7), r = rand(2, 3);
       if (rand(0, 1) === 0) {
@@ -823,7 +837,7 @@ const CURRICULUM = {
       const ans = comb(n, r);
       return { q: `${n}C${r}`, a: `${ans}`, steps: `${n}C${r} = (${n}P${r}) / (${r}!) = ${perm(n, r)} / ${perm(r, r)}\nよって ${ans}` };
     },
-    "【数A】確率の基本": () => {
+    "【数A】確率の計算": () => {
       const total = rand(6, 10), hit = rand(1, total - 1);
       const ans = simplifyFraction(hit, total);
       return {
@@ -832,7 +846,19 @@ const CURRICULUM = {
         steps: `全体の通り数 ${total}、当たりの通り数 ${hit}\n確率は ${hit}/${total} → ${ans}`
       };
     },
-    "【数Ⅱ】3次式の展開": () => {
+    "【数A】最大公約数・最小公倍数": () => {
+      const g = rand(3, 8), p = rand(2, 5), q = rand(2, 5);
+      if (gcd(p, q) !== 1) return CURRICULUM["高校"]["【数A】最大公約数・最小公倍数"]();
+      const a = g * p, b = g * q;
+      if (rand(0, 1) === 0) {
+        return { q: `${a} と ${b} の最大公約数`, a: `${g}`, steps: `${a} = ${g}×${p}、${b} = ${g}×${q}\n最大公約数は ${g}` };
+      }
+      const l = g * p * q;
+      return { q: `${a} と ${b} の最小公倍数`, a: `${l}`, steps: `最大公約数 ${g} を用いて ${g}×${p}×${q} = ${l}` };
+    },
+
+    /* ===== 数II ===== */
+    "【数II】3次式の展開": () => {
       const p = randNonZero(-4, 4);
       const ans = `x³${fmtConst(3 * p, false)}x²${fmtConst(3 * p * p, false)}x${fmtConst(p ** 3, false)}`;
       return {
@@ -841,7 +867,7 @@ const CURRICULUM = {
         steps: `(a + b)³ = a³ + 3a²b + 3ab² + b³ より\n${ans}`
       };
     },
-    "【数Ⅱ】複素数の計算": () => {
+    "【数II】複素数の計算": () => {
       const a = randNonZero(-6, 6), b = randNonZero(-6, 6);
       const c = randNonZero(-6, 6), d = randNonZero(-6, 6);
       const re = a + c, im = b + d;
@@ -854,7 +880,7 @@ const CURRICULUM = {
         steps: `実部：${a} + (${c}) = ${re}\n虚部：(${b}) + (${d}) = ${im}\nよって ${ans}`
       };
     },
-    "【数Ⅱ】指数・対数の計算": () => {
+    "【数II】指数・対数の計算": () => {
       if (rand(0, 1) === 0) {
         const base = [2, 3, 5][rand(0, 2)], m = rand(2, 3), n = rand(2, 3);
         const ans = `${base ** (m + n)}`;
@@ -871,7 +897,7 @@ const CURRICULUM = {
         steps: `log_${base}(${base}^${p1}) = ${p1}、log_${base}(${base}^${p2}) = ${p2}\nよって ${p1} + ${p2} = ${p1 + p2}`
       };
     },
-    "【数Ⅱ】導関数・定積分": () => {
+    "【数II】導関数・定積分": () => {
       if (rand(0, 1) === 0) {
         const a = rand(1, 4), b = randNonZero(-7, 7);
         const ans = `${3 * a}x²${fmtConst(b, false)}`;
@@ -890,6 +916,8 @@ const CURRICULUM = {
         steps: `① 原始関数：${k1 === 1 ? "" : k1}x³ + ${k2 === 1 ? "" : k2}x²\n② [0→${u}] を代入して ${ans}`
       };
     },
+
+    /* ===== 数B ===== */
     "【数B】等差数列の一般項・和": () => {
       const a1 = rand(2, 10), d = rand(2, 6), n = rand(4, 7);
       if (rand(0, 1) === 0) {
@@ -907,7 +935,27 @@ const CURRICULUM = {
         steps: `S_n = n{2a_1 + (n - 1)d} / 2 より\n${n} × {2×${a1} + ${n - 1}×${d}} / 2 = ${sum}`
       };
     },
-    "【数Ⅲ】数列の極限 (n→∞)": () => {
+    "【数B】等比数列・Σ計算": () => {
+      if (rand(0, 1) === 0) {
+        const a1 = rand(2, 4), r = rand(2, 3), n = rand(3, 5);
+        const an = a1 * (r ** (n - 1));
+        return {
+          q: `初項${a1}、公比${r}の等比数列の第${n}項`,
+          a: `${an}`,
+          steps: `a_n = a_1 × r^(n-1) より\n${a1} × ${r}^${n - 1} = ${an}`
+        };
+      }
+      const n = rand(3, 6);
+      const ans = (n * (n + 1)) / 2;
+      return {
+        q: `Σ[k=1→${n}] k`,
+        a: `${ans}`,
+        steps: `Σ[k=1→n] k = n(n+1)/2 より\n${n} × ${n + 1} / 2 = ${ans}`
+      };
+    },
+
+    /* ===== 数III ===== */
+    "【数III】数列・関数の極限": () => {
       const a = rand(2, 9), b = rand(2, 9);
       const ans = simplifyFraction(a, b);
       return {
@@ -916,7 +964,7 @@ const CURRICULUM = {
         steps: `分母・分子を n で割ると\n(${a} + 1/n) / (${b} - 3/n) → ${a}/${b}\n約分して ${ans}`
       };
     },
-    "【数Ⅲ】指数・三角関数の微分": () => {
+    "【数III】指数・三角関数の微分": () => {
       if (rand(0, 1) === 0) {
         const k = rand(2, 5);
         return { q: `(e^(${k}x))'`, a: `${k}e^(${k}x)`, steps: `合成関数の微分より (e^(kx))' = ke^(kx)\nよって ${k}e^(${k}x)` };
@@ -924,6 +972,17 @@ const CURRICULUM = {
       const k = rand(2, 5);
       return { q: `(sin(${k}x))'`, a: `${k}cos(${k}x)`, steps: `合成関数の微分より (sin(kx))' = kcos(kx)\nよって ${k}cos(${k}x)` };
     },
+    "【数III】基本の不定積分": () => {
+      const k = rand(2, 6);
+      return {
+        q: `∫ e^(${k}x) dx`,
+        a: `(1/${k})e^(${k}x)+C`,
+        alt: [`1/${k}*e^(${k}x)+C`, `e^(${k}x)/${k}+C`],
+        steps: `∫ e^(kx) dx = (1/k)e^(kx) + C より\n(1/${k})e^(${k}x)+C`
+      };
+    },
+
+    /* ===== 数C ===== */
     "【数C】ベクトルの内積": () => {
       const x1 = randNonZero(-5, 5), y1 = randNonZero(-5, 5);
       const x2 = randNonZero(-5, 5), y2 = randNonZero(-5, 5);
@@ -935,7 +994,17 @@ const CURRICULUM = {
         steps: `成分の内積：x1×x2 + y1×y2\n(${x1})×(${x2}) + (${y1})×(${y2}) = ${dot}`
       };
     },
-    "【数C】複素数平面・行列の和": () => {
+    "【数C】複素数平面の絶対値・共役": () => {
+      const a = randNonZero(-5, 5), b = randNonZero(-5, 5);
+      const z = `${a}${b > 0 ? "+" : "-"}${Math.abs(b) === 1 ? "" : Math.abs(b)}i`;
+      const conj = `${a}${b > 0 ? "-" : "+"}${Math.abs(b) === 1 ? "" : Math.abs(b)}i`;
+      return {
+        q: `z = ${z} の共役複素数 z̄`,
+        a: conj,
+        steps: `虚部の符号を変えます\n${z} → ${conj}`
+      };
+    },
+    "【数C】行列の和・実数倍": () => {
       const a = randNonZero(-5, 5), b = randNonZero(-5, 5);
       const c = randNonZero(-5, 5), d = randNonZero(-5, 5);
       return {
@@ -948,7 +1017,7 @@ const CURRICULUM = {
   }
 };
 
-const STORAGE_KEY = "math_master_onlyone_v4";
+const STORAGE_KEY = "math_master_onlyone_v5";
 let appData = {
   currentStudent: "ゲスト",
   students: {
