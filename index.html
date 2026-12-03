@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>計算マスター＆指導ノート【小・中・高】</title>
+<title>計算マスター＆リアルタイム指導ノート【小・中・高】</title>
 <style>
   :root {
     --primary: #16a34a;
@@ -34,9 +34,9 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    transition: background-color 0.2s ease;
   }
 
-  /* 共通ヘッダー */
   header {
     background: var(--primary);
     color: #fff;
@@ -58,32 +58,26 @@
     font-weight: bold;
   }
 
-  /* 画面コンテナ */
-  .screen {
-    display: none;
-    flex: 1;
-    flex-direction: column;
-    overflow: hidden;
-  }
+  .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
   .screen.active { display: flex; }
 
   .scroll-body {
     flex: 1;
     overflow-y: auto;
-    padding: 14px;
+    padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
   .card {
     background: var(--card);
     border-radius: 14px;
-    padding: 14px;
+    padding: 13px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   }
   .card-title {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: bold;
     color: var(--muted);
     margin-bottom: 8px;
@@ -92,26 +86,21 @@
     align-items: center;
   }
 
-  /* メニュー画面 */
-  .profile-bar {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
+  .profile-bar { display: flex; gap: 8px; align-items: center; }
   .profile-bar select, .profile-bar input {
     flex: 1;
-    padding: 10px;
+    padding: 9px 10px;
     border-radius: 8px;
     border: 1px solid var(--border);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: bold;
     background: #fff;
   }
   .btn {
     border: none;
     border-radius: 10px;
-    padding: 11px 14px;
-    font-size: 14px;
+    padding: 10px 13px;
+    font-size: 13px;
     font-weight: bold;
     cursor: pointer;
     background: var(--primary);
@@ -120,15 +109,12 @@
   .btn:active { opacity: 0.85; transform: scale(0.99); }
   .btn-sub { background: #e2e8f0; color: var(--text); }
   .btn-outline { background: #fff; color: var(--primary); border: 2px solid var(--primary); }
+  .btn-warn { background: #f59e0b; color: #fff; }
 
-  .menu-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
+  .menu-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
   .level-card {
     border-radius: 12px;
-    padding: 14px;
+    padding: 13px 14px;
     color: #fff;
     display: flex;
     justify-content: space-between;
@@ -140,39 +126,30 @@
   .level-card.jhs  { background: linear-gradient(135deg, #2563eb, #3b82f6); }
   .level-card.hs   { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
   .level-card.cam  { background: linear-gradient(135deg, #0f172a, #334155); }
-  .level-card h3 { margin: 0 0 4px 0; font-size: 17px; }
-  .level-card p  { margin: 0; font-size: 12px; opacity: 0.9; }
+  .level-card h3 { margin: 0 0 3px 0; font-size: 16px; }
+  .level-card p  { margin: 0; font-size: 11px; opacity: 0.92; }
   .level-arrow   { font-size: 20px; font-weight: bold; }
 
-  .stat-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    text-align: center;
-  }
-  .stat-box {
-    background: #f1f5f9;
-    padding: 10px 6px;
-    border-radius: 10px;
-  }
-  .stat-num { font-size: 18px; font-weight: bold; color: var(--primary); }
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .stat-box { background: #f1f5f9; padding: 9px 6px; border-radius: 10px; }
+  .stat-num { font-size: 17px; font-weight: bold; color: var(--primary); }
   .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
   /* ドリル画面 */
   .controls {
     display: flex;
     gap: 6px;
-    padding: 8px 10px;
-    background: rgba(255, 255, 255, 0.85);
+    padding: 7px 10px;
+    background: rgba(255, 255, 255, 0.88);
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
   }
   .controls select {
     flex: 1;
-    padding: 9px 8px;
+    padding: 8px;
     border-radius: 8px;
     border: 1px solid var(--border);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: bold;
     background: #fff;
   }
@@ -180,8 +157,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
+    gap: 6px;
+    margin-bottom: 4px;
   }
   .unit-badge {
     font-size: 11px;
@@ -192,71 +169,77 @@
   }
   .hint-note { font-size: 11px; color: var(--muted); text-align: right; }
   .question-text {
-    font-size: 21px;
+    font-size: 20px;
     font-weight: bold;
     text-align: center;
-    padding: 14px 6px;
+    padding: 12px 6px;
     line-height: 1.45;
     word-break: break-word;
   }
   .answer-box {
     border: 2px solid var(--primary);
     border-radius: 10px;
-    padding: 10px 12px;
-    font-size: 20px;
+    padding: 9px 12px;
+    font-size: 19px;
     font-weight: bold;
-    min-height: 48px;
+    min-height: 46px;
     background: #f8fafc;
     display: flex;
     align-items: center;
   }
-  .answer-placeholder { color: #94a3b8; font-size: 14px; font-weight: normal; }
+  .answer-placeholder { color: #94a3b8; font-size: 13px; font-weight: normal; }
 
   .result-area {
     display: none;
-    padding: 12px;
+    padding: 11px 12px;
     border-radius: 10px;
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.55;
   }
   .result-correct { background: var(--correct-bg); color: var(--correct-text); border: 1px solid #86efac; }
   .result-wrong   { background: var(--wrong-bg);   color: var(--wrong-text);   border: 1px solid #fca5a5; }
   .result-hint    { background: var(--hint-bg);    color: var(--hint-text);    border: 1px solid #fde047; }
   .steps-box {
-    margin-top: 8px;
-    padding-top: 8px;
+    margin-top: 7px;
+    padding-top: 7px;
     border-top: 1px dashed rgba(0, 0, 0, 0.2);
     font-size: 13px;
     white-space: pre-line;
+  }
+  .step-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
   }
 
   /* スマホ専用キーパッド */
   .keypad {
     background: #cbd5e1;
-    padding: 6px;
+    padding: 5px;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 5px;
+    gap: 4px;
     flex-shrink: 0;
   }
   .keypad button {
-    padding: 10px 0;
-    font-size: 17px;
+    padding: 9px 0;
+    font-size: 16px;
     font-weight: bold;
     border: none;
-    border-radius: 8px;
+    border-radius: 7px;
     background: #fff;
     color: var(--text);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
   }
   .keypad button:active { background: #e2e8f0; transform: scale(0.98); }
-  .keypad button.fn { background: #e2e8f0; font-size: 13px; }
-  .keypad button.del { background: #fecaca; color: #991b1b; font-size: 13px; }
+  .keypad button.fn { background: #e2e8f0; font-size: 12px; }
+  .keypad button.del { background: #fecaca; color: #991b1b; font-size: 12px; }
   .keypad button.submit {
     background: var(--primary);
     color: #fff;
     grid-column: span 2;
-    font-size: 15px;
+    font-size: 14px;
   }
 
   /* カメラ＆ホワイトボード変換画面 */
@@ -278,36 +261,19 @@
     display: block;
   }
   canvas#wbCanvas { background: #ffffff; }
-  .filter-bar {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-  }
+  .filter-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .filter-btn {
-    padding: 8px 4px;
+    padding: 7px 4px;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: #fff;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: bold;
   }
-  .filter-btn.active {
-    background: #0f172a;
-    color: #fff;
-    border-color: #0f172a;
-  }
-  .note-item {
-    border-bottom: 1px solid #e2e8f0;
-    padding: 8px 0;
-    font-size: 13px;
-  }
+  .filter-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .note-item { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 13px; }
   .note-item:last-child { border-bottom: none; }
-  .note-img {
-    width: 100%;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    margin-top: 6px;
-  }
+  .note-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 6px; }
 </style>
 </head>
 <body class="theme-elem">
@@ -320,15 +286,14 @@
   </header>
 
   <div class="scroll-body">
-    <!-- ニックネーム選択・管理 -->
     <div class="card">
       <div class="card-title">
-        <span>👤 生徒ニックネーム（ノート切替）</span>
+        <span>👤 生徒ニックネーム（別々ノート管理）</span>
         <button class="btn-sub" style="padding:4px 8px; font-size:11px; border-radius:6px; border:none;" onclick="addStudentPrompt()">＋新規登録</button>
       </div>
       <div class="profile-bar">
         <select id="studentSelect" onchange="switchStudent()"></select>
-        <button class="btn-outline" style="padding:9px 12px; font-size:13px;" onclick="openNotebook()">ノートを見る</button>
+        <button class="btn-outline" style="padding:8px 11px; font-size:12px;" onclick="openNotebook()">ノートを開く</button>
       </div>
       <div class="stat-row" style="margin-top:10px;">
         <div class="stat-box">
@@ -341,24 +306,23 @@
         </div>
         <div class="stat-box">
           <div class="stat-num" id="statMiss">0</div>
-          <div class="stat-lbl">要復習ストック</div>
+          <div class="stat-lbl">要復習</div>
         </div>
       </div>
     </div>
 
-    <!-- 単元・モード選択メニュー -->
     <div class="menu-grid">
       <div class="level-card elem" onclick="startDrill('小学校')">
         <div>
-          <h3>小学校の計算（小1〜小6）</h3>
-          <p>学年別ステップ・四則・小数・分数・単位・割合・速さ</p>
+          <h3>小学校（小1〜小6 学年別）</h3>
+          <p>たしひき・九九・あまりあり・小数・分数・単位・割合・速さ</p>
         </div>
         <span class="level-arrow">▶</span>
       </div>
 
       <div class="level-card jhs" onclick="startDrill('中学校')">
         <div>
-          <h3>中学校の計算（中1〜中3）</h3>
+          <h3>中学校（中1〜中3）</h3>
           <p>正負の数(+2=2対応)・文字式・方程式・展開・因数分解・平方根</p>
         </div>
         <span class="level-arrow">▶</span>
@@ -366,16 +330,16 @@
 
       <div class="level-card hs" onclick="startDrill('高校')">
         <div>
-          <h3>高校の計算（数ⅠA・ⅡB）</h3>
-          <p>たすき掛け・3次式・複素数・指数対数・三角関数・微積分</p>
+          <h3>高校（数Ⅰ・数Ⅱ・数Ⅲ・数C）</h3>
+          <p>たすき掛け・3次式・複素数・指数対数・微積分・極限・ベクトル・行列</p>
         </div>
         <span class="level-arrow">▶</span>
       </div>
 
       <div class="level-card cam" onclick="openCameraBoard()">
         <div>
-          <h3>📷 ノート・黒板カメラ読み取り</h3>
-          <p>紙やホワイトボードを撮影し色識別してホワイトボード化</p>
+          <h3>📷 リアルノート・黒板カメラ＆色識別</h3>
+          <p>紙やホワイトボードを映して色別にホワイトボード化（手書き不要）</p>
         </div>
         <span class="level-arrow">▶</span>
       </div>
@@ -400,7 +364,7 @@
     <div class="card">
       <div class="top-row">
         <span class="unit-badge" id="unitBadge">単元</span>
-        <span class="hint-note" id="formatHint">2乗: ² / 分数: 3/4 / 複数: 2,-2</span>
+        <span class="hint-note" id="formatHint">2乗: ² / 3乗: ³ / 複数: 2,-2</span>
       </div>
       <div class="question-text" id="questionText">読み込み中...</div>
       <div class="answer-box">
@@ -412,6 +376,7 @@
       <strong id="resultTitle"></strong>
       <div id="correctAnswerText"></div>
       <div class="steps-box" id="stepsText"></div>
+      <div class="step-actions" id="stepActions"></div>
     </div>
   </div>
 
@@ -444,7 +409,7 @@
     <button class="fn" onclick="pressKey(')')">)</button>
     <button class="fn" onclick="pressKey('あまり')">あまり</button>
     <button class="fn" onclick="clearInput()">クリア</button>
-    <button class="fn" onclick="toggleSteps()">途中式</button>
+    <button class="fn" onclick="toggleSteps()">1行解説</button>
 
     <button class="fn" onclick="pressKey('.')">.</button>
     <button class="fn" onclick="pressKey('i')">i</button>
@@ -464,20 +429,20 @@
   <div class="scroll-body">
     <div class="card">
       <div class="card-title">
-        <span>1. カメラで紙・ホワイトボードを映す</span>
+        <span>1. リアルノート・黒板をカメラで映す</span>
         <button class="btn" style="padding:6px 10px; font-size:12px;" onclick="startCamera()">カメラ起動</button>
       </div>
       <div class="cam-preview-wrap">
         <video id="camVideo" autoplay playsinline muted></video>
       </div>
-      <div style="display:flex; gap:8px; margin-top:10px;">
+      <div style="display:flex; gap:8px; margin-top:9px;">
         <button class="btn" style="flex:1;" onclick="captureToWhiteboard()">📸 ホワイトボードに取り込む</button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-title">
-        <span>2. ホワイトボード表示（色識別フィルター）</span>
+        <span>2. 色識別ホワイトボード表示</span>
         <button class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="saveBoardToNotebook()">ノートに保存</button>
       </div>
       <div class="filter-bar" style="margin-bottom:8px;">
@@ -489,9 +454,6 @@
       <div class="cam-preview-wrap" style="background:#fff; border:1px solid var(--border);">
         <canvas id="wbCanvas"></canvas>
       </div>
-      <p style="font-size:12px; color:var(--muted); margin:8px 0 0 0;">
-        ※ 黒ペン＝問題文、青ペン＝途中式、赤ペン＝質問箇所 のように書き分けると色ボタンで切り替えられます。
-      </p>
     </div>
   </div>
 </div>
@@ -506,6 +468,15 @@
 
   <div class="scroll-body">
     <div class="card">
+      <div class="card-title"><span>📝 先生・指導メモ（つまずきポイント）</span></div>
+      <div style="display:flex; gap:6px;">
+        <input id="memoInput" placeholder="例：符号ミスに注意、通分を忘れない">
+        <button class="btn" style="padding:8px 12px;" onclick="addMemo()">追加</button>
+      </div>
+      <div id="memoListArea" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
       <div class="card-title"><span>📌 間違えた問題・要復習リスト</span></div>
       <div id="mistakeListArea"></div>
     </div>
@@ -518,11 +489,11 @@
 </div>
 
 <script>
-/* ================= ユーティリティ ================= */
 const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const randNonZero = (min, max) => { let n = 0; while (n === 0) n = rand(min, max); return n; };
 const gcd = (a, b) => b === 0 ? Math.abs(a) : gcd(b, a % b);
 const formatNum = n => Number(n.toFixed(6)).toString();
+const sup = n => n === 2 ? "²" : n === 3 ? "³" : `^${n}`;
 
 function simplifyFraction(num, den) {
   if (num === 0) return "0";
@@ -557,28 +528,28 @@ function fmtConst(c, isFirst = false) {
   return c < 0 ? ` - ${Math.abs(c)}` : ` + ${c}`;
 }
 
-/* ================= 小・中・高 全単元カリキュラム ================= */
+/* ================= 小1〜小6・中1〜中3・高(数Ⅰ〜Ⅲ・C) 全単元 ================= */
 const CURRICULUM = {
   "小学校": {
     "【小1】1〜2けたのたし算・ひき算": () => {
       if (rand(0, 1) === 0) {
         const a = rand(6, 25), b = rand(4, 19);
-        return { q: `${a} + ${b}`, a: `${a + b}`, steps: `たし算をします。\n${a} + ${b} = ${a + b}` };
+        return { q: `${a} + ${b}`, a: `${a + b}`, steps: [`${a} + ${b} を計算します`, `答えは ${a + b} です`] };
       }
       let a = rand(12, 30), b = rand(3, 15);
       if (a < b) [a, b] = [b, a];
-      return { q: `${a} - ${b}`, a: `${a - b}`, steps: `ひき算をします。\n${a} - ${b} = ${a - b}` };
+      return { q: `${a} - ${b}`, a: `${a - b}`, steps: `${a} から ${b} をひきます\n答えは ${a - b} です` };
     },
     "【小2】九九・かけ算と長さ・かさ": () => {
       if (rand(0, 1) === 0) {
         const a = rand(2, 9), b = rand(2, 9);
-        return { q: `${a} × ${b}`, a: `${a * b}`, steps: `九九の計算：${a} × ${b} = ${a * b}` };
+        return { q: `${a} × ${b}`, a: `${a * b}`, steps: `九九の ${a} の段を使います\n${a} × ${b} = ${a * b}` };
       }
       const m = rand(1, 8), cm = rand(10, 90);
       return {
         q: `${m}m ${cm}cm = □ cm`,
         a: `${m * 100 + cm}`,
-        steps: `1m = 100cm なので、${m}m = ${m * 100}cm\n${m * 100} + ${cm} = ${m * 100 + cm}cm`
+        steps: `1m = 100cm なので ${m}m = ${m * 100}cm\n${m * 100} + ${cm} = ${m * 100 + cm}cm`
       };
     },
     "【小3】わり算(あまりあり)と□の式": () => {
@@ -589,15 +560,11 @@ const CURRICULUM = {
           q: `${total} ÷ ${div}`,
           a: `${quo}あまり${rem}`,
           alt: [`${quo}余り${rem}`],
-          steps: `${div} × ${quo} = ${div * quo}\n${total} - ${div * quo} = ${rem}\nよって ${quo}あまり${rem}`
+          steps: `${div} × ${quo} = ${div * quo}\nあまりは ${total} - ${div * quo} = ${rem} なので ${quo}あまり${rem}`
         };
       }
       const x = rand(8, 45), b = rand(12, 40);
-      return {
-        q: `□ + ${b} = ${x + b}`,
-        a: `${x}`,
-        steps: `□ = ${x + b} - ${b} = ${x}`
-      };
+      return { q: `□ + ${b} = ${x + b}`, a: `${x}`, steps: `□ = ${x + b} - ${b}\nよって □ = ${x}` };
     },
     "【小4】四則混合・小数の加減": () => {
       if (rand(0, 1) === 0) {
@@ -605,16 +572,12 @@ const CURRICULUM = {
         return {
           q: `${a} + ${b} × ${c}`,
           a: `${a + b * c}`,
-          steps: `① かけ算が先：${b} × ${c} = ${b * c}\n② たし算：${a} + ${b * c} = ${a + b * c}`
+          steps: `① かけ算を先に計算：${b} × ${c} = ${b * c}\n② たし算を計算：${a} + ${b * c} = ${a + b * c}`
         };
       }
       const a = rand(15, 85) / 10, b = rand(11, 55) / 10;
       const ans = formatNum(a + b);
-      return {
-        q: `${a.toFixed(1)} + ${b.toFixed(1)}`,
-        a: ans,
-        steps: `小数点をそろえて足します。\n${a.toFixed(1)} + ${b.toFixed(1)} = ${ans}`
-      };
+      return { q: `${a.toFixed(1)} + ${b.toFixed(1)}`, a: ans, steps: `小数点をそろえて計算します\n${a.toFixed(1)} + ${b.toFixed(1)} = ${ans}` };
     },
     "【小5】小数の乗除・異分母分数・割合": () => {
       const mode = rand(0, 2);
@@ -624,7 +587,7 @@ const CURRICULUM = {
         return {
           q: `${a.toFixed(1)} × ${b}`,
           a: ans,
-          steps: `${Math.round(a * 10)} × ${b} = ${Math.round(a * 10) * b}\n小数点を1けた左へ動かして ${ans}`
+          steps: `① 整数として ${Math.round(a * 10)} × ${b} = ${Math.round(a * 10) * b}\n② 小数点を1けた左へ動かして ${ans}`
         };
       } else if (mode === 1) {
         const d1 = rand(2, 6), d2 = rand(2, 6);
@@ -635,7 +598,7 @@ const CURRICULUM = {
         return {
           q: `${n1}/${d1} + ${n2}/${d2}`,
           a: ans,
-          steps: `① 通分：${m1}/${lcm} + ${m2}/${lcm} = ${m1 + m2}/${lcm}\n② 約分して ${ans}`
+          steps: `① ${lcm} に通分：${m1}/${lcm} + ${m2}/${lcm} = ${m1 + m2}/${lcm}\n② 約分して ${ans}`
         };
       } else {
         const base = [100, 200, 400, 500][rand(0, 3)];
@@ -656,7 +619,7 @@ const CURRICULUM = {
         return {
           q: `${n1}/${d1} ÷ ${n2}/${d2}`,
           a: ans,
-          steps: `逆数を掛けて ${n1}/${d1} × ${d2}/${n2} = ${n1 * d2}/${d1 * n2}\n約分して ${ans}`
+          steps: `わる数の逆数 ${d2}/${n2} を掛けます\n${n1}/${d1} × ${d2}/${n2} = ${n1 * d2}/${d1 * n2}\n約分して ${ans}`
         };
       }
       const speed = rand(40, 80), time = rand(2, 5);
@@ -675,12 +638,11 @@ const CURRICULUM = {
       const bDisp = b < 0 ? `(${b})` : `${b}`;
       const ans = isAdd ? a + b : a - b;
       const opStr = isAdd ? "+" : "-";
-      const signHint = ans > 0 ? `\n※正の数は +${ans} でも ${ans} でも正解です` : "";
       return {
         q: `${a} ${opStr} ${bDisp}`,
         a: `${ans}`,
         allowPlusSign: true,
-        steps: `${a} ${opStr} ${bDisp} = ${ans}${signHint}`
+        steps: `${a} ${opStr} ${bDisp} = ${ans}\n※正の数は +${ans} でも ${ans} でも正解です`
       };
     },
     "【中1】正負の数の乗除・累乗": () => {
@@ -688,10 +650,10 @@ const CURRICULUM = {
       const powVal = base ** exp;
       const ans = coeff * powVal;
       return {
-        q: `${coeff} × (${base})${exp === 2 ? "²" : "³"}`,
+        q: `${coeff} × (${base})${sup(exp)}`,
         a: `${ans}`,
         allowPlusSign: true,
-        steps: `① 累乗を先に計算：(${base})${exp === 2 ? "²" : "³"} = ${powVal}\n② かけ算：${coeff} × (${powVal}) = ${ans}`
+        steps: `① 累乗を先に計算：(${base})${sup(exp)} = ${powVal}\n② かけ算：${coeff} × (${powVal}) = ${ans}`
       };
     },
     "【中1】文字式の計算": () => {
@@ -705,7 +667,7 @@ const CURRICULUM = {
         q: `(${expr1}) + (${expr2})`,
         a: ans,
         alt: xSum !== 0 && cSum !== 0 ? [`${fmtConst(cSum, true)}${fmtTermX(xSum, false)}`] : [],
-        steps: `同類項をまとめます。\nxの項：(${a}) + (${c}) = ${xSum}\n数の項：(${b}) + (${d}) = ${cSum}\nよって ${ans}`
+        steps: `同類項をまとめます\nxの項：(${a}) + (${c}) = ${xSum}\n数の項：(${b}) + (${d}) = ${cSum}\nよって ${ans}`
       };
     },
     "【中1】一次方程式": () => {
@@ -716,7 +678,7 @@ const CURRICULUM = {
         a: `${x}`,
         alt: [`x=${x}`],
         allowPlusSign: true,
-        steps: `① 移項して ${a}x = ${c - b}\n② 両辺を ${a} で割って x = ${x}`
+        steps: `① 定数項を移項して ${a}x = ${c - b}\n② 両辺を ${a} で割って x = ${x}`
       };
     },
     "【中2】連立方程式": () => {
@@ -730,7 +692,7 @@ const CURRICULUM = {
       return {
         q: `${eq1} / ${eq2}`,
         a: `${x},${y}`,
-        steps: `加減法または代入法で解くと x = ${x}, y = ${y}\n※入力は ${x},${y}`
+        steps: `加減法または代入法で解きます\nx = ${x}, y = ${y}\n※入力は ${x},${y}`
       };
     },
     "【中3】式の展開": () => {
@@ -740,11 +702,7 @@ const CURRICULUM = {
         return { q: `(x${fmtConst(p, false)})²`, a: ans, steps: `(x + a)² = x² + 2ax + a² より\n${ans}` };
       }
       const ans = `x²${fmtTermX(p + q, false)}${fmtConst(p * q, false)}`;
-      return {
-        q: `(x${fmtConst(p, false)})(x${fmtConst(q, false)})`,
-        a: ans,
-        steps: `和 ${p + q}、積 ${p * q} なので ${ans}`
-      };
+      return { q: `(x${fmtConst(p, false)})(x${fmtConst(q, false)})`, a: ans, steps: `和 ${p + q}、積 ${p * q} なので ${ans}` };
     },
     "【中3】因数分解": () => {
       const p = randNonZero(-7, 7), q = randNonZero(-7, 7);
@@ -782,7 +740,7 @@ const CURRICULUM = {
         q: eq,
         a: `${r1},${r2}`,
         alt: [`${r2},${r1}`, `x=${r1},${r2}`, `x=${r2},${r1}`],
-        steps: `① 因数分解：${f1}${f2} = 0\n② 解は x = ${r1}, ${r2}\n※入力は ${r1},${r2}`
+        steps: `① 左辺を因数分解：${f1}${f2} = 0\n② 解は x = ${r1}, ${r2}\n※入力は ${r1},${r2}`
       };
     }
   },
@@ -798,7 +756,7 @@ const CURRICULUM = {
         q: expr,
         a: `${f1}${f2}`,
         alt: [`${f2}${f1}`],
-        steps: `たすき掛けで (${a}, ${b}) と (${c}, ${d}) を選びます。\nよって ${f1}${f2}`
+        steps: `たすき掛けで (${a}, ${b}) と (${c}, ${d}) を選びます\nよって ${f1}${f2}`
       };
     },
     "【数Ⅱ】3次式の展開": () => {
@@ -823,16 +781,16 @@ const CURRICULUM = {
         steps: `実部：${a} + (${c}) = ${re}\n虚部：(${b}) + (${d}) = ${im}\nよって ${ans}`
       };
     },
-    "【数Ⅱ】指数法則": () => {
-      const base = [2, 3, 5][rand(0, 2)], m = rand(2, 4), n = rand(2, 4);
-      const ans = `${base ** (m + n)}`;
-      return {
-        q: `${base}${m === 2 ? "²" : m === 3 ? "³" : "^" + m} × ${base}${n === 2 ? "²" : n === 3 ? "³" : "^" + n}`,
-        a: ans,
-        steps: `a^m × a^n = a^(m+n) より\n${base}^(${m}+${n}) = ${base}^${m + n} = ${ans}`
-      };
-    },
-    "【数Ⅱ】対数の計算 (log)": () => {
+    "【数Ⅱ】指数・対数の計算": () => {
+      if (rand(0, 1) === 0) {
+        const base = [2, 3, 5][rand(0, 2)], m = rand(2, 3), n = rand(2, 3);
+        const ans = `${base ** (m + n)}`;
+        return {
+          q: `${base}${sup(m)} × ${base}${sup(n)}`,
+          a: ans,
+          steps: `a^m × a^n = a^(m+n) より\n${base}^(${m}+${n}) = ${base}^${m + n} = ${ans}`
+        };
+      }
       const base = [2, 3, 5][rand(0, 2)], p1 = rand(1, 4), p2 = rand(1, 3);
       return {
         q: `log_${base}(${base ** p1}) + log_${base}(${base ** p2})`,
@@ -840,25 +798,16 @@ const CURRICULUM = {
         steps: `log_${base}(${base}^${p1}) = ${p1}、log_${base}(${base}^${p2}) = ${p2}\nよって ${p1} + ${p2} = ${p1 + p2}`
       };
     },
-    "【数Ⅱ】導関数の計算": () => {
-      const a = rand(1, 4), b = randNonZero(-7, 7);
-      const ans = `${3 * a}x²${fmtConst(b, false)}`;
-      return {
-        q: `(${a}x³${fmtTermX(b, false)})'`,
-        a: ans,
-        steps: `(x³)' = 3x²、(x)' = 1 より\n${ans}`
-      };
-    },
-    "【数Ⅱ】微分係数": () => {
-      const a = rand(1, 3), b = randNonZero(-6, 6), x0 = rand(-3, 3);
-      const ans = `${2 * a * x0 + b}`;
-      return {
-        q: `f(x)=${a === 1 ? "" : a}x²${fmtTermX(b, false)} の f'(${x0})`,
-        a: ans,
-        steps: `① f'(x) = ${2 * a}x${fmtConst(b, false)}\n② x = ${x0} を代入して ${ans}`
-      };
-    },
-    "【数Ⅱ】定積分の計算": () => {
+    "【数Ⅱ】導関数・定積分": () => {
+      if (rand(0, 1) === 0) {
+        const a = rand(1, 4), b = randNonZero(-7, 7);
+        const ans = `${3 * a}x²${fmtConst(b, false)}`;
+        return {
+          q: `(${a}x³${fmtTermX(b, false)})'`,
+          a: ans,
+          steps: `(x³)' = 3x²、(x)' = 1 を用いて微分すると\n${ans}`
+        };
+      }
       const k1 = rand(1, 3), k2 = rand(1, 4), u = rand(1, 3);
       const a = 3 * k1, b = 2 * k2;
       const ans = `${k1 * (u ** 3) + k2 * (u ** 2)}`;
@@ -867,16 +816,54 @@ const CURRICULUM = {
         a: ans,
         steps: `① 原始関数：${k1 === 1 ? "" : k1}x³ + ${k2 === 1 ? "" : k2}x²\n② [0→${u}] を代入して ${ans}`
       };
+    },
+    "【数Ⅲ】数列の極限 (n→∞)": () => {
+      const a = rand(2, 9), b = rand(2, 9);
+      const ans = simplifyFraction(a, b);
+      return {
+        q: `lim[n→∞] (${a}n + 1) / (${b}n - 3)`,
+        a: ans,
+        steps: `分母・分子を n で割ると\n(${a} + 1/n) / (${b} - 3/n) → ${a}/${b}\n約分して ${ans}`
+      };
+    },
+    "【数Ⅲ】指数・三角関数の微分": () => {
+      if (rand(0, 1) === 0) {
+        const k = rand(2, 5);
+        return { q: `(e^(${k}x))'`, a: `${k}e^(${k}x)`, steps: `合成関数の微分より (e^(kx))' = ke^(kx)\nよって ${k}e^(${k}x)` };
+      }
+      const k = rand(2, 5);
+      return { q: `(sin(${k}x))'`, a: `${k}cos(${k}x)`, steps: `合成関数の微分より (sin(kx))' = kcos(kx)\nよって ${k}cos(${k}x)` };
+    },
+    "【数C】ベクトルの内積": () => {
+      const x1 = randNonZero(-5, 5), y1 = randNonZero(-5, 5);
+      const x2 = randNonZero(-5, 5), y2 = randNonZero(-5, 5);
+      const dot = x1 * x2 + y1 * y2;
+      return {
+        q: `a=(${x1},${y1}), b=(${x2},${y2}) の内積 a・b`,
+        a: `${dot}`,
+        allowPlusSign: true,
+        steps: `成分の内積：x1×x2 + y1×y2\n(${x1})×(${x2}) + (${y1})×(${y2}) = ${dot}`
+      };
+    },
+    "【数C】複素数平面・行列の和": () => {
+      const a = randNonZero(-5, 5), b = randNonZero(-5, 5);
+      const c = randNonZero(-5, 5), d = randNonZero(-5, 5);
+      return {
+        q: `[${a}, ${b}] + [${c}, ${d}]`,
+        a: `[${a + c},${b + d}]`,
+        alt: [`${a + c},${b + d}`],
+        steps: `各成分どうしを足します\n(${a}+${c}, ${b}+${d}) = [${a + c},${b + d}]`
+      };
     }
   }
 };
 
-/* ================= ニックネーム別ノート・データ管理 ================= */
-const STORAGE_KEY = "math_master_students_v1";
+/* ================= ニックネーム別ノート管理 ================= */
+const STORAGE_KEY = "math_master_onlyone_v2";
 let appData = {
   currentStudent: "ゲスト",
   students: {
-    "ゲスト": { solved: 0, correct: 0, mistakes: [], boards: [] }
+    "ゲスト": { solved: 0, correct: 0, mistakes: [], boards: [], memos: [] }
   }
 };
 
@@ -892,17 +879,17 @@ function loadData() {
 }
 
 function saveData() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-  } catch (e) {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) {}
 }
 
 function getStudentRecord() {
   const name = appData.currentStudent;
   if (!appData.students[name]) {
-    appData.students[name] = { solved: 0, correct: 0, mistakes: [], boards: [] };
+    appData.students[name] = { solved: 0, correct: 0, mistakes: [], boards: [], memos: [] };
   }
-  return appData.students[name];
+  const rec = appData.students[name];
+  if (!rec.memos) rec.memos = [];
+  return rec;
 }
 
 function refreshStudentUI() {
@@ -935,14 +922,14 @@ function addStudentPrompt() {
   if (!name || !name.trim()) return;
   const clean = name.trim();
   if (!appData.students[clean]) {
-    appData.students[clean] = { solved: 0, correct: 0, mistakes: [], boards: [] };
+    appData.students[clean] = { solved: 0, correct: 0, mistakes: [], boards: [], memos: [] };
   }
   appData.currentStudent = clean;
   saveData();
   refreshStudentUI();
 }
 
-/* ================= 画面遷移 ================= */
+/* ================= 画面遷移＆ノート表示 ================= */
 function showScreen(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
@@ -957,32 +944,43 @@ function openNotebook() {
   const rec = getStudentRecord();
   document.getElementById("notebookTitle").textContent = `${appData.currentStudent} のノート`;
 
+  const memoArea = document.getElementById("memoListArea");
+  memoArea.innerHTML = rec.memos.length === 0
+    ? '<p style="color:#64748b; font-size:12px;">まだ指導メモはありません。</p>'
+    : rec.memos.slice().reverse().map(m => `<div class="note-item">・${m}</div>`).join("");
+
   const mArea = document.getElementById("mistakeListArea");
-  if (rec.mistakes.length === 0) {
-    mArea.innerHTML = '<p style="color:#64748b; font-size:13px;">まだ間違えた問題はありません。</p>';
-  } else {
-    mArea.innerHTML = rec.mistakes.slice().reverse().map(m => `
+  mArea.innerHTML = rec.mistakes.length === 0
+    ? '<p style="color:#64748b; font-size:12px;">まだ間違えた問題はありません。</p>'
+    : rec.mistakes.slice().reverse().map(m => `
       <div class="note-item">
         <div style="font-size:11px; color:#64748b;">${m.unit}</div>
-        <div style="font-weight:bold; font-size:15px;">問題: ${m.q}</div>
-        <div style="color:#dc2626;">あなたの入力: ${m.userAns} ／ 正解: <strong>${m.a}</strong></div>
+        <div style="font-weight:bold; font-size:14px;">問題: ${m.q}</div>
+        <div style="color:#dc2626;">入力: ${m.userAns} ／ 正解: <strong>${m.a}</strong></div>
       </div>
     `).join("");
-  }
 
   const bArea = document.getElementById("savedBoardListArea");
-  if (rec.boards.length === 0) {
-    bArea.innerHTML = '<p style="color:#64748b; font-size:13px;">カメラで保存したホワイトボードはまだありません。</p>';
-  } else {
-    bArea.innerHTML = rec.boards.slice().reverse().map(b => `
+  bArea.innerHTML = rec.boards.length === 0
+    ? '<p style="color:#64748b; font-size:12px;">カメラで保存したホワイトボードはまだありません。</p>'
+    : rec.boards.slice().reverse().map(b => `
       <div class="note-item">
         <div style="font-size:11px; color:#64748b;">${b.date}（モード: ${b.mode}）</div>
         <img class="note-img" src="${b.dataUrl}" alt="保存ボード">
       </div>
     `).join("");
-  }
 
   showScreen("notebookScreen");
+}
+
+function addMemo() {
+  const inp = document.getElementById("memoInput");
+  if (!inp.value.trim()) return;
+  const rec = getStudentRecord();
+  rec.memos.push(inp.value.trim());
+  inp.value = "";
+  saveData();
+  openNotebook();
 }
 
 function clearCurrentStudentMistakes() {
@@ -993,8 +991,8 @@ function clearCurrentStudentMistakes() {
   openNotebook();
 }
 
-/* ================= ドリル制御 ================= */
-let currentQ = null, userInput = "", isAnswered = false, sessionCorrect = 0, sessionTotal = 0;
+/* ================= ドリル・1行解説・類題 ================= */
+let currentQ = null, userInput = "", isAnswered = false, sessionCorrect = 0, sessionTotal = 0, revealedStepCount = 0;
 
 function initDrillSelectors() {
   const levelSel = document.getElementById("levelSelect");
@@ -1027,7 +1025,7 @@ function applyTheme(lv) {
 function updateUnits() {
   const lv = document.getElementById("levelSelect").value;
   applyTheme(lv);
-  document.getElementById("drillHeaderTitle").textContent = `${lv} 計算ドリル`;
+  document.getElementById("drillHeaderTitle").textContent = `${lv} 計算`;
   const unitSel = document.getElementById("unitSelect");
   unitSel.innerHTML = "";
   Object.keys(CURRICULUM[lv]).forEach(u => {
@@ -1039,12 +1037,17 @@ function updateUnits() {
   nextQuestion();
 }
 
+function getStepLines(qObj) {
+  return Array.isArray(qObj.steps) ? qObj.steps : String(qObj.steps).split("\n");
+}
+
 function nextQuestion() {
   const lv = document.getElementById("levelSelect").value;
   const u = document.getElementById("unitSelect").value;
   currentQ = CURRICULUM[lv][u]();
   userInput = "";
   isAnswered = false;
+  revealedStepCount = 0;
 
   document.getElementById("unitBadge").textContent = `${lv} ＞ ${u}`;
   document.getElementById("questionText").textContent = currentQ.q;
@@ -1053,21 +1056,19 @@ function nextQuestion() {
   const res = document.getElementById("resultArea");
   res.style.display = "none";
   res.className = "result-area";
+  document.getElementById("stepActions").innerHTML = "";
   document.getElementById("actionBtn").textContent = "答え合わせ";
 }
 
 function renderInput() {
   const disp = document.getElementById("userInputDisplay");
-  disp.innerHTML = userInput
-    ? userInput
-    : '<span class="answer-placeholder">下のキーで答えを入力</span>';
+  disp.innerHTML = userInput ? userInput : '<span class="answer-placeholder">下のキーで答えを入力</span>';
 }
 
 function pressKey(ch) { if (!isAnswered) { userInput += ch; renderInput(); } }
 function backspace() { if (!isAnswered) { userInput = userInput.slice(0, -1); renderInput(); } }
 function clearInput() { if (!isAnswered) { userInput = ""; renderInput(); } }
 
-/* 柔軟な正規化（²と^2の統一、正の数の+省略許容など） */
 function normalize(str, allowLeadingPlus = false) {
   let s = str
     .replace(/\s+/g, "")
@@ -1082,10 +1083,19 @@ function normalize(str, allowLeadingPlus = false) {
       if (ch === "％") return "%";
       return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
     });
-  if (allowLeadingPlus && s.startsWith("+")) {
-    s = s.slice(1);
-  }
+  if (allowLeadingPlus && s.startsWith("+")) s = s.slice(1);
   return s;
+}
+
+function renderStepActions(showAll) {
+  const lines = getStepLines(currentQ);
+  const act = document.getElementById("stepActions");
+  let html = "";
+  if (!showAll && revealedStepCount < lines.length) {
+    html += `<button class="btn-sub" style="padding:6px 10px; font-size:12px; border-radius:7px;" onclick="revealNextStep()">次の途中式を見る (${revealedStepCount}/${lines.length})</button>`;
+  }
+  html += `<button class="btn-warn" style="padding:6px 10px; font-size:12px; border-radius:7px; border:none;" onclick="nextQuestion()">↻ 類題をもう1問</button>`;
+  act.innerHTML = html;
 }
 
 function handleAction() {
@@ -1115,31 +1125,42 @@ function handleAction() {
 
   document.getElementById("scoreDisplay").textContent = `${sessionCorrect} / ${sessionTotal}`;
 
+  const lines = getStepLines(currentQ);
+  revealedStepCount = lines.length;
+
   const res = document.getElementById("resultArea");
   res.style.display = "block";
   res.className = `result-area ${isOk ? "result-correct" : "result-wrong"}`;
   document.getElementById("resultTitle").textContent = isOk ? "⭕ 正解！" : "❌ ざんねん、不正解…";
   document.getElementById("correctAnswerText").textContent = `答え： ${currentQ.a}`;
-  document.getElementById("stepsText").textContent = `【途中式・解説】\n${currentQ.steps}`;
+  document.getElementById("stepsText").textContent = `【途中式・解説】\n${lines.join("\n")}`;
+  renderStepActions(true);
   document.getElementById("actionBtn").textContent = "次の問題へ";
 }
 
 function toggleSteps() {
   if (isAnswered) return;
+  const lines = getStepLines(currentQ);
+  if (revealedStepCount === 0) revealedStepCount = 1;
+
   const res = document.getElementById("resultArea");
-  const isVisible = res.style.display === "block" && res.classList.contains("result-hint");
-  if (isVisible) { res.style.display = "none"; return; }
   res.style.display = "block";
   res.className = "result-area result-hint";
-  document.getElementById("resultTitle").textContent = "💡 途中式・ヒント";
+  document.getElementById("resultTitle").textContent = "💡 途中式（段階表示）";
   document.getElementById("correctAnswerText").textContent = "";
-  document.getElementById("stepsText").textContent = currentQ.steps;
+  document.getElementById("stepsText").textContent = lines.slice(0, revealedStepCount).join("\n");
+  renderStepActions(false);
+}
+
+function revealNextStep() {
+  const lines = getStepLines(currentQ);
+  if (revealedStepCount < lines.length) revealedStepCount++;
+  document.getElementById("stepsText").textContent = lines.slice(0, revealedStepCount).join("\n");
+  renderStepActions(false);
 }
 
 /* ================= カメラ読み取り＆色識別ホワイトボード ================= */
-let camStream = null;
-let rawImageData = null;
-let currentBoardMode = "all";
+let camStream = null, rawImageData = null, currentBoardMode = "all";
 
 function openCameraBoard() {
   showScreen("cameraScreen");
@@ -1156,7 +1177,7 @@ async function startCamera() {
     });
     video.srcObject = camStream;
   } catch (err) {
-    alert("カメラを起動できませんでした。iPhoneのSafari等でブラウザのカメラ許可を確認してください。");
+    alert("カメラを起動できませんでした。HTTPS環境やブラウザのカメラ許可を確認してください。");
   }
 }
 
@@ -1183,7 +1204,6 @@ function captureToWhiteboard() {
   applyBoardFilter(currentBoardMode);
 }
 
-/* 背景を白く飛ばしつつ黒・赤・青のインクを色識別して強調 */
 function applyBoardFilter(mode) {
   currentBoardMode = mode;
   document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
@@ -1203,45 +1223,27 @@ function applyBoardFilter(mode) {
     const isBlue = (b - r > 35) && (b - g > 20);
     const isDark = brightness < 145 && !isRed && !isBlue;
 
-    // 紙やホワイトボードの背景（明るい部分）を純白化
     if (brightness >= 155 && !isRed && !isBlue) {
       dst[i] = 255; dst[i + 1] = 255; dst[i + 2] = 255; dst[i + 3] = 255;
       continue;
     }
 
     if (mode === "all") {
-      if (isRed) {
-        dst[i] = 220; dst[i + 1] = 30; dst[i + 2] = 30; dst[i + 3] = 255;
-      } else if (isBlue) {
-        dst[i] = 25; dst[i + 1] = 90; dst[i + 2] = 230; dst[i + 3] = 255;
-      } else if (isDark) {
-        dst[i] = 20; dst[i + 1] = 25; dst[i + 2] = 35; dst[i + 3] = 255;
-      } else {
-        dst[i] = 255; dst[i + 1] = 255; dst[i + 2] = 255; dst[i + 3] = 255;
-      }
+      if (isRed) { dst[i] = 220; dst[i + 1] = 30; dst[i + 2] = 30; dst[i + 3] = 255; }
+      else if (isBlue) { dst[i] = 25; dst[i + 1] = 90; dst[i + 2] = 230; dst[i + 3] = 255; }
+      else if (isDark) { dst[i] = 20; dst[i + 1] = 25; dst[i + 2] = 35; dst[i + 3] = 255; }
+      else { dst[i] = 255; dst[i + 1] = 255; dst[i + 2] = 255; dst[i + 3] = 255; }
     } else if (mode === "black") {
-      if (isDark) {
-        dst[i] = 15; dst[i + 1] = 23; dst[i + 2] = 42; dst[i + 3] = 255;
-      } else {
-        dst[i] = 255; dst[i + 1] = 255; dst[i + 2] = 255; dst[i + 3] = 255;
-      }
+      if (isDark) { dst[i] = 15; dst[i + 1] = 23; dst[i + 2] = 42; dst[i + 3] = 255; }
+      else { dst[i] = 255; dst[i + 1] = 255; dst[i + 2] = 255; dst[i + 3] = 255; }
     } else if (mode === "red") {
-      if (isRed) {
-        dst[i] = 225; dst[i + 1] = 20; dst[i + 2] = 20; dst[i + 3] = 255;
-      } else if (isDark || isBlue) {
-        // 他色は薄く残す
-        dst[i] = 210; dst[i + 1] = 215; dst[i + 2] = 220; dst[i + 3] = 255;
-      } else {
-        dst[i] = 255; dst[i + 1] = 255; dst[i + 2] = 255; dst[i + 3] = 255;
-      }
+      if (isRed) { dst[i] = 225; dst[i + 1] = 20; dst[i + 2] = 20; dst[i + 3] = 255; }
+      else if (isDark || isBlue) { dst[i] = 210; dst[i + 1] = 215; dst[i + 2] = 220; dst[i + 3] = 255; }
+      else { dst[i] = 255; dst[i + 1] = 255; dst[i + 2] = 255; dst[i + 3] = 255; }
     } else if (mode === "blue") {
-      if (isBlue) {
-        dst[i] = 20; dst[i + 1] = 85; dst[i + 2] = 235; dst[i + 3] = 255;
-      } else if (isDark || isRed) {
-        dst[i] = 210; dst[i + 1] = 215; dst[i + 2] = 220; dst[i + 3] = 255;
-      } else {
-        dst[i] = 255; dst[i + 1] = 255; dst[i + 2] = 255; dst[i + 3] = 255;
-      }
+      if (isBlue) { dst[i] = 20; dst[i + 1] = 85; dst[i + 2] = 235; dst[i + 3] = 255; }
+      else if (isDark || isRed) { dst[i] = 210; dst[i + 1] = 215; dst[i + 2] = 220; dst[i + 3] = 255; }
+      else { dst[i] = 255; dst[i + 1] = 255; dst[i + 2] = 255; dst[i + 3] = 255; }
     }
   }
   ctx.putImageData(output, 0, 0);
