@@ -40,7 +40,7 @@
   header {
     background: var(--primary);
     color: #fff;
-    padding: 10px 14px;
+    padding: 9px 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -54,7 +54,7 @@
     color: #fff;
     padding: 5px 10px;
     border-radius: 6px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: bold;
   }
 
@@ -64,23 +64,23 @@
   .scroll-body {
     flex: 1;
     overflow-y: auto;
-    padding: 12px;
+    padding: 11px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
   }
 
   .card {
     background: var(--card);
     border-radius: 14px;
-    padding: 13px;
+    padding: 12px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   }
   .card-title {
     font-size: 13px;
     font-weight: bold;
     color: var(--muted);
-    margin-bottom: 8px;
+    margin-bottom: 7px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -99,7 +99,7 @@
   .btn {
     border: none;
     border-radius: 10px;
-    padding: 10px 13px;
+    padding: 9px 12px;
     font-size: 13px;
     font-weight: bold;
     cursor: pointer;
@@ -111,10 +111,10 @@
   .btn-outline { background: #fff; color: var(--primary); border: 2px solid var(--primary); }
   .btn-warn { background: #f59e0b; color: #fff; }
 
-  .menu-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+  .menu-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
   .level-card {
     border-radius: 12px;
-    padding: 13px 14px;
+    padding: 12px 14px;
     color: #fff;
     display: flex;
     justify-content: space-between;
@@ -126,12 +126,12 @@
   .level-card.jhs  { background: linear-gradient(135deg, #2563eb, #3b82f6); }
   .level-card.hs   { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
   .level-card.cam  { background: linear-gradient(135deg, #0f172a, #334155); }
-  .level-card h3 { margin: 0 0 3px 0; font-size: 16px; }
+  .level-card h3 { margin: 0 0 3px 0; font-size: 15px; }
   .level-card p  { margin: 0; font-size: 11px; opacity: 0.92; }
-  .level-arrow   { font-size: 20px; font-weight: bold; }
+  .level-arrow   { font-size: 19px; font-weight: bold; }
 
   .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
-  .stat-box { background: #f1f5f9; padding: 9px 6px; border-radius: 10px; }
+  .stat-box { background: #f1f5f9; padding: 8px 6px; border-radius: 10px; }
   .stat-num { font-size: 17px; font-weight: bold; color: var(--primary); }
   .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
@@ -139,14 +139,14 @@
   .controls {
     display: flex;
     gap: 6px;
-    padding: 7px 10px;
+    padding: 6px 10px;
     background: rgba(255, 255, 255, 0.88);
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
   }
   .controls select {
     flex: 1;
-    padding: 8px;
+    padding: 7px 8px;
     border-radius: 8px;
     border: 1px solid var(--border);
     font-size: 13px;
@@ -167,53 +167,71 @@
     border-radius: 999px;
     font-weight: bold;
   }
-  .hint-note { font-size: 11px; color: var(--muted); text-align: right; }
+  .hint-note { font-size: 10px; color: var(--muted); text-align: right; }
   .question-text {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: bold;
     text-align: center;
-    padding: 12px 6px;
+    padding: 10px 6px;
     line-height: 1.45;
     word-break: break-word;
   }
   .answer-box {
     border: 2px solid var(--primary);
     border-radius: 10px;
-    padding: 9px 12px;
-    font-size: 19px;
+    padding: 8px 12px;
+    font-size: 18px;
     font-weight: bold;
-    min-height: 46px;
+    min-height: 42px;
     background: #f8fafc;
     display: flex;
     align-items: center;
+    word-break: break-all;
   }
   .answer-placeholder { color: #94a3b8; font-size: 13px; font-weight: normal; }
 
   .result-area {
     display: none;
-    padding: 11px 12px;
+    padding: 10px 12px;
     border-radius: 10px;
     font-size: 13px;
-    line-height: 1.55;
+    line-height: 1.5;
   }
   .result-correct { background: var(--correct-bg); color: var(--correct-text); border: 1px solid #86efac; }
   .result-wrong   { background: var(--wrong-bg);   color: var(--wrong-text);   border: 1px solid #fca5a5; }
   .result-hint    { background: var(--hint-bg);    color: var(--hint-text);    border: 1px solid #fde047; }
   .steps-box {
-    margin-top: 7px;
-    padding-top: 7px;
+    margin-top: 6px;
+    padding-top: 6px;
     border-top: 1px dashed rgba(0, 0, 0, 0.2);
-    font-size: 13px;
+    font-size: 12.5px;
     white-space: pre-line;
   }
-  .step-actions {
-    display: flex;
-    gap: 6px;
-    margin-top: 8px;
-    flex-wrap: wrap;
-  }
+  .step-actions { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
 
-  /* スマホ専用キーパッド */
+  /* アルファベット専用トレイ＋キーパッド */
+  .alpha-tray {
+    background: #e2e8f0;
+    padding: 4px 5px 0 5px;
+    display: flex;
+    gap: 3px;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .alpha-tray button {
+    flex: 1 0 auto;
+    min-width: 26px;
+    padding: 6px 4px;
+    font-size: 13px;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: var(--text);
+    box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+  }
+  .alpha-tray button:active { background: #cbd5e1; }
+
   .keypad {
     background: #cbd5e1;
     padding: 5px;
@@ -223,7 +241,7 @@
     flex-shrink: 0;
   }
   .keypad button {
-    padding: 9px 0;
+    padding: 8px 0;
     font-size: 16px;
     font-weight: bold;
     border: none;
@@ -295,7 +313,7 @@
         <select id="studentSelect" onchange="switchStudent()"></select>
         <button class="btn-outline" style="padding:8px 11px; font-size:12px;" onclick="openNotebook()">ノートを開く</button>
       </div>
-      <div class="stat-row" style="margin-top:10px;">
+      <div class="stat-row" style="margin-top:9px;">
         <div class="stat-box">
           <div class="stat-num" id="statSolved">0</div>
           <div class="stat-lbl">解いた問題</div>
@@ -330,8 +348,8 @@
 
       <div class="level-card hs" onclick="startDrill('高校')">
         <div>
-          <h3>高校（数Ⅰ・数Ⅱ・数Ⅲ・数C）</h3>
-          <p>たすき掛け・3次式・複素数・指数対数・微積分・極限・ベクトル・行列</p>
+          <h3>高校（数Ⅰ・数Ⅱ・数Ⅲ・数A・数B・数C）</h3>
+          <p>場合の数・数列・微積分・極限・ベクトル・行列・複素数</p>
         </div>
         <span class="level-arrow">▶</span>
       </div>
@@ -364,7 +382,7 @@
     <div class="card">
       <div class="top-row">
         <span class="unit-badge" id="unitBadge">単元</span>
-        <span class="hint-note" id="formatHint">2乗: ² / 3乗: ³ / 複数: 2,-2</span>
+        <span class="hint-note">2乗: ² / 3乗: ³ / 分数: 3/4 / 複数: 2,-2</span>
       </div>
       <div class="question-text" id="questionText">読み込み中...</div>
       <div class="answer-box">
@@ -380,6 +398,34 @@
     </div>
   </div>
 
+  <!-- 算数・数学でよく使うアルファベット一式 -->
+  <div class="alpha-tray" aria-label="数学アルファベットキー">
+    <button onclick="pressKey('a')">a</button>
+    <button onclick="pressKey('b')">b</button>
+    <button onclick="pressKey('c')">c</button>
+    <button onclick="pressKey('d')">d</button>
+    <button onclick="pressKey('e')">e</button>
+    <button onclick="pressKey('f')">f</button>
+    <button onclick="pressKey('g')">g</button>
+    <button onclick="pressKey('h')">h</button>
+    <button onclick="pressKey('i')">i</button>
+    <button onclick="pressKey('k')">k</button>
+    <button onclick="pressKey('l')">l</button>
+    <button onclick="pressKey('m')">m</button>
+    <button onclick="pressKey('n')">n</button>
+    <button onclick="pressKey('p')">p</button>
+    <button onclick="pressKey('q')">q</button>
+    <button onclick="pressKey('r')">r</button>
+    <button onclick="pressKey('s')">s</button>
+    <button onclick="pressKey('t')">t</button>
+    <button onclick="pressKey('u')">u</button>
+    <button onclick="pressKey('v')">v</button>
+    <button onclick="pressKey('w')">w</button>
+    <button onclick="pressKey('x')">x</button>
+    <button onclick="pressKey('y')">y</button>
+    <button onclick="pressKey('z')">z</button>
+  </div>
+
   <div class="keypad">
     <button onclick="pressKey('7')">7</button>
     <button onclick="pressKey('8')">8</button>
@@ -390,7 +436,7 @@
     <button onclick="pressKey('4')">4</button>
     <button onclick="pressKey('5')">5</button>
     <button onclick="pressKey('6')">6</button>
-    <button class="fn" onclick="pressKey('y')">y</button>
+    <button class="fn" onclick="pressKey('n')">n</button>
     <button class="fn" onclick="pressKey('²')">²</button>
 
     <button onclick="pressKey('1')">1</button>
@@ -412,7 +458,7 @@
     <button class="fn" onclick="toggleSteps()">1行解説</button>
 
     <button class="fn" onclick="pressKey('.')">.</button>
-    <button class="fn" onclick="pressKey('i')">i</button>
+    <button class="fn" onclick="pressKey('π')">π</button>
     <button class="fn" onclick="pressKey('^')">^</button>
     <button class="submit" id="actionBtn" onclick="handleAction()">答え合わせ</button>
   </div>
@@ -495,6 +541,16 @@ const gcd = (a, b) => b === 0 ? Math.abs(a) : gcd(b, a % b);
 const formatNum = n => Number(n.toFixed(6)).toString();
 const sup = n => n === 2 ? "²" : n === 3 ? "³" : `^${n}`;
 
+function perm(n, r) {
+  let res = 1;
+  for (let i = 0; i < r; i++) res *= (n - i);
+  return res;
+}
+
+function comb(n, r) {
+  return perm(n, r) / perm(r, r);
+}
+
 function simplifyFraction(num, den) {
   if (num === 0) return "0";
   const sign = den < 0 ? -1 : 1;
@@ -528,7 +584,6 @@ function fmtConst(c, isFirst = false) {
   return c < 0 ? ` - ${Math.abs(c)}` : ` + ${c}`;
 }
 
-/* ================= 小1〜小6・中1〜中3・高(数Ⅰ〜Ⅲ・C) 全単元 ================= */
 const CURRICULUM = {
   "小学校": {
     "【小1】1〜2けたのたし算・ひき算": () => {
@@ -759,6 +814,24 @@ const CURRICULUM = {
         steps: `たすき掛けで (${a}, ${b}) と (${c}, ${d}) を選びます\nよって ${f1}${f2}`
       };
     },
+    "【数A】順列・組合せ (P / C)": () => {
+      const n = rand(4, 7), r = rand(2, 3);
+      if (rand(0, 1) === 0) {
+        const ans = perm(n, r);
+        return { q: `${n}P${r}`, a: `${ans}`, steps: `${n}P${r} は ${n} から順に ${r} 個の積\nよって ${ans}` };
+      }
+      const ans = comb(n, r);
+      return { q: `${n}C${r}`, a: `${ans}`, steps: `${n}C${r} = (${n}P${r}) / (${r}!) = ${perm(n, r)} / ${perm(r, r)}\nよって ${ans}` };
+    },
+    "【数A】確率の基本": () => {
+      const total = rand(6, 10), hit = rand(1, total - 1);
+      const ans = simplifyFraction(hit, total);
+      return {
+        q: `${total}個のうち当たり${hit}個を1個引く確率`,
+        a: ans,
+        steps: `全体の通り数 ${total}、当たりの通り数 ${hit}\n確率は ${hit}/${total} → ${ans}`
+      };
+    },
     "【数Ⅱ】3次式の展開": () => {
       const p = randNonZero(-4, 4);
       const ans = `x³${fmtConst(3 * p, false)}x²${fmtConst(3 * p * p, false)}x${fmtConst(p ** 3, false)}`;
@@ -817,6 +890,23 @@ const CURRICULUM = {
         steps: `① 原始関数：${k1 === 1 ? "" : k1}x³ + ${k2 === 1 ? "" : k2}x²\n② [0→${u}] を代入して ${ans}`
       };
     },
+    "【数B】等差数列の一般項・和": () => {
+      const a1 = rand(2, 10), d = rand(2, 6), n = rand(4, 7);
+      if (rand(0, 1) === 0) {
+        const an = a1 + (n - 1) * d;
+        return {
+          q: `初項${a1}、公差${d}の等差数列の第${n}項`,
+          a: `${an}`,
+          steps: `a_n = a_1 + (n - 1)d より\n${a1} + (${n} - 1) × ${d} = ${an}`
+        };
+      }
+      const sum = (n * (2 * a1 + (n - 1) * d)) / 2;
+      return {
+        q: `初項${a1}、公差${d}の等差数列の初項〜第${n}項の和`,
+        a: `${sum}`,
+        steps: `S_n = n{2a_1 + (n - 1)d} / 2 より\n${n} × {2×${a1} + ${n - 1}×${d}} / 2 = ${sum}`
+      };
+    },
     "【数Ⅲ】数列の極限 (n→∞)": () => {
       const a = rand(2, 9), b = rand(2, 9);
       const ans = simplifyFraction(a, b);
@@ -858,8 +948,7 @@ const CURRICULUM = {
   }
 };
 
-/* ================= ニックネーム別ノート管理 ================= */
-const STORAGE_KEY = "math_master_onlyone_v2";
+const STORAGE_KEY = "math_master_onlyone_v4";
 let appData = {
   currentStudent: "ゲスト",
   students: {
@@ -929,7 +1018,6 @@ function addStudentPrompt() {
   refreshStudentUI();
 }
 
-/* ================= 画面遷移＆ノート表示 ================= */
 function showScreen(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
@@ -991,7 +1079,6 @@ function clearCurrentStudentMistakes() {
   openNotebook();
 }
 
-/* ================= ドリル・1行解説・類題 ================= */
 let currentQ = null, userInput = "", isAnswered = false, sessionCorrect = 0, sessionTotal = 0, revealedStepCount = 0;
 
 function initDrillSelectors() {
@@ -1159,7 +1246,6 @@ function revealNextStep() {
   renderStepActions(false);
 }
 
-/* ================= カメラ読み取り＆色識別ホワイトボード ================= */
 let camStream = null, rawImageData = null, currentBoardMode = "all";
 
 function openCameraBoard() {
