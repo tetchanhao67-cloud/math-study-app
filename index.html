@@ -24,6 +24,11 @@
   body.theme-jhs  { --primary: #2563eb; --primary-dark: #1d4ed8; --bg: #eff6ff; }
   body.theme-hs   { --primary: #7c3aed; --primary-dark: #6d28d9; --bg: #f5f3ff; }
 
+  /* 教師ロック中は教師専用コントロールを隠す */
+  body:not(.teacher-unlocked) .teacher-only {
+    display: none !important;
+  }
+
   /* 教師用・提示モード（画面共有・見せる用） */
   body.teacher-present .keypad,
   body.teacher-present .alpha-tray,
@@ -130,6 +135,7 @@
   .btn-sub { background: #e2e8f0; color: var(--text); }
   .btn-outline { background: #fff; color: var(--primary); border: 2px solid var(--primary); }
   .btn-warn { background: #f59e0b; color: #fff; }
+  .btn-lock { background: #334155; color: #fff; }
 
   .menu-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
   .level-card {
@@ -155,7 +161,6 @@
   .stat-num { font-size: 17px; font-weight: bold; color: var(--primary); }
   .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-  /* ドリル画面 */
   .controls {
     display: flex;
     gap: 6px;
@@ -229,7 +234,6 @@
   }
   .step-actions { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
 
-  /* アルファベット専用トレイ＋キーパッド */
   .alpha-tray {
     background: #e2e8f0;
     padding: 4px 5px 0 5px;
@@ -280,7 +284,6 @@
     font-size: 14px;
   }
 
-  /* カメラ＆ホワイトボード変換画面 */
   .cam-preview-wrap {
     position: relative;
     width: 100%;
@@ -320,10 +323,23 @@
 <div id="homeScreen" class="screen active">
   <header>
     <span>計算マスター＆指導ノート</span>
-    <span id="activeUserBadge" style="font-size:12px; background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:99px;">ゲスト</span>
+    <div style="display:flex; gap:5px; align-items:center;">
+      <span id="activeUserBadge" style="font-size:11px; background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:99px;">ゲスト</span>
+      <button class="nav-back" id="teacherLockBtn" onclick="handleTeacherLockClick()">🔒 教師PIN</button>
+    </div>
   </header>
 
   <div class="scroll-body">
+    <div class="card teacher-only" style="border: 2px solid #334155;">
+      <div class="card-title">
+        <span>🎓 教師モード解除中（他人に画面を見せないときはロック）</span>
+        <button class="btn-sub" style="padding:4px 8px; font-size:11px; border-radius:6px; border:none;" onclick="changeTeacherPin()">PIN変更</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-lock" style="flex:1; padding:8px; font-size:12px; border-radius:8px; border:none;" onclick="lockTeacherMode()">🔒 今すぐ教師ロックする</button>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-title">
         <span>👤 生徒ニックネーム（別々ノート管理）</span>
@@ -331,7 +347,7 @@
       </div>
       <div class="profile-bar">
         <select id="studentSelect" onchange="switchStudent()"></select>
-        <button class="btn-outline" style="padding:8px 11px; font-size:12px;" onclick="openNotebook()">ノートを開く</button>
+        <button class="btn-outline teacher-only" style="padding:8px 11px; font-size:12px;" onclick="openNotebook()">指導ノート</button>
       </div>
       <div class="stat-row" style="margin-top:9px;">
         <div class="stat-box">
@@ -391,8 +407,8 @@
     <button class="nav-back" onclick="goHome()">◀ メニュー</button>
     <span id="drillHeaderTitle">計算ドリル</span>
     <div style="display:flex; gap:5px; align-items:center;">
-      <button class="nav-back teacher-toggle" id="teacherBtn" onclick="toggleTeacherPresent()">教師提示</button>
-      <button class="nav-back" onclick="openNotebook()">ノート</button>
+      <button class="nav-back teacher-toggle teacher-only" id="teacherBtn" onclick="toggleTeacherPresent()">教師提示</button>
+      <button class="nav-back teacher-only" onclick="openNotebook()">指導ノート</button>
     </div>
   </header>
 
@@ -421,7 +437,6 @@
     </div>
   </div>
 
-  <!-- 算数・数学でよく使うアルファベット一式 -->
   <div class="alpha-tray" aria-label="数学アルファベットキー">
     <button onclick="pressKey('a')">a</button>
     <button onclick="pressKey('b')">b</button>
@@ -512,7 +527,7 @@
     <div class="card">
       <div class="card-title">
         <span>2. 色識別ホワイトボード表示</span>
-        <button class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="saveBoardToNotebook()">ノートに保存</button>
+        <button class="btn-outline teacher-only" style="padding:5px 10px; font-size:12px;" onclick="saveBoardToNotebook()">指導ノートに保存</button>
       </div>
       <div class="filter-bar" style="margin-bottom:8px;">
         <button class="filter-btn active" id="flt-all" onclick="applyBoardFilter('all')">全色くっきり</button>
@@ -527,11 +542,11 @@
   </div>
 </div>
 
-<!-- ==================== 4. 生徒別ノート画面 ==================== -->
+<!-- ==================== 4. 教師専用・生徒別指導ノート画面 ==================== -->
 <div id="notebookScreen" class="screen">
   <header>
     <button class="nav-back" onclick="goHome()">◀ メニュー</button>
-    <span id="notebookTitle">生徒ノート</span>
+    <span id="notebookTitle">生徒指導ノート</span>
     <button class="nav-back" onclick="clearCurrentStudentMistakes()">復習クリア</button>
   </header>
 
@@ -1028,13 +1043,15 @@ const CURRICULUM = {
   }
 };
 
-const STORAGE_KEY = "math_master_onlyone_v6";
+const STORAGE_KEY = "math_master_onlyone_v7";
 let appData = {
+  teacherPin: "1234",
   currentStudent: "ゲスト",
   students: {
     "ゲスト": { solved: 0, correct: 0, mistakes: [], boards: [], memos: [] }
   }
 };
+let isTeacherUnlocked = false;
 
 function loadData() {
   try {
@@ -1044,11 +1061,59 @@ function loadData() {
       if (parsed && parsed.students) appData = parsed;
     }
   } catch (e) {}
+  if (!appData.teacherPin) appData.teacherPin = "1234";
+  updateTeacherLockUI();
   refreshStudentUI();
 }
 
 function saveData() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) {}
+}
+
+function updateTeacherLockUI() {
+  document.body.classList.toggle("teacher-unlocked", isTeacherUnlocked);
+  const btn = document.getElementById("teacherLockBtn");
+  if (btn) {
+    btn.textContent = isTeacherUnlocked ? "🔓 教師中" : "🔒 教師PIN";
+  }
+  if (!isTeacherUnlocked) {
+    document.body.classList.remove("teacher-present");
+    const tBtn = document.getElementById("teacherBtn");
+    if (tBtn) tBtn.classList.remove("active");
+  }
+}
+
+function handleTeacherLockClick() {
+  if (isTeacherUnlocked) {
+    lockTeacherMode();
+    return;
+  }
+  const entered = prompt("教師PINを入力してください（初期PIN: 1234）:");
+  if (entered === null) return;
+  if (entered.trim() === appData.teacherPin) {
+    isTeacherUnlocked = true;
+    updateTeacherLockUI();
+  } else {
+    alert("PINが違います。");
+  }
+}
+
+function lockTeacherMode() {
+  isTeacherUnlocked = false;
+  updateTeacherLockUI();
+  const curScreen = document.querySelector(".screen.active");
+  if (curScreen && curScreen.id === "notebookScreen") {
+    showScreen("homeScreen");
+  }
+}
+
+function changeTeacherPin() {
+  if (!isTeacherUnlocked) return;
+  const nextPin = prompt("新しい教師PINを入力してください（4桁以上推奨）:");
+  if (!nextPin || !nextPin.trim()) return;
+  appData.teacherPin = nextPin.trim();
+  saveData();
+  alert("教師PINを変更しました。");
 }
 
 function getStudentRecord() {
@@ -1099,6 +1164,7 @@ function addStudentPrompt() {
 }
 
 function toggleTeacherPresent() {
+  if (!isTeacherUnlocked) return;
   document.body.classList.toggle("teacher-present");
   const btn = document.getElementById("teacherBtn");
   btn.classList.toggle("active", document.body.classList.contains("teacher-present"));
@@ -1111,14 +1177,19 @@ function showScreen(id) {
 
 function goHome() {
   document.body.classList.remove("teacher-present");
-  document.getElementById("teacherBtn").classList.remove("active");
+  const tBtn = document.getElementById("teacherBtn");
+  if (tBtn) tBtn.classList.remove("active");
   refreshStudentUI();
   showScreen("homeScreen");
 }
 
 function openNotebook() {
+  if (!isTeacherUnlocked) {
+    alert("指導ノートは教師PIN解除後に閲覧できます。");
+    return;
+  }
   const rec = getStudentRecord();
-  document.getElementById("notebookTitle").textContent = `${appData.currentStudent} のノート`;
+  document.getElementById("notebookTitle").textContent = `${appData.currentStudent} の指導ノート`;
 
   const memoArea = document.getElementById("memoListArea");
   memoArea.innerHTML = rec.memos.length === 0
@@ -1150,6 +1221,7 @@ function openNotebook() {
 }
 
 function addMemo() {
+  if (!isTeacherUnlocked) return;
   const inp = document.getElementById("memoInput");
   if (!inp.value.trim()) return;
   const rec = getStudentRecord();
@@ -1160,6 +1232,7 @@ function addMemo() {
 }
 
 function clearCurrentStudentMistakes() {
+  if (!isTeacherUnlocked) return;
   if (!confirm("この生徒の要復習リストをリセットしますか？")) return;
   const rec = getStudentRecord();
   rec.mistakes = [];
@@ -1424,6 +1497,7 @@ function applyBoardFilter(mode) {
 }
 
 function saveBoardToNotebook() {
+  if (!isTeacherUnlocked) return;
   if (!rawImageData) {
     alert("先に「ホワイトボードに取り込む」を押して画像を取り込んでください。");
     return;
@@ -1436,7 +1510,7 @@ function saveBoardToNotebook() {
   rec.boards.push({ date: dateStr, mode: currentBoardMode, dataUrl });
   if (rec.boards.length > 10) rec.boards.shift();
   saveData();
-  alert(`${appData.currentStudent} のノートにホワイトボードを保存しました！`);
+  alert(`${appData.currentStudent} の指導ノートにホワイトボードを保存しました！`);
 }
 
 loadData();
