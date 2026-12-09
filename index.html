@@ -112,7 +112,7 @@
   }
 
   .profile-bar { display: flex; gap: 8px; align-items: center; }
-  .profile-bar select, .profile-bar input {
+  .profile-bar select, .profile-bar input, textarea.share-box, .filter-input {
     flex: 1;
     padding: 9px 10px;
     border-radius: 8px;
@@ -120,6 +120,14 @@
     font-size: 14px;
     font-weight: bold;
     background: #fff;
+  }
+  textarea.share-box {
+    width: 100%;
+    min-height: 78px;
+    font-size: 11px;
+    font-weight: normal;
+    font-family: monospace;
+    resize: vertical;
   }
   .btn {
     border: none;
@@ -136,6 +144,7 @@
   .btn-outline { background: #fff; color: var(--primary); border: 2px solid var(--primary); }
   .btn-warn { background: #f59e0b; color: #fff; }
   .btn-lock { background: #334155; color: #fff; }
+  .btn-rec { background: #dc2626; color: #fff; }
 
   .menu-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
   .level-card {
@@ -315,6 +324,45 @@
   .note-item { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 13px; }
   .note-item:last-child { border-bottom: none; }
   .note-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 6px; }
+  audio.voice-player { width: 100%; margin-top: 6px; height: 34px; }
+
+  /* 要約・印刷ビュー */
+  .summary-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    z-index: 50;
+    padding: 14px;
+    overflow-y: auto;
+  }
+  .summary-modal.open { display: block; }
+  .summary-sheet {
+    background: #fff;
+    color: #0f172a;
+    max-width: 720px;
+    margin: 0 auto;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+  .summary-toolbar {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+  .summary-content h2 { margin: 0 0 6px 0; font-size: 18px; }
+  .summary-meta { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .summary-section { margin-top: 12px; border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 13px; }
+  .summary-section h3 { margin: 0 0 6px 0; font-size: 14px; }
+
+  @media print {
+    body { overflow: visible; height: auto; background: #fff; }
+    .screen, header, .keypad, .alpha-tray, .controls, .summary-toolbar { display: none !important; }
+    .summary-modal { display: block !important; position: static; padding: 0; background: none; }
+    .summary-sheet { box-shadow: none; padding: 0; max-width: 100%; }
+  }
 </style>
 </head>
 <body class="theme-elem">
@@ -332,11 +380,12 @@
   <div class="scroll-body">
     <div class="card teacher-only" style="border: 2px solid #334155;">
       <div class="card-title">
-        <span>🎓 教師モード解除中（他人に画面を見せないときはロック）</span>
+        <span>🎓 教師モード解除中（完全無課金・ローカル保存）</span>
         <button class="btn-sub" style="padding:4px 8px; font-size:11px; border-radius:6px; border:none;" onclick="changeTeacherPin()">PIN変更</button>
       </div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn-lock" style="flex:1; padding:8px; font-size:12px; border-radius:8px; border:none;" onclick="lockTeacherMode()">🔒 今すぐ教師ロックする</button>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn-lock" style="flex:1; padding:8px; font-size:12px; border-radius:8px; border:none;" onclick="lockTeacherMode()">🔒 教師ロックする</button>
+        <button class="btn-sub" style="padding:8px 10px; font-size:12px; border-radius:8px; border:none;" onclick="exportBackupJson()">💾 バックアップ保存</button>
       </div>
     </div>
 
@@ -398,6 +447,11 @@
         <span class="level-arrow">▶</span>
       </div>
     </div>
+
+    <div class="card" style="font-size:12px; color:var(--muted); line-height:1.5;">
+      <strong>📞 リアルタイム音声通話について：</strong><br>
+      完全無課金で声をつなぐときは、LINE・Discord・Google Meetなどの無料通話を開きながら、画面共有や手元の紙・カメラと組み合わせて使うのが一番安定します。
+    </div>
   </div>
 </div>
 
@@ -407,6 +461,7 @@
     <button class="nav-back" onclick="goHome()">◀ メニュー</button>
     <span id="drillHeaderTitle">計算ドリル</span>
     <div style="display:flex; gap:5px; align-items:center;">
+      <button class="nav-back" onclick="speakCurrentQuestion()">🔊 読み上げ</button>
       <button class="nav-back teacher-toggle teacher-only" id="teacherBtn" onclick="toggleTeacherPresent()">教師提示</button>
       <button class="nav-back teacher-only" onclick="openNotebook()">指導ノート</button>
     </div>
@@ -547,14 +602,47 @@
   <header>
     <button class="nav-back" onclick="goHome()">◀ メニュー</button>
     <span id="notebookTitle">生徒指導ノート</span>
-    <button class="nav-back" onclick="clearCurrentStudentMistakes()">復習クリア</button>
+    <div style="display:flex; gap:5px;">
+      <button class="nav-back" onclick="openPrintSummary()">🖨️ 印刷・要約</button>
+      <button class="nav-back" onclick="clearCurrentStudentMistakes()">復習クリア</button>
+    </div>
   </header>
 
   <div class="scroll-body">
     <div class="card">
-      <div class="card-title"><span>📝 先生・指導メモ（つまずきポイント）</span></div>
+      <div class="card-title"><span>🔍 共有記録フィルター（担当先生・キーワード検索）</span></div>
       <div style="display:flex; gap:6px;">
-        <input id="memoInput" placeholder="例：符号ミスに注意、通分を忘れない">
+        <input id="noteFilterInput" class="filter-input" placeholder="例：A先生、符号、二次方程式、通分" oninput="renderNotebookSections()">
+        <button class="btn-sub" style="padding:8px 10px; font-size:12px; border-radius:8px; border:none;" onclick="clearNoteFilter()">解除</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🤝 教師同士の生徒情報共有（無課金・コード連携）</span></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:7px;">
+        <button class="btn" style="flex:1; padding:7px 10px; font-size:12px;" onclick="generateShareCode(false)">この生徒の共有コード作成</button>
+        <button class="btn-outline" style="flex:1; padding:7px 10px; font-size:12px;" onclick="generateShareCode(true)">全生徒データ作成</button>
+      </div>
+      <textarea id="shareCodeBox" class="share-box" placeholder="ここに共有コードを貼り付けて「取り込み」を押すと他の先生の記録を合体できます"></textarea>
+      <div style="display:flex; gap:6px; margin-top:7px;">
+        <button class="btn-sub" style="flex:1; padding:7px 10px; font-size:12px; border-radius:8px; border:none;" onclick="copyShareCode()">📋 コピー</button>
+        <button class="btn-warn" style="flex:1; padding:7px 10px; font-size:12px; border-radius:8px; border:none;" onclick="importShareCode()">📥 共有コードを取り込む（合体）</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🎙️ 音声指導メモ（録音・再生）</span></div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="btn-rec" id="voiceRecBtn" style="flex:1; padding:8px; font-size:12px; border-radius:8px; border:none;" onclick="toggleVoiceRecord()">🎙️ 録音開始</button>
+        <span id="voiceStatusText" style="font-size:11px; color:var(--muted);">待機中</span>
+      </div>
+      <div id="voiceListArea" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📝 先生・指導メモ（つまずきポイント・引き継ぎ）</span></div>
+      <div style="display:flex; gap:6px;">
+        <input id="memoInput" placeholder="例：[A先生→B先生] 符号ミス注意、通分を忘れない">
         <button class="btn" style="padding:8px 12px;" onclick="addMemo()">追加</button>
       </div>
       <div id="memoListArea" style="margin-top:8px;"></div>
@@ -569,6 +657,17 @@
       <div class="card-title"><span>📷 カメラ保存したホワイトボード</span></div>
       <div id="savedBoardListArea"></div>
     </div>
+  </div>
+</div>
+
+<!-- ==================== 印刷・要約ビュー ==================== -->
+<div id="summaryModal" class="summary-modal">
+  <div class="summary-sheet">
+    <div class="summary-toolbar">
+      <button class="btn" style="padding:7px 12px; font-size:12px;" onclick="window.print()">🖨️ 印刷 / PDF保存</button>
+      <button class="btn-sub" style="padding:7px 12px; font-size:12px; border-radius:10px; border:none;" onclick="closePrintSummary()">閉じる</button>
+    </div>
+    <div id="summaryContent" class="summary-content"></div>
   </div>
 </div>
 
@@ -1043,12 +1142,12 @@ const CURRICULUM = {
   }
 };
 
-const STORAGE_KEY = "math_master_onlyone_v7";
+const STORAGE_KEY = "math_master_onlyone_v11";
 let appData = {
   teacherPin: "1234",
   currentStudent: "ゲスト",
   students: {
-    "ゲスト": { solved: 0, correct: 0, mistakes: [], boards: [], memos: [] }
+    "ゲスト": { solved: 0, correct: 0, mistakes: [], boards: [], memos: [], voices: [] }
   }
 };
 let isTeacherUnlocked = false;
@@ -1070,6 +1169,90 @@ function saveData() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) {}
 }
 
+function exportBackupJson() {
+  if (!isTeacherUnlocked) return;
+  const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const now = new Date();
+  a.href = url;
+  a.download = `math_note_backup_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function generateShareCode(allStudents) {
+  if (!isTeacherUnlocked) return;
+  const payload = allStudents
+    ? { type: "all", students: appData.students }
+    : { type: "single", studentName: appData.currentStudent, studentData: getStudentRecord() };
+  document.getElementById("shareCodeBox").value = JSON.stringify(payload);
+}
+
+function copyShareCode() {
+  const box = document.getElementById("shareCodeBox");
+  if (!box.value.trim()) return;
+  box.select();
+  document.execCommand("copy");
+  alert("共有コードをコピーしました。他の先生に送ってください。");
+}
+
+function mergeOneStudent(targetName, incoming) {
+  if (!appData.students[targetName]) {
+    appData.students[targetName] = { solved: 0, correct: 0, mistakes: [], boards: [], memos: [], voices: [] };
+  }
+  const cur = appData.students[targetName];
+  if (!cur.memos) cur.memos = [];
+  if (!cur.voices) cur.voices = [];
+  if (!cur.mistakes) cur.mistakes = [];
+  if (!cur.boards) cur.boards = [];
+
+  (incoming.memos || []).forEach(m => {
+    if (!cur.memos.includes(m)) cur.memos.push(m);
+  });
+  (incoming.mistakes || []).forEach(mk => {
+    const exists = cur.mistakes.some(x => x.q === mk.q && x.userAns === mk.userAns);
+    if (!exists) cur.mistakes.push(mk);
+  });
+  (incoming.boards || []).forEach(bd => {
+    const exists = cur.boards.some(x => x.date === bd.date && x.mode === bd.mode);
+    if (!exists) cur.boards.push(bd);
+  });
+  (incoming.voices || []).forEach(vc => {
+    const exists = cur.voices.some(x => x.date === vc.date);
+    if (!exists) cur.voices.push(vc);
+  });
+}
+
+function importShareCode() {
+  if (!isTeacherUnlocked) return;
+  const raw = document.getElementById("shareCodeBox").value.trim();
+  if (!raw) {
+    alert("共有コードを貼り付けてください。");
+    return;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed.type === "single" && parsed.studentName && parsed.studentData) {
+      mergeOneStudent(parsed.studentName, parsed.studentData);
+      appData.currentStudent = parsed.studentName;
+    } else if (parsed.type === "all" && parsed.students) {
+      Object.keys(parsed.students).forEach(name => {
+        mergeOneStudent(name, parsed.students[name]);
+      });
+    } else {
+      alert("共有コードの形式が正しくありません。");
+      return;
+    }
+    saveData();
+    refreshStudentUI();
+    openNotebook();
+    alert("他の先生の生徒情報を合体（取り込み）しました！");
+  } catch (e) {
+    alert("共有コードを読み込めませんでした。");
+  }
+}
+
 function updateTeacherLockUI() {
   document.body.classList.toggle("teacher-unlocked", isTeacherUnlocked);
   const btn = document.getElementById("teacherLockBtn");
@@ -1080,6 +1263,7 @@ function updateTeacherLockUI() {
     document.body.classList.remove("teacher-present");
     const tBtn = document.getElementById("teacherBtn");
     if (tBtn) tBtn.classList.remove("active");
+    closePrintSummary();
   }
 }
 
@@ -1119,10 +1303,11 @@ function changeTeacherPin() {
 function getStudentRecord() {
   const name = appData.currentStudent;
   if (!appData.students[name]) {
-    appData.students[name] = { solved: 0, correct: 0, mistakes: [], boards: [], memos: [] };
+    appData.students[name] = { solved: 0, correct: 0, mistakes: [], boards: [], memos: [], voices: [] };
   }
   const rec = appData.students[name];
   if (!rec.memos) rec.memos = [];
+  if (!rec.voices) rec.voices = [];
   return rec;
 }
 
@@ -1156,7 +1341,7 @@ function addStudentPrompt() {
   if (!name || !name.trim()) return;
   const clean = name.trim();
   if (!appData.students[clean]) {
-    appData.students[clean] = { solved: 0, correct: 0, mistakes: [], boards: [], memos: [] };
+    appData.students[clean] = { solved: 0, correct: 0, mistakes: [], boards: [], memos: [], voices: [] };
   }
   appData.currentStudent = clean;
   saveData();
@@ -1183,23 +1368,70 @@ function goHome() {
   showScreen("homeScreen");
 }
 
-function openNotebook() {
-  if (!isTeacherUnlocked) {
-    alert("指導ノートは教師PIN解除後に閲覧できます。");
-    return;
-  }
+function speakText(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = "ja-JP";
+  window.speechSynthesis.speak(utt);
+}
+
+function speakCurrentQuestion() {
+  if (!currentQ) return;
+  const spoken = currentQ.q
+    .replace(/²/g, "の2乗")
+    .replace(/³/g, "の3乗")
+    .replace(/√/g, "ルート")
+    .replace(/×/g, "かける")
+    .replace(/÷/g, "わる")
+    .replace(/π/g, "パイ");
+  speakText(spoken);
+}
+
+function getFilterQuery() {
+  const el = document.getElementById("noteFilterInput");
+  return el ? el.value.trim().toLowerCase() : "";
+}
+
+function clearNoteFilter() {
+  const el = document.getElementById("noteFilterInput");
+  if (el) el.value = "";
+  renderNotebookSections();
+}
+
+function renderNotebookSections() {
   const rec = getStudentRecord();
+  const q = getFilterQuery();
   document.getElementById("notebookTitle").textContent = `${appData.currentStudent} の指導ノート`;
 
+  const vArea = document.getElementById("voiceListArea");
+  const filteredVoices = rec.voices.filter(v => !q || String(v.date).toLowerCase().includes(q));
+  vArea.innerHTML = filteredVoices.length === 0
+    ? '<p style="color:#64748b; font-size:12px;">該当する音声指導メモはありません。</p>'
+    : filteredVoices.slice().reverse().map(v => `
+      <div class="note-item">
+        <div style="font-size:11px; color:#64748b;">🎙️ ${v.date}</div>
+        <audio class="voice-player" controls src="${v.dataUrl}"></audio>
+      </div>
+    `).join("");
+
   const memoArea = document.getElementById("memoListArea");
-  memoArea.innerHTML = rec.memos.length === 0
-    ? '<p style="color:#64748b; font-size:12px;">まだ指導メモはありません。</p>'
-    : rec.memos.slice().reverse().map(m => `<div class="note-item">・${m}</div>`).join("");
+  const filteredMemos = rec.memos.filter(m => !q || String(m).toLowerCase().includes(q));
+  memoArea.innerHTML = filteredMemos.length === 0
+    ? '<p style="color:#64748b; font-size:12px;">該当する指導メモはありません。</p>'
+    : filteredMemos.slice().reverse().map(m => `<div class="note-item">・${m}</div>`).join("");
 
   const mArea = document.getElementById("mistakeListArea");
-  mArea.innerHTML = rec.mistakes.length === 0
-    ? '<p style="color:#64748b; font-size:12px;">まだ間違えた問題はありません。</p>'
-    : rec.mistakes.slice().reverse().map(m => `
+  const filteredMistakes = rec.mistakes.filter(m =>
+    !q ||
+    String(m.unit).toLowerCase().includes(q) ||
+    String(m.q).toLowerCase().includes(q) ||
+    String(m.a).toLowerCase().includes(q) ||
+    String(m.userAns).toLowerCase().includes(q)
+  );
+  mArea.innerHTML = filteredMistakes.length === 0
+    ? '<p style="color:#64748b; font-size:12px;">該当する要復習問題はありません。</p>'
+    : filteredMistakes.slice().reverse().map(m => `
       <div class="note-item">
         <div style="font-size:11px; color:#64748b;">${m.unit}</div>
         <div style="font-weight:bold; font-size:14px;">問題: ${m.q}</div>
@@ -1208,16 +1440,110 @@ function openNotebook() {
     `).join("");
 
   const bArea = document.getElementById("savedBoardListArea");
-  bArea.innerHTML = rec.boards.length === 0
-    ? '<p style="color:#64748b; font-size:12px;">カメラで保存したホワイトボードはまだありません。</p>'
-    : rec.boards.slice().reverse().map(b => `
+  const filteredBoards = rec.boards.filter(b =>
+    !q ||
+    String(b.date).toLowerCase().includes(q) ||
+    String(b.mode).toLowerCase().includes(q)
+  );
+  bArea.innerHTML = filteredBoards.length === 0
+    ? '<p style="color:#64748b; font-size:12px;">該当するホワイトボードはありません。</p>'
+    : filteredBoards.slice().reverse().map(b => `
       <div class="note-item">
         <div style="font-size:11px; color:#64748b;">${b.date}（モード: ${b.mode}）</div>
         <img class="note-img" src="${b.dataUrl}" alt="保存ボード">
       </div>
     `).join("");
+}
 
+function openNotebook() {
+  if (!isTeacherUnlocked) {
+    alert("指導ノートは教師PIN解除後に閲覧できます。");
+    return;
+  }
+  renderNotebookSections();
   showScreen("notebookScreen");
+}
+
+function openPrintSummary() {
+  if (!isTeacherUnlocked) return;
+  const rec = getStudentRecord();
+  const q = getFilterQuery();
+  const rate = rec.solved > 0 ? Math.round((rec.correct / rec.solved) * 100) : 0;
+  const memos = rec.memos.filter(m => !q || String(m).toLowerCase().includes(q));
+  const mistakes = rec.mistakes.filter(m =>
+    !q ||
+    String(m.unit).toLowerCase().includes(q) ||
+    String(m.q).toLowerCase().includes(q) ||
+    String(m.a).toLowerCase().includes(q)
+  );
+
+  document.getElementById("summaryContent").innerHTML = `
+    <h2>生徒指導サマリー：${appData.currentStudent}</h2>
+    <div class="summary-meta">
+      解答数: ${rec.solved} ／ 正答率: ${rate}% ／ 要復習: ${rec.mistakes.length}件
+      ${q ? ` ／ フィルター: 「${q}」` : ""}
+    </div>
+    <div class="summary-section">
+      <h3>📝 指導・引き継ぎメモ（${memos.length}件）</h3>
+      ${memos.length === 0 ? "<p>該当メモなし</p>" : memos.map(m => `<div>・${m}</div>`).join("")}
+    </div>
+    <div class="summary-section">
+      <h3>📌 要復習リスト（${mistakes.length}件）</h3>
+      ${mistakes.length === 0 ? "<p>該当問題なし</p>" : mistakes.slice(-15).reverse().map(m => `
+        <div style="margin-bottom:4px;">[${m.unit}] ${m.q} → 入力:${m.userAns} / 正解:<strong>${m.a}</strong></div>
+      `).join("")}
+    </div>
+  `;
+  document.getElementById("summaryModal").classList.add("open");
+}
+
+function closePrintSummary() {
+  document.getElementById("summaryModal").classList.remove("open");
+}
+
+let mediaRecorder = null, audioChunks = [], isRecordingVoice = false;
+
+async function toggleVoiceRecord() {
+  if (!isTeacherUnlocked) return;
+  const btn = document.getElementById("voiceRecBtn");
+  const status = document.getElementById("voiceStatusText");
+
+  if (!isRecordingVoice) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) audioChunks.push(e.data);
+      };
+      mediaRecorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const rec = getStudentRecord();
+          const now = new Date();
+          const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
+          rec.voices.push({ date: dateStr, dataUrl: reader.result });
+          if (rec.voices.length > 10) rec.voices.shift();
+          saveData();
+          openNotebook();
+        };
+        reader.readAsDataURL(blob);
+      };
+      mediaRecorder.start();
+      isRecordingVoice = true;
+      btn.textContent = "⏹️ 録音停止して保存";
+      status.textContent = "録音中...";
+    } catch (e) {
+      alert("マイクを使用できませんでした。ブラウザのマイク許可を確認してください。");
+    }
+  } else if (mediaRecorder) {
+    isRecordingVoice = false;
+    btn.textContent = "🎙️ 録音開始";
+    status.textContent = "保存中...";
+    mediaRecorder.stop();
+  }
 }
 
 function addMemo() {
