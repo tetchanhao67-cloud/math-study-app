@@ -326,7 +326,6 @@
   .note-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 6px; }
   audio.voice-player { width: 100%; margin-top: 6px; height: 34px; }
 
-  /* 要約・印刷ビュー */
   .summary-modal {
     display: none;
     position: fixed;
@@ -1142,7 +1141,7 @@ const CURRICULUM = {
   }
 };
 
-const STORAGE_KEY = "math_master_onlyone_v11";
+const STORAGE_KEY = "math_master_onlyone_v12";
 let appData = {
   teacherPin: "1234",
   currentStudent: "ゲスト",
@@ -1536,7 +1535,8 @@ async function toggleVoiceRecord() {
       btn.textContent = "⏹️ 録音停止して保存";
       status.textContent = "録音中...";
     } catch (e) {
-      alert("マイクを使用できませんでした。ブラウザのマイク許可を確認してください。");
+      const detail = e && (e.name || e.message) ? `\n(${e.name || ""}: ${e.message || ""})` : "";
+      alert(`マイクを使用できませんでした。HTTPS環境やブラウザのマイク許可を確認してください。${detail}`);
     }
   } else if (mediaRecorder) {
     isRecordingVoice = false;
@@ -1743,14 +1743,18 @@ function openCameraBoard() {
 async function startCamera() {
   const video = document.getElementById("camVideo");
   try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("getUserMedia unavailable (HTTPS or supported browser required)");
+    }
     if (camStream) camStream.getTracks().forEach(t => t.stop());
     camStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment" },
+      video: { facingMode: { ideal: "environment" } },
       audio: false
     });
     video.srcObject = camStream;
   } catch (err) {
-    alert("カメラを起動できませんでした。HTTPS環境やブラウザのカメラ許可を確認してください。");
+    const detail = err && (err.name || err.message) ? `\n(${err.name || ""}: ${err.message || ""})` : "";
+    alert(`カメラを起動できませんでした。HTTPS環境やブラウザのカメラ許可を確認してください。${detail}`);
   }
 }
 
