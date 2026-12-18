@@ -18,14 +18,16 @@
   body.theme-hs   { --primary: #7c3aed; --bg: #f5f3ff; }
   * { box-sizing: border-box; touch-action: manipulation; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; transition: background-color 0.2s ease; }
-  header { background: var(--primary); color: #fff; padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 14px; flex-shrink: 0; gap: 6px; }
-  header button { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 5px 9px; border-radius: 6px; font-size: 12px; font-weight: bold; white-space: nowrap; }
-  .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+  header { background: var(--primary); color: #fff; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; flex-shrink: 0; gap: 6px; }
+  header button { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+  .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; min-height: 0; }
   .screen.active { display: flex; }
-  .scroll-body { flex: 1; overflow-y: auto; padding: 11px; display: flex; flex-direction: column; gap: 9px; }
-  .card { background: var(--card); border-radius: 14px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .scroll-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  #cameraScreen .scroll-body { padding: 4px; gap: 4px; }
+  .card { background: var(--card); border-radius: 14px; padding: 11px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  #cameraScreen .card { padding: 6px; border-radius: 10px; flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .card-title { font-size: 13px; font-weight: bold; color: var(--muted); margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .btn { border: none; border-radius: 10px; padding: 8px 11px; font-size: 12px; font-weight: bold; background: var(--primary); color: #fff; cursor: pointer; }
+  .btn { border: none; border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: bold; background: var(--primary); color: #fff; cursor: pointer; }
   .btn-blue { background: #2563eb; color: #fff; }
   .btn-red { background: #dc2626; color: #fff; }
   .btn-sub { background: #e2e8f0; color: var(--text); }
@@ -61,18 +63,27 @@
   .keypad button.fn { background: #e2e8f0; font-size: 12px; }
   .keypad button.del { background: #fecaca; color: #991b1b; font-size: 12px; }
   .keypad button.submit { background: var(--primary); color: #fff; grid-column: span 2; font-size: 14px; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
-  .board-stage { position: relative; width: 100%; background: #fff; border: 2px solid #94a3b8; border-radius: 12px; overflow: hidden; aspect-ratio: 4/3; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 6px; flex-shrink: 0; }
+  .board-stage { position: relative; width: 100%; flex: 1; min-height: 62dvh; background: #fff; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; }
   canvas#boardCanvas { width: 100%; height: 100%; object-fit: contain; display: block; touch-action: none; }
   .pip-cam { position: absolute; right: 8px; bottom: 8px; width: 104px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; opacity: 0.92; display: none; }
   .pip-cam.show { display: block; }
   .pip-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .call-bar { display: flex; gap: 6px; align-items: center; }
   .call-status { font-size: 11px; color: var(--muted); margin-top: 6px; }
-  .saved-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 8px; display: none; }
+  .saved-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 8px; display: none; flex-shrink: 0; }
+  .exit-fs-btn { position: fixed; top: 10px; right: 10px; z-index: 999; display: none; background: rgba(15,23,42,0.82); color: #fff; border: none; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  body.board-fullscreen .exit-fs-btn { display: block; }
+  body.board-fullscreen header,
+  body.board-fullscreen .toolbar,
+  body.board-fullscreen .saved-img { display: none !important; }
+  body.board-fullscreen #cameraScreen .scroll-body { padding: 0; }
+  body.board-fullscreen #cameraScreen .card { padding: 0; border-radius: 0; height: 100dvh; }
+  body.board-fullscreen .board-stage { height: 100dvh; min-height: 100dvh; border: none; border-radius: 0; }
 </style>
 </head>
 <body class="theme-elem">
+<button class="exit-fs-btn" onclick="toggleFullscreenBoard()">✕ 全画面解除</button>
 
 <!-- 1. ホーム -->
 <div id="homeScreen" class="screen active">
@@ -90,32 +101,16 @@
     </div>
 
     <div class="level-card elem" onclick="startDrill('小学校')">
-      <div>
-        <h3>小学校（小1〜小6 学年別）</h3>
-        <p>たしひき・九九・あまりあり・小数・分数・単位・割合・速さ</p>
-      </div>
-      <span>▶</span>
+      <div><h3>小学校（小1〜小6 学年別）</h3><p>たしひき・九九・あまりあり・小数・分数・単位・割合・速さ</p></div><span>▶</span>
     </div>
     <div class="level-card jhs" onclick="startDrill('中学校')">
-      <div>
-        <h3>中学校（中1〜中3）</h3>
-        <p>正負の数(+2=2対応)・文字式・方程式・展開・因数分解・平方根</p>
-      </div>
-      <span>▶</span>
+      <div><h3>中学校（中1〜中3）</h3><p>正負の数(+2=2対応)・文字式・方程式・展開・因数分解・平方根</p></div><span>▶</span>
     </div>
     <div class="level-card hs" onclick="startDrill('高校')">
-      <div>
-        <h3>高校（数I・数II・数III・数A・数B・数C）</h3>
-        <p>場合の数・数列・微積分・極限・三角関数・ベクトル・複素数・行列</p>
-      </div>
-      <span>▶</span>
+      <div><h3>高校（数I・数II・数III・数A・数B・数C）</h3><p>場合の数・数列・微積分・極限・三角関数・ベクトル・複素数・行列</p></div><span>▶</span>
     </div>
     <div class="level-card cam" onclick="openBoardScreen()">
-      <div>
-        <h3>📷 授業ボード（カメラ反映／画面ホワイトボード）</h3>
-        <p>カメラそのまま反映と河野塾式の書き込みボードを切り替え</p>
-      </div>
-      <span>▶</span>
+      <div><h3>📷 授業ボード（カメラ反映／画面ホワイトボード）</h3><p>カメラそのまま反映と河野塾式の書き込みボードを切り替え</p></div><span>▶</span>
     </div>
   </div>
 </div>
@@ -133,14 +128,9 @@
   </div>
   <div class="scroll-body">
     <div class="card">
-      <div class="top-row">
-        <span class="unit-badge" id="unitBadge">単元</span>
-        <span class="hint-note" id="scoreDisplay">0 / 0</span>
-      </div>
+      <div class="top-row"><span class="unit-badge" id="unitBadge">単元</span><span class="hint-note" id="scoreDisplay">0 / 0</span></div>
       <div class="question-text" id="questionText">読み込み中...</div>
-      <div class="answer-box">
-        <span id="userInputDisplay"><span class="answer-placeholder">下のキーで答えを入力</span></span>
-      </div>
+      <div class="answer-box"><span id="userInputDisplay"><span class="answer-placeholder">下のキーで答えを入力</span></span></div>
     </div>
     <div class="result-area" id="resultArea">
       <strong id="resultTitle"></strong>
@@ -169,12 +159,15 @@
   </div>
 </div>
 
-<!-- 3. 授業ボード画面（カメラ反映 / 画面ホワイトボード切替） -->
+<!-- 3. 授業ボード画面 -->
 <div id="cameraScreen" class="screen">
   <header>
     <button onclick="stopBoardAndHome()">◀ メニュー</button>
     <span>授業ボード【生徒用】</span>
-    <span id="modeBadge" style="font-size:11px;">カメラ反映</span>
+    <div style="display:flex; gap:5px; align-items:center;">
+      <button onclick="toggleFullscreenBoard()">⛶ 全画面</button>
+      <span id="modeBadge" style="font-size:11px;">カメラ反映</span>
+    </div>
   </header>
   <div class="scroll-body">
     <div class="card">
@@ -184,6 +177,7 @@
         <button class="btn" onclick="startBoardCamera()">カメラ起動</button>
         <button class="btn btn-sub" onclick="stopBoardCamera()">停止</button>
         <button class="btn btn-warn" onclick="saveStudentBoard()">💾 保存</button>
+        <button class="btn btn-sub" onclick="toggleFullscreenBoard()">⛶ 全画面</button>
       </div>
       <div class="toolbar">
         <span class="hint-note">ペン:</span>
@@ -213,49 +207,21 @@ const gcd = (a, b) => b === 0 ? Math.abs(a) : gcd(b, a % b);
 const lcm = (a, b) => (Math.abs(a) * Math.abs(b)) / gcd(a, b);
 const formatNum = n => Number(n.toFixed(6)).toString();
 const sup = n => n === 2 ? "²" : n === 3 ? "³" : `^${n}`;
-
 function perm(n, r) { let res = 1; for (let i = 0; i < r; i++) res *= (n - i); return res; }
 function comb(n, r) { return perm(n, r) / perm(r, r); }
-function simplifyFraction(num, den) {
-  if (num === 0) return "0";
-  const sign = den < 0 ? -1 : 1, n = num * sign, d = Math.abs(den), g = gcd(n, d);
-  return (d / g) === 1 ? `${n / g}` : `${n / g}/${d / g}`;
-}
+function simplifyFraction(num, den) { if (num === 0) return "0"; const sign = den < 0 ? -1 : 1, n = num * sign, d = Math.abs(den), g = gcd(n, d); return (d / g) === 1 ? `${n / g}` : `${n / g}/${d / g}`; }
 function fmtTermX(c, f = false) { if (!c) return ""; const m = Math.abs(c) === 1 ? "x" : `${Math.abs(c)}x`; return f ? (c < 0 ? `-${m}` : m) : (c < 0 ? ` - ${m}` : ` + ${m}`); }
 function fmtTermY(c, f = false) { if (!c) return ""; const m = Math.abs(c) === 1 ? "y" : `${Math.abs(c)}y`; return f ? (c < 0 ? `-${m}` : m) : (c < 0 ? ` - ${m}` : ` + ${m}`); }
 function fmtConst(c, f = false) { if (!c) return f ? "0" : ""; return f ? (c < 0 ? `-${Math.abs(c)}` : `${c}`) : (c < 0 ? ` - ${Math.abs(c)}` : ` + ${c}`); }
 
 const CURRICULUM = {
   "小学校": {
-    "【小1】1〜2けたのたし算・ひき算": () => {
-      if (rand(0, 1) === 0) { const a = rand(6, 25), b = rand(4, 19); return { q: `${a} + ${b}`, a: `${a + b}`, steps: [`${a} + ${b} を計算します`, `答えは ${a + b} です`] }; }
-      let a = rand(12, 30), b = rand(3, 15); if (a < b) [a, b] = [b, a];
-      return { q: `${a} - ${b}`, a: `${a - b}`, steps: `${a} から ${b} をひきます\n答えは ${a - b} です` };
-    },
-    "【小2】九九・かけ算と長さ・かさ": () => {
-      if (rand(0, 1) === 0) { const a = rand(2, 9), b = rand(2, 9); return { q: `${a} × ${b}`, a: `${a * b}`, steps: `九九の ${a} の段を使います\n${a} × ${b} = ${a * b}` }; }
-      const m = rand(1, 8), cm = rand(10, 90);
-      return { q: `${m}m ${cm}cm = □ cm`, a: `${m * 100 + cm}`, steps: `1m = 100cm なので ${m * 100 + cm}cm` };
-    },
-    "【小3】わり算(あまりあり)と□の式": () => {
-      if (rand(0, 1) === 0) { const div = rand(3, 9), quo = rand(4, 15), rem = rand(1, div - 1), total = div * quo + rem; return { q: `${total} ÷ ${div}`, a: `${quo}あまり${rem}`, alt: [`${quo}余り${rem}`], steps: `${div}×${quo}=${div*quo}、あまり${rem}` }; }
-      const x = rand(8, 45), b = rand(12, 40); return { q: `□ + ${b} = ${x + b}`, a: `${x}`, steps: `□ = ${x}` };
-    },
-    "【小4】四則混合・小数の加減": () => {
-      if (rand(0, 1) === 0) { const a = rand(10, 40), b = rand(3, 8), c = rand(2, 7); return { q: `${a} + ${b} × ${c}`, a: `${a + b * c}`, steps: `かけ算を先に計算：${a + b * c}` }; }
-      const a = rand(15, 85) / 10, b = rand(11, 55) / 10; return { q: `${a.toFixed(1)} + ${b.toFixed(1)}`, a: formatNum(a + b), steps: `小数点をそろえて ${formatNum(a + b)}` };
-    },
-    "【小5】小数の乗除・異分母分数・割合": () => {
-      const mode = rand(0, 2);
-      if (mode === 0) { const a = rand(12, 48) / 10, b = rand(2, 8); return { q: `${a.toFixed(1)} × ${b}`, a: formatNum(a * b), steps: `答えは ${formatNum(a * b)}` }; }
-      if (mode === 1) { const d1 = rand(2, 6), d2 = rand(2, 6), n1 = rand(1, d1 - 1), n2 = rand(1, d2 - 1), l = lcm(d1, d2); return { q: `${n1}/${d1} + ${n2}/${d2}`, a: simplifyFraction(n1*(l/d1)+n2*(l/d2), l), steps: `${l} に通分して約分` }; }
-      const base = [100, 200, 400, 500][rand(0, 3)], pct = [10, 20, 25, 30, 50, 75][rand(0, 5)];
-      return { q: `${base}円の ${pct}% は何円？`, a: formatNum((base * pct) / 100), steps: `${base} × ${(pct/100).toFixed(2)} = ${formatNum((base*pct)/100)}` };
-    },
-    "【小6】分数のかけ算・わり算・速さ": () => {
-      if (rand(0, 1) === 0) { const d1 = rand(2, 6), n1 = rand(1, d1 + 1), d2 = rand(2, 6), n2 = rand(1, d2 + 1); return { q: `${n1}/${d1} ÷ ${n2}/${d2}`, a: simplifyFraction(n1*d2, d1*n2), steps: `逆数を掛けて約分` }; }
-      const speed = rand(40, 80), time = rand(2, 5); return { q: `時速${speed}kmで${time}時間進む道のりは何km？`, a: `${speed * time}`, steps: `${speed} × ${time} = ${speed * time}km` };
-    }
+    "【小1】1〜2けたのたし算・ひき算": () => { if (rand(0, 1) === 0) { const a = rand(6, 25), b = rand(4, 19); return { q: `${a} + ${b}`, a: `${a + b}`, steps: [`${a} + ${b} を計算します`, `答えは ${a + b} です`] }; } let a = rand(12, 30), b = rand(3, 15); if (a < b) [a, b] = [b, a]; return { q: `${a} - ${b}`, a: `${a - b}`, steps: `${a} から ${b} をひきます\n答えは ${a - b} です` }; },
+    "【小2】九九・かけ算と長さ・かさ": () => { if (rand(0, 1) === 0) { const a = rand(2, 9), b = rand(2, 9); return { q: `${a} × ${b}`, a: `${a * b}`, steps: `九九の ${a} の段を使います\n${a} × ${b} = ${a * b}` }; } const m = rand(1, 8), cm = rand(10, 90); return { q: `${m}m ${cm}cm = □ cm`, a: `${m * 100 + cm}`, steps: `1m = 100cm なので ${m * 100 + cm}cm` }; },
+    "【小3】わり算(あまりあり)と□の式": () => { if (rand(0, 1) === 0) { const div = rand(3, 9), quo = rand(4, 15), rem = rand(1, div - 1), total = div * quo + rem; return { q: `${total} ÷ ${div}`, a: `${quo}あまり${rem}`, alt: [`${quo}余り${rem}`], steps: `${div}×${quo}=${div*quo}、あまり${rem}` }; } const x = rand(8, 45), b = rand(12, 40); return { q: `□ + ${b} = ${x + b}`, a: `${x}`, steps: `□ = ${x}` }; },
+    "【小4】四則混合・小数の加減": () => { if (rand(0, 1) === 0) { const a = rand(10, 40), b = rand(3, 8), c = rand(2, 7); return { q: `${a} + ${b} × ${c}`, a: `${a + b * c}`, steps: `かけ算を先に計算：${a + b * c}` }; } const a = rand(15, 85) / 10, b = rand(11, 55) / 10; return { q: `${a.toFixed(1)} + ${b.toFixed(1)}`, a: formatNum(a + b), steps: `小数点をそろえて ${formatNum(a + b)}` }; },
+    "【小5】小数の乗除・異分母分数・割合": () => { const mode = rand(0, 2); if (mode === 0) { const a = rand(12, 48) / 10, b = rand(2, 8); return { q: `${a.toFixed(1)} × ${b}`, a: formatNum(a * b), steps: `答えは ${formatNum(a * b)}` }; } if (mode === 1) { const d1 = rand(2, 6), d2 = rand(2, 6), n1 = rand(1, d1 - 1), n2 = rand(1, d2 - 1), l = lcm(d1, d2); return { q: `${n1}/${d1} + ${n2}/${d2}`, a: simplifyFraction(n1*(l/d1)+n2*(l/d2), l), steps: `${l} に通分して約分` }; } const base = [100, 200, 400, 500][rand(0, 3)], pct = [10, 20, 25, 30, 50, 75][rand(0, 5)]; return { q: `${base}円の ${pct}% は何円？`, a: formatNum((base * pct) / 100), steps: `${base} × ${(pct/100).toFixed(2)} = ${formatNum((base*pct)/100)}` }; },
+    "【小6】分数のかけ算・わり算・速さ": () => { if (rand(0, 1) === 0) { const d1 = rand(2, 6), n1 = rand(1, d1 + 1), d2 = rand(2, 6), n2 = rand(1, d2 + 1); return { q: `${n1}/${d1} ÷ ${n2}/${d2}`, a: simplifyFraction(n1*d2, d1*n2), steps: `逆数を掛けて約分` }; } const speed = rand(40, 80), time = rand(2, 5); return { q: `時速${speed}kmで${time}時間進む道のりは何km？`, a: `${speed * time}`, steps: `${speed} × ${time} = ${speed * time}km` }; }
   },
   "中学校": {
     "【中1】正負の数の加減 (+2=2両対応)": () => { const a = randNonZero(-12, 12), b = randNonZero(-12, 12), isAdd = rand(0, 1) === 0; const ans = isAdd ? a + b : a - b; return { q: `${a} ${isAdd?"+":"-"} ${b<0?`(${b})`:b}`, a: `${ans}`, allowPlusSign: true, steps: `答えは ${ans}（+${ans} でも正解）` }; },
@@ -290,7 +256,7 @@ const CURRICULUM = {
 };
 
 function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
-function goHome() { showScreen('homeScreen'); }
+function goHome() { document.body.classList.remove('board-fullscreen'); showScreen('homeScreen'); }
 
 let curQ = null, uIn = '', done = false, okCnt = 0, allCnt = 0, revealedStepCount = 0;
 function startDrill(lv) {
@@ -370,7 +336,6 @@ function speakCurrentQ() {
   u.lang = 'ja-JP'; window.speechSynthesis.speak(u);
 }
 
-/* 2モード切替（カメラそのまま反映 / 画面ホワイトボード） */
 const W = 960, H = 720;
 const boardCanvas = document.getElementById('boardCanvas');
 const strokeCanvas = document.getElementById('strokeCanvas');
@@ -380,6 +345,7 @@ strokeCanvas.width = W; strokeCanvas.height = H;
 let viewMode = 'camera', bgStyle = 'plain', activePen = '#0f172a';
 let camStream = null, rafId = null, drawing = false, lastPt = null;
 
+function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); }
 function openBoardScreen() { showScreen('cameraScreen'); renderWhiteboardFrame(); }
 function stopBoardAndHome() { stopBoardCamera(); goHome(); }
 
@@ -405,10 +371,7 @@ function cycleBoardBg() {
   document.getElementById('bg-toggle').textContent = labels[bgStyle];
   if (viewMode === 'whiteboard') renderWhiteboardFrame();
 }
-function clearStrokes() {
-  strokeCanvas.getContext('2d').clearRect(0, 0, W, H);
-  if (viewMode === 'whiteboard') renderWhiteboardFrame();
-}
+function clearStrokes() { strokeCanvas.getContext('2d').clearRect(0, 0, W, H); if (viewMode === 'whiteboard') renderWhiteboardFrame(); }
 function drawBoardBackground(ctx) {
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
@@ -419,11 +382,7 @@ function drawBoardBackground(ctx) {
     for (let y = 64; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(32, y); ctx.lineTo(W - 32, y); ctx.stroke(); }
   }
 }
-function renderWhiteboardFrame() {
-  const ctx = boardCanvas.getContext('2d');
-  drawBoardBackground(ctx);
-  ctx.drawImage(strokeCanvas, 0, 0);
-}
+function renderWhiteboardFrame() { const ctx = boardCanvas.getContext('2d'); drawBoardBackground(ctx); ctx.drawImage(strokeCanvas, 0, 0); }
 function getPoint(e) {
   const rect = boardCanvas.getBoundingClientRect(), pt = e.touches ? e.touches[0] : e;
   return { x: ((pt.clientX - rect.left) / Math.max(1, rect.width)) * W, y: ((pt.clientY - rect.top) / Math.max(1, rect.height)) * H };
@@ -477,7 +436,6 @@ function saveStudentBoard() {
   alert('端末内にプレビュー保存しました！');
 }
 
-/* 内蔵ボイスチャット（PeerJS） */
 let peer = null, localAudioStream = null, activeCall = null, isMuted = false;
 async function joinVoiceRoom() {
   const room = document.getElementById('roomIdInput').value.trim();
