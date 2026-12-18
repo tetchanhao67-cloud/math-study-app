@@ -57,6 +57,8 @@
   .dm-msg { padding: 6px 9px; border-radius: 8px; font-size: 12px; max-width: 88%; }
   .dm-me { background: #dcfce7; align-self: flex-end; }
   .dm-other { background: #e2e8f0; align-self: flex-start; }
+  .log-box { max-height: 120px; overflow-y: auto; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 6px; font-family: monospace; font-size: 10.5px; }
+  .log-row { padding: 2px 0; border-bottom: 1px solid rgba(148,163,184,0.2); }
   .hw-item { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 12px; }
   .grade-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 12px; }
   .fs-dock { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2000; display: none; flex-wrap: wrap; gap: 5px; align-items: center; background: rgba(15,23,42,0.92); padding: 6px 8px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.35); max-width: 96vw; }
@@ -89,7 +91,6 @@
   <button class="btn btn-sub" onclick="nextPage()">▶</button>
 </div>
 
-<!-- 認証・新規登録・ID/パスリセット -->
 <div id="authScreen" class="screen active">
   <header><span>ミチ塾【生徒用】ログイン</span></header>
   <div class="scroll-body">
@@ -127,7 +128,6 @@
   </div>
 </div>
 
-<!-- 生徒用メニュー -->
 <div id="homeScreen" class="screen">
   <header>
     <span id="sHeaderUser">ミチ塾【生徒用】</span>
@@ -150,6 +150,13 @@
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
       <button class="btn btn-blue" style="padding:12px; font-size:13px;" onclick="openHomeworkScreen()">📝 課題の提出・結果</button>
       <button class="btn btn-green" style="padding:12px; font-size:13px;" onclick="openDMScreen()">💬 DM一覧</button>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:12px;">📡 同期ログ</strong>
+        <button class="btn btn-sub" style="padding:3px 7px; font-size:11px;" onclick="requestManualSync()">再同期</button>
+      </div>
+      <div id="syncLogBox" class="log-box"></div>
     </div>
   </div>
 </div>
@@ -215,83 +222,110 @@ const S_DATA_KEY = "michi_student_data_v1";
 let sAuth = { sessionId: null, students: {}, resetCodes: [] };
 let sState = { studentName: "生徒A", teachers: ["先生A", "先生B"], students: ["生徒A", "生徒B"], dmTarget: { role: "teacher", name: "先生A" }, homeworks: [], dmThreads: {} };
 
-function dmKey(r1, n1, r2, n2){ const a = `${r1}:${n1}`, b = `${r2}:${n2}`; return a < b ? `${a}__${b}` : `${b}__${a}`; }
-async function hashPass(password, salt){ const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${password}`)); return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
-function randomSalt(){ return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+const syncLogs = [];
+const pendingOutbox = [];
+function pushSyncLog(level, text){
+  const time = new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  syncLogs.unshift({time, level, text});
+  if(syncLogs.length>20) syncLogs.pop();
+  renderSyncLogs();
+}
+function renderSyncLogs(){
+  const box = document.getElementById('syncLogBox');
+  if(!box) return;
+  box.innerHTML = syncLogs.length
+    ? syncLogs.map(l=>`<div class="log-row"><span>[${l.time}]</span> <strong>${l.level}</strong> ${l.text}</div>`).join('')
+    : '<div style="font-size:11px;color:#94a3b8;">同期ログはまだありません</div>';
+}
+function mergeRoster(targetTeachers, targetStudents, incomingTeachers=[], incomingStudents=[]){
+  const tSet = new Set(targetTeachers); incomingTeachers.forEach(t=>{if(t)tSet.add(t);});
+  const sSet = new Set(targetStudents); incomingStudents.forEach(s=>{if(s)sSet.add(s);});
+  return { teachers: Array.from(tSet), students: Array.from(sSet) };
+}
+function flushOutbox(conn, labelPrefix='再送'){
+  if(!conn||!conn.open||!pendingOutbox.length) return;
+  let count=0;
+  while(pendingOutbox.length){ conn.send(pendingOutbox.shift()); count++; }
+  pushSyncLog(labelPrefix, `未送信キュー ${count}件を送信完了`);
+}
+function sendSynced(conn, payload, label=''){
+  if(conn&&conn.open){
+    conn.send(payload);
+    pushSyncLog('送信', label || payload.type);
+    return true;
+  }
+  if(payload && (payload.type==='dm'||payload.type==='homework_submit'||payload.type==='register_student')){
+    pendingOutbox.push(payload);
+    pushSyncLog('待機キュー', `${label||payload.type}（残り${pendingOutbox.length}件）`);
+  }
+  return false;
+}
+
+function dmKey(r1, n1, r2, n2){ const a=`${r1}:${n1}`, b=`${r2}:${n2}`; return a<b?`${a}__${b}`:`${b}__${a}`; }
+async function hashPass(password, salt){ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${password}`)); return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+function randomSalt(){ return Math.random().toString(36).slice(2)+Date.now().toString(36); }
 
 function loadStudent(){
-  try{ const r = localStorage.getItem(S_AUTH_KEY); if (r) sAuth = Object.assign(sAuth, JSON.parse(r)); }catch(e){}
-  try{ const r = localStorage.getItem(S_DATA_KEY); if (r) sState = Object.assign(sState, JSON.parse(r)); }catch(e){}
-  const me = currentStudent();
-  if (me){
-    sState.studentName = me.name;
-    document.getElementById('roomIdInput').value = me.room || '';
-    document.getElementById('sHeaderUser').textContent = `${me.name} (${me.id})`;
+  try{ const r=localStorage.getItem(S_AUTH_KEY); if(r) sAuth=Object.assign(sAuth, JSON.parse(r)); }catch(e){}
+  try{ const r=localStorage.getItem(S_DATA_KEY); if(r) sState=Object.assign(sState, JSON.parse(r)); }catch(e){}
+  const me=currentStudent();
+  if(me){
+    sState.studentName=me.name;
+    document.getElementById('roomIdInput').value=me.room||'';
+    document.getElementById('sHeaderUser').textContent=`${me.name} (${me.id})`;
     showScreen('homeScreen');
-  } else {
+  }else{
     showScreen('authScreen');
   }
+  renderSyncLogs();
 }
 function saveSAuth(){ try{ localStorage.setItem(S_AUTH_KEY, JSON.stringify(sAuth)); }catch(e){} }
 function saveSData(){ try{ localStorage.setItem(S_DATA_KEY, JSON.stringify(sState)); }catch(e){} }
-function currentStudent(){ return sAuth.sessionId ? sAuth.students[sAuth.sessionId] : null; }
+function currentStudent(){ return sAuth.sessionId?sAuth.students[sAuth.sessionId]:null; }
 
-function showScreen(id){ document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id)); if(id==='homeScreen') renderSyncLogs(); }
 function goHome(){ stopBoardCamera(false); document.body.classList.remove('board-fullscreen'); document.getElementById('laserDot').style.display='none'; showScreen('homeScreen'); }
 function switchSAuthTab(tab){ ['login','register','reset'].forEach(k=>{ document.getElementById(`sTab${k[0].toUpperCase()+k.slice(1)}`).className=k===tab?'btn btn-blue active':'btn btn-sub'; document.getElementById(`sPane${k[0].toUpperCase()+k.slice(1)}`).style.display=k===tab?'block':'none'; }); }
 
 async function registerStudent(){
-  const id = document.getElementById('sRegId').value.trim();
-  const name = document.getElementById('sRegName').value.trim() || id;
-  const pass = document.getElementById('sRegPass').value;
-  const room = document.getElementById('sRegRoom').value.trim() || 'michi123';
-  if (!id || pass.length < 4){ document.getElementById('sAuthMsg').textContent = 'IDとパスワード（4文字以上）を入力してね'; return; }
-  const salt = randomSalt();
-  sAuth.students[id] = { id, name, room, salt, hash: await hashPass(pass, salt) };
-  if (!sState.students.includes(name)) sState.students.push(name);
+  const id=document.getElementById('sRegId').value.trim(), name=document.getElementById('sRegName').value.trim()||id, pass=document.getElementById('sRegPass').value, room=document.getElementById('sRegRoom').value.trim()||'michi123';
+  if(!id||pass.length<4){ document.getElementById('sAuthMsg').textContent='IDとパスワード（4文字以上）を入力してね'; return; }
+  const salt=randomSalt(); sAuth.students[id]={id,name,room,salt,hash:await hashPass(pass,salt)};
+  if(!sState.students.includes(name)) sState.students.push(name);
   saveSAuth(); saveSData();
-  document.getElementById('sAuthMsg').textContent = '登録完了！ログインしてね。';
+  document.getElementById('sAuthMsg').textContent='登録完了！ログインしてね。';
   switchSAuthTab('login'); document.getElementById('sLoginId').value=id; document.getElementById('sLoginRoom').value=room;
 }
 async function loginStudent(){
-  const id = document.getElementById('sLoginId').value.trim();
-  const pass = document.getElementById('sLoginPass').value;
-  const room = document.getElementById('sLoginRoom').value.trim();
-  const st = sAuth.students[id];
-  if (!st || (await hashPass(pass, st.salt)) !== st.hash){ document.getElementById('sAuthMsg').textContent = 'IDまたはパスワードが一致しません'; return; }
-  if (room) st.room = room;
-  sAuth.sessionId = id; sState.studentName = st.name;
+  const id=document.getElementById('sLoginId').value.trim(), pass=document.getElementById('sLoginPass').value, room=document.getElementById('sLoginRoom').value.trim();
+  const st=sAuth.students[id];
+  if(!st||(await hashPass(pass,st.salt))!==st.hash){ document.getElementById('sAuthMsg').textContent='IDまたはパスワードが一致しません'; return; }
+  if(room) st.room=room;
+  sAuth.sessionId=id; sState.studentName=st.name;
   saveSAuth(); saveSData();
-  document.getElementById('roomIdInput').value = st.room || '';
-  document.getElementById('sHeaderUser').textContent = `${st.name} (${st.id})`;
+  document.getElementById('roomIdInput').value=st.room||'';
+  document.getElementById('sHeaderUser').textContent=`${st.name} (${st.id})`;
   showScreen('homeScreen');
 }
-function logoutStudent(){ stopBoardCamera(false); sAuth.sessionId = null; saveSAuth(); showScreen('authScreen'); }
+function logoutStudent(){ stopBoardCamera(false); sAuth.sessionId=null; saveSAuth(); showScreen('authScreen'); }
 
 function lookupStudentId(){
-  const room = document.getElementById('sRstRoom').value.trim();
-  const name = document.getElementById('sRstName').value.trim();
-  const hits = Object.values(sAuth.students).filter(s => (!room||s.room===room)&&(!name||s.name===name));
-  document.getElementById('sRstIdOut').textContent = hits.length ? `一致候補ID: ${hits.map(h=>h.id).join(', ')}` : '見つかりませんでした';
+  const room=document.getElementById('sRstRoom').value.trim(), name=document.getElementById('sRstName').value.trim();
+  const hits=Object.values(sAuth.students).filter(s=>(!room||s.room===room)&&(!name||s.name===name));
+  document.getElementById('sRstIdOut').textContent=hits.length?`一致候補ID: ${hits.map(h=>h.id).join(', ')}`:'見つかりませんでした';
 }
 async function resetStudentPassword(){
-  const id = document.getElementById('sRstId').value.trim();
-  const code = document.getElementById('sRstCode').value.trim();
-  const np = document.getElementById('sRstPass').value;
-  const st = sAuth.students[id];
-  if (!st || np.length < 4){ document.getElementById('sAuthMsg').textContent = 'IDと新パスワードを確認してね'; return; }
-  const cObj = sAuth.resetCodes.find(c => !c.used && c.role==='student' && c.targetId===id && c.code===code && Date.now()<c.expiresAt);
-  if (!cObj){ document.getElementById('sAuthMsg').textContent = '先生発行の仮リセットコードが一致しません（合言葉で同期してね）'; return; }
-  cObj.used = true;
-  const salt = randomSalt(); st.salt = salt; st.hash = await hashPass(np, salt);
-  saveSAuth();
-  document.getElementById('sAuthMsg').textContent = 'パスワードを再設定しました！ログインしてね。';
-  switchSAuthTab('login');
+  const id=document.getElementById('sRstId').value.trim(), code=document.getElementById('sRstCode').value.trim(), np=document.getElementById('sRstPass').value;
+  const st=sAuth.students[id]; if(!st||np.length<4){ document.getElementById('sAuthMsg').textContent='IDと新パスワードを確認してね'; return; }
+  const cObj=sAuth.resetCodes.find(c=>!c.used&&c.role==='student'&&c.targetId===id&&c.code===code&&Date.now()<c.expiresAt);
+  if(!cObj){ document.getElementById('sAuthMsg').textContent='仮リセットコードが一致しません'; return; }
+  cObj.used=true; const salt=randomSalt(); st.salt=salt; st.hash=await hashPass(np,salt);
+  saveSAuth(); document.getElementById('sAuthMsg').textContent='パスワードを再設定しました！'; switchSAuthTab('login');
 }
 
 function openHomeworkScreen(){ renderHomeworkStudent(); showScreen('homeworkScreen'); }
 function openDMScreen(){ renderStudentDM(); showScreen('dmScreen'); }
-function selectStudentDmTarget(role, name){ sState.dmTarget={role,name}; saveSData(); renderStudentDM(); }
+function selectStudentDmTarget(role,name){ sState.dmTarget={role,name}; saveSData(); renderStudentDM(); }
 function renderStudentDM(){
   const tList=sState.teachers||[], sList=sState.students||[];
   document.getElementById('dmHeaderCount').textContent=`💬 DM（先生${tList.length}・生徒${sList.length}）`;
@@ -311,7 +345,7 @@ function sendStudentDM(){
   const k=dmKey('student',me,sState.dmTarget.role,sState.dmTarget.name);
   sState.dmThreads[k]=sState.dmThreads[k]||[]; sState.dmThreads[k].push(msg);
   inp.value=''; saveSData(); renderStudentDM();
-  if(teacherConn&&teacherConn.open)teacherConn.send({type:'dm',msg});
+  sendSynced(teacherConn,{type:'dm',msg},`DM→${msg.toName}`);
 }
 
 function renderHomeworkStudent(){
@@ -321,18 +355,15 @@ function renderHomeworkStudent(){
   if(!mine.length){box.innerHTML='<div style="font-size:12px;color:#64748b;">課題はありません</div>';return;}
   box.innerHTML=mine.map(hw=>{
     const sub=hw.submissions&&hw.submissions[me], g=sub&&sub.grade;
-    return `<div class="hw-item"><div><strong>${hw.title}</strong> (${hw.teacherName||'先生A'})</div>${hw.desc?`<div>${hw.desc}</div>`:''}
-      <textarea class="in" id="st_${hw.id}" placeholder="解答メモ">${sub?(sub.text||''):''}</textarea>
-      <div style="display:flex;gap:6px;"><button class="btn btn-blue" onclick="submitHomework('${hw.id}',false)">解答を提出</button><button class="btn btn-green" onclick="submitHomework('${hw.id}',true)">📓 ノート画像付きで提出</button></div>
-      ${g?`<div class="grade-box"><strong>採点結果：${g.rank} ${g.score?`(${g.score})`:''}</strong><br>${g.comment||''}</div>`:''}</div>`;
+    return `<div class="hw-item"><div><strong>${hw.title}</strong> (${hw.teacherName||'先生A'})</div>${hw.desc?`<div>${hw.desc}</div>`:''}<textarea class="in" id="st_${hw.id}" placeholder="解答メモ">${sub?(sub.text||''):''}</textarea><div style="display:flex;gap:6px;"><button class="btn btn-blue" onclick="submitHomework('${hw.id}',false)">解答を提出</button><button class="btn btn-green" onclick="submitHomework('${hw.id}',true)">📓 ノート画像付きで提出</button></div>${g?`<div class="grade-box"><strong>採点結果：${g.rank} ${g.score?`(${g.score})`:''}</strong><br>${g.comment||''}</div>`:''}</div>`;
   }).join('');
 }
-function submitHomework(hwId, attachBoard){
+function submitHomework(hwId,attachBoard){
   const me=sState.studentName||'生徒A'; const hw=sState.homeworks.find(h=>h.id===hwId); if(!hw)return;
   renderBoard();
   const submission={text:document.getElementById(`st_${hwId}`)?.value.trim()||'',img:attachBoard?boardCanvas.toDataURL('image/jpeg',0.65):null,submittedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};
   hw.submissions=hw.submissions||{}; hw.submissions[me]=submission; saveSData(); renderHomeworkStudent();
-  if(teacherConn&&teacherConn.open)teacherConn.send({type:'homework_submit',hwId,studentName:me,submission});
+  sendSynced(teacherConn,{type:'homework_submit',hwId,studentName:me,submission},`課題提出:${hw.title}`);
   alert('提出しました！');
 }
 
@@ -388,30 +419,57 @@ function saveStudentBoard(){if(viewMode==='whiteboard')renderBoard();const img=d
 
 /* PeerJS 同期 */
 let peer=null,localAudioStream=null,teacherConn=null,isMuted=false;
+function requestManualSync(){
+  const me=currentStudent();
+  sendSynced(teacherConn,{type:'register_student',studentName:sState.studentName,account:me},'生徒名簿登録');
+  flushOutbox(teacherConn,'再送');
+  if(teacherConn&&teacherConn.open){ teacherConn.send({type:'sync_request'}); pushSyncLog('送信','sync_request'); }
+}
 async function joinVoiceRoom(){
   const room=document.getElementById('roomIdInput').value.trim(); const me=currentStudent();
   if(!room){alert('合言葉を入力してね');return;}
-  if(peer)peer.destroy();
+  if(peer) peer.destroy();
   try{
     localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
     peer=new Peer(`michi-student-${room}-${me?me.id:'guest'}-${Math.floor(Math.random()*999)}`);
     peer.on('open',()=>{
+      pushSyncLog('接続',`合言葉:${room} へ接続試行`);
       const targetId=`michi-teacher-${room}`;
       const call=peer.call(targetId,localAudioStream);
       call.on('stream',rs=>{document.getElementById('remoteAudio').srcObject=rs;document.getElementById('callStatus').textContent='🟢 先生と通話中！';});
       teacherConn=peer.connect(targetId);
-      teacherConn.on('open',()=>{teacherConn.send({type:'register_student',studentName:sState.studentName,account:me});teacherConn.send({type:'sync_request'});});
-      teacherConn.on('data',p=>{
-        if(!p)return;
-        if(p.type==='sync_state'){if(p.teachers)sState.teachers=p.teachers;if(p.students)sState.students=p.students;sState.homeworks=p.homeworks||[];sState.dmThreads=p.dmThreads||{};if(p.resetCodes)sAuth.resetCodes=p.resetCodes;saveSAuth();saveSData();renderHomeworkStudent();renderStudentDM();}
-        else if(p.type==='reset_code_issued'&&p.entry){sAuth.resetCodes.unshift(p.entry);saveSAuth();}
-        else if(p.type==='homework_create'&&p.homework){sState.homeworks=[p.homework,...(sState.homeworks||[]).filter(h=>h.id!==p.homework.id)];saveSData();renderHomeworkStudent();}
-        else if(p.type==='homework_grade'){const hw=(sState.homeworks||[]).find(h=>h.id===p.hwId);if(hw){hw.submissions=hw.submissions||{};hw.submissions[p.studentName]=Object.assign(hw.submissions[p.studentName]||{}, {grade:p.grade});saveSData();renderHomeworkStudent();}}
-        else if(p.type==='dm'&&p.msg){const m=p.msg;const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName);sState.dmThreads[k]=sState.dmThreads[k]||[];sState.dmThreads[k].push(m);saveSData();renderStudentDM();}
+      teacherConn.on('open',()=>{
+        pushSyncLog('接続','先生DC接続完了');
+        requestManualSync();
       });
+      teacherConn.on('data',p=>{
+        if(!p) return;
+        if(p.type==='sync_state'){
+          const merged=mergeRoster(sState.teachers,sState.students,p.teachers||[],p.students||[]);
+          sState.teachers=merged.teachers; sState.students=merged.students;
+          sState.homeworks=p.homeworks||[]; sState.dmThreads=p.dmThreads||{};
+          if(p.resetCodes) sAuth.resetCodes=p.resetCodes;
+          saveSAuth(); saveSData(); renderHomeworkStudent(); renderStudentDM();
+          pushSyncLog('受信',`名簿同期(先生${merged.teachers.length}・生徒${merged.students.length})`);
+        }else if(p.type==='reset_code_issued'&&p.entry){
+          sAuth.resetCodes.unshift(p.entry); saveSAuth(); pushSyncLog('受信','仮リセットコード');
+        }else if(p.type==='homework_create'&&p.homework){
+          sState.homeworks=[p.homework,...(sState.homeworks||[]).filter(h=>h.id!==p.homework.id)];
+          saveSData(); renderHomeworkStudent(); pushSyncLog('受信',`課題:${p.homework.title}`);
+        }else if(p.type==='homework_grade'){
+          const hw=(sState.homeworks||[]).find(h=>h.id===p.hwId);
+          if(hw){ hw.submissions=hw.submissions||{}; hw.submissions[p.studentName]=Object.assign(hw.submissions[p.studentName]||{}, {grade:p.grade}); saveSData(); renderHomeworkStudent(); pushSyncLog('受信',`採点:${p.studentName}`); }
+        }else if(p.type==='dm'&&p.msg){
+          const m=p.msg; const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName);
+          sState.dmThreads[k]=sState.dmThreads[k]||[]; sState.dmThreads[k].push(m);
+          saveSData(); renderStudentDM(); pushSyncLog('受信',`DM from ${m.fromName}`);
+        }
+      });
+      teacherConn.on('close',()=>pushSyncLog('切断','先生DC切断'));
     });
+    peer.on('error',err=>pushSyncLog('エラー',err.type));
     document.getElementById('muteBtn').style.display='inline-block';
-  }catch(e){document.getElementById('callStatus').textContent=`マイク失敗: ${e.message||e}`;}
+  }catch(e){ document.getElementById('callStatus').textContent=`マイク失敗: ${e.message||e}`; pushSyncLog('エラー',e.message||e); }
 }
 function toggleMute(){if(!localAudioStream)return;isMuted=!isMuted;localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);document.getElementById('muteBtn').textContent=isMuted?'ミュート解除':'ミュート';}
 
