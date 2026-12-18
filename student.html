@@ -29,7 +29,9 @@
   .btn-warn { background: #f59e0b; color: #fff; }
   .btn.active { outline: 2px solid #0f172a; box-shadow: inset 0 0 0 2px #fff; }
   .fs-dock .btn.active { outline: 2px solid #facc15; box-shadow: inset 0 0 0 1px #0f172a; }
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
   .level-card { border-radius: 12px; padding: 12px 14px; color: #fff; display: flex; justify-content: space-between; align-items: center; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+  .level-card h3 { margin: 0; font-size: 14px; }
   .level-card.elem { background: linear-gradient(135deg, #16a34a, #22c55e); }
   .level-card.jhs  { background: linear-gradient(135deg, #2563eb, #3b82f6); }
   .level-card.hs   { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
@@ -53,11 +55,11 @@
   .dm-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
   .dm-chip { border: 1px solid var(--border); background: #f8fafc; color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer; }
   .dm-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-  .dm-box { max-height: 220px; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
-  .dm-msg { padding: 6px 9px; border-radius: 8px; font-size: 12px; max-width: 88%; }
+  .dm-box { max-height: 44dvh; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .dm-msg { padding: 6px 9px; border-radius: 8px; font-size: 12px; max-width: 88%; word-break: break-word; }
   .dm-me { background: #dcfce7; align-self: flex-end; }
   .dm-other { background: #e2e8f0; align-self: flex-start; }
-  .log-box { max-height: 120px; overflow-y: auto; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 6px; font-family: monospace; font-size: 10.5px; }
+  .log-box { max-height: 130px; overflow-y: auto; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 6px; font-family: monospace; font-size: 10.5px; }
   .log-row { padding: 2px 0; border-bottom: 1px solid rgba(148,163,184,0.2); }
   .hw-item { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 12px; }
   .grade-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 12px; }
@@ -91,8 +93,18 @@
   <button class="btn btn-sub" onclick="nextPage()">▶</button>
 </div>
 
+<header>
+  <div style="display:flex; align-items:center; gap:6px;">
+    <button id="menuBtn" style="display:none;" onclick="goHome()">◀ メニュー</button>
+    <span id="headerTitle">ミチ塾【生徒用】</span>
+  </div>
+  <div style="display:flex; align-items:center; gap:6px;">
+    <span id="syncBadge" style="font-size:11px; background:rgba(255,255,255,0.18); padding:3px 7px; border-radius:999px;">同期オフ</span>
+    <button id="logoutBtn" style="display:none;" onclick="logoutStudent()">ログアウト</button>
+  </div>
+</header>
+
 <div id="authScreen" class="screen active">
-  <header><span>ミチ塾【生徒用】ログイン</span></header>
   <div class="scroll-body">
     <div class="card" style="max-width:460px; width:100%; margin:8px auto;">
       <div style="display:flex; gap:5px; margin-bottom:8px;">
@@ -129,28 +141,26 @@
 </div>
 
 <div id="homeScreen" class="screen">
-  <header>
-    <span id="sHeaderUser">ミチ塾【生徒用】</span>
-    <button onclick="logoutStudent()">ログアウト</button>
-  </header>
   <div class="scroll-body">
     <div class="card">
       <div style="display:flex; gap:6px; margin-bottom:6px;">
         <input id="roomIdInput" class="in" style="margin:0;" placeholder="合言葉（例：michi123）">
-        <button class="btn" onclick="joinVoiceRoom()">通話/同期</button>
-        <button class="btn-sub btn" id="muteBtn" style="display:none;" onclick="toggleMute()">ミュート</button>
+        <button class="btn" style="white-space:nowrap;" onclick="joinVoiceRoom()">通話/同期</button>
+        <button class="btn-sub btn" id="muteBtn" style="display:none; white-space:nowrap;" onclick="toggleMute()">ミュート</button>
       </div>
-      <div id="callStatus" style="font-size:11px; color:#64748b;">待機中：先生と同じ合言葉で通話＋課題/DM同期</div>
+      <div id="callStatus" style="font-size:11px; color:#64748b;">待機中：先生と同じ合言葉で通話＋課題/DM/名簿同期</div>
       <audio id="remoteAudio" autoplay playsinline></audio>
     </div>
-    <div class="level-card elem" onclick="startDrill('小学校')"><div><h3>小学校（小1〜小6）</h3></div><span>▶</span></div>
-    <div class="level-card jhs" onclick="startDrill('中学校')"><div><h3>中学校（中1〜中3）</h3></div><span>▶</span></div>
-    <div class="level-card hs" onclick="startDrill('高校')"><div><h3>高校（数I〜数C）</h3></div><span>▶</span></div>
-    <div class="level-card cam" onclick="openBoardScreen()"><div><h3>📓 ノート型授業ボード（7mm・30行）</h3></div><span>▶</span></div>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+
+    <div class="menu-grid">
+      <div class="level-card elem" onclick="startDrill('小学校')"><div><h3>小学校（小1〜小6）</h3></div><span>▶</span></div>
+      <div class="level-card jhs" onclick="startDrill('中学校')"><div><h3>中学校（中1〜中3）</h3></div><span>▶</span></div>
+      <div class="level-card hs" onclick="startDrill('高校')"><div><h3>高校（数I〜数C）</h3></div><span>▶</span></div>
+      <div class="level-card cam" onclick="openBoardScreen()"><div><h3>📓 ノートボード</h3></div><span>▶</span></div>
       <button class="btn btn-blue" style="padding:12px; font-size:13px;" onclick="openHomeworkScreen()">📝 課題の提出・結果</button>
       <button class="btn btn-green" style="padding:12px; font-size:13px;" onclick="openDMScreen()">💬 DM一覧</button>
     </div>
+
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <strong style="font-size:12px;">📡 同期ログ</strong>
@@ -162,25 +172,30 @@
 </div>
 
 <div id="homeworkScreen" class="screen">
-  <header><button onclick="goHome()">◀ メニュー</button><span>📝 課題の提出・結果</span><span></span></header>
   <div class="scroll-body"><div class="card" id="studentHwList"></div></div>
 </div>
 
 <div id="dmScreen" class="screen">
-  <header><button onclick="goHome()">◀ メニュー</button><span id="dmHeaderCount">💬 DM一覧</span><span id="dmActiveName">先生A</span></header>
   <div class="scroll-body">
     <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong id="dmHeaderCount" style="font-size:12px;">💬 DM一覧</strong>
+        <span id="dmActiveName" style="font-size:12px; font-weight:bold; color:#64748b;">先生A</span>
+      </div>
       <div style="font-size:11px; color:#64748b;">登録先生</div><div class="dm-chips" id="sDmTeacherChips"></div>
       <div style="font-size:11px; color:#64748b;">登録生徒</div><div class="dm-chips" id="sDmStudentChips"></div>
       <div class="dm-box" id="studentDmList"></div>
-      <div style="display:flex; gap:6px;"><input id="studentDmInput" class="in" style="margin:0;" placeholder="メッセージを入力"><button class="btn btn-green" onclick="sendStudentDM()">送信</button></div>
+      <div style="display:flex; gap:6px;"><input id="studentDmInput" class="in" style="margin:0;" placeholder="メッセージを入力"><button class="btn btn-green" style="white-space:nowrap;" onclick="sendStudentDM()">送信</button></div>
     </div>
   </div>
 </div>
 
 <div id="drillScreen" class="screen">
-  <header><button onclick="goHome()">◀ メニュー</button><span id="drillTitle">計算ドリル</span><button onclick="sendDrillQuestionToNote()">📓 ノートへ</button></header>
-  <div class="controls"><select id="levelSelect" onchange="updateUnits()"></select><select id="unitSelect" onchange="nextQuestion()"></select></div>
+  <div class="controls">
+    <select id="levelSelect" onchange="updateUnits()"></select>
+    <select id="unitSelect" onchange="nextQuestion()"></select>
+    <button class="btn btn-sub" style="white-space:nowrap;" onclick="sendDrillQuestionToNote()">📓 ノートへ</button>
+  </div>
   <div class="scroll-body"><div class="card"><div class="question-text" id="questionText">読み込み中...</div><div class="answer-box" id="userInputDisplay"></div><div id="resultText" style="margin-top:8px; font-size:13px; font-weight:bold;"></div></div></div>
   <div class="keypad">
     <button onclick="pressKey('7')">7</button><button onclick="pressKey('8')">8</button><button onclick="pressKey('9')">9</button><button onclick="pressKey('x')">x</button><button onclick="backspace()">削除</button>
@@ -191,7 +206,6 @@
 </div>
 
 <div id="cameraScreen" class="screen">
-  <header><button onclick="stopBoardAndHome()">◀ メニュー</button><span>ノートボード【生徒用】</span><button onclick="toggleFullscreenBoard()">⛶ 全画面</button></header>
   <div class="scroll-body"><div class="card">
     <div class="toolbar">
       <button class="btn btn-blue active" id="tab-camera" onclick="switchViewMode('camera')">📷 カメラ</button>
@@ -200,12 +214,13 @@
       <button class="btn btn-red" onclick="stopBoardCamera()">カメラ停止</button>
       <label class="btn btn-warn" style="margin:0;">📄 写真/PDF<input type="file" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="loadProblemFile(event)"></label>
       <button class="btn btn-sub" onclick="saveStudentBoard()">💾 保存</button>
+      <button class="btn btn-sub" onclick="toggleFullscreenBoard()">⛶ 全画面</button>
     </div>
     <div class="toolbar">
-      <button class="btn btn-sub" onclick="prevPage()">◀ 前頁</button><span id="pageIndicator" style="font-size:12px;font-weight:bold;">1 / 1 頁</span><button class="btn btn-sub" onclick="nextPage()">次頁 ▶</button><button class="btn btn-blue" onclick="addNewPage()">＋新頁</button><button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
-      <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button><button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button><button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button><button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消しゴム</button><button class="btn btn-warn" id="pen-pointer" onclick="setPen('pointer')">👉 ポインター</button>
+      <button class="btn btn-sub" onclick="prevPage()">◀</button><span id="pageIndicator" style="font-size:12px;font-weight:bold;">1/1</span><button class="btn btn-sub" onclick="nextPage()">▶</button><button class="btn btn-blue" onclick="addNewPage()">＋新頁</button><button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
+      <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button><button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button><button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button><button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消ゴム</button><button class="btn btn-warn" id="pen-pointer" onclick="setPen('pointer')">👉</button>
       <button class="btn btn-sub" id="size-thin" onclick="setPenSize('thin')">細</button><button class="btn btn-sub active" id="size-med" onclick="setPenSize('med')">中</button><button class="btn btn-sub" id="size-thick" onclick="setPenSize('thick')">太</button>
-      <button class="btn btn-sub" id="stabilizeToggle" onclick="toggleStabilize()">手ぶれ補正: ON</button><button class="btn btn-sub" onclick="clearCurrentPageStrokes()">頁消去</button>
+      <button class="btn btn-sub" id="stabilizeToggle" onclick="toggleStabilize()">補正:ON</button><button class="btn btn-sub" onclick="clearCurrentPageStrokes()">消去</button>
       <button class="btn btn-sub" onclick="adjustZoom(-0.2)">－</button><button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button><button class="btn btn-sub" onclick="adjustZoom(0.2)">＋</button>
     </div>
     <div class="board-stage" id="boardStage"><div class="board-zoom-layer" id="zoomLayer"><canvas id="boardCanvas"></canvas></div><div class="pip-cam" id="pipCam"><video id="camVideo" autoplay playsinline muted></video></div></div>
@@ -265,6 +280,30 @@ function dmKey(r1, n1, r2, n2){ const a=`${r1}:${n1}`, b=`${r2}:${n2}`; return a
 async function hashPass(password, salt){ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${password}`)); return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
 function randomSalt(){ return Math.random().toString(36).slice(2)+Date.now().toString(36); }
 
+const S_SCREEN_TITLES = {
+  authScreen: 'ミチ塾【生徒用】ログイン',
+  homeScreen: 'ミチ塾【生徒用】メニュー',
+  homeworkScreen: '📝 課題の提出・結果',
+  dmScreen: '💬 DM一覧',
+  drillScreen: '🧮 計算ドリル',
+  cameraScreen: '📓 ノートボード'
+};
+function showScreen(id){
+  stopBoardCamera(false);
+  document.body.classList.remove('board-fullscreen');
+  document.getElementById('laserDot').style.display='none';
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
+  const me=currentStudent();
+  document.getElementById('headerTitle').textContent = id==='homeScreen' && me ? `${me.name} (${me.id})` : (S_SCREEN_TITLES[id] || 'ミチ塾');
+  document.getElementById('menuBtn').style.display = (me && id!=='homeScreen') ? 'inline-block' : 'none';
+  document.getElementById('logoutBtn').style.display = me ? 'inline-block' : 'none';
+  if(id==='homeScreen') renderSyncLogs();
+  if(id==='homeworkScreen') renderHomeworkStudent();
+  if(id==='dmScreen') renderStudentDM();
+  if(id==='cameraScreen'){ updatePageUI(); setTimeout(applyTransform,50); renderBoard(); }
+}
+function goHome(){ showScreen('homeScreen'); }
+
 function loadStudent(){
   try{ const r=localStorage.getItem(S_AUTH_KEY); if(r) sAuth=Object.assign(sAuth, JSON.parse(r)); }catch(e){}
   try{ const r=localStorage.getItem(S_DATA_KEY); if(r) sState=Object.assign(sState, JSON.parse(r)); }catch(e){}
@@ -272,7 +311,6 @@ function loadStudent(){
   if(me){
     sState.studentName=me.name;
     document.getElementById('roomIdInput').value=me.room||'';
-    document.getElementById('sHeaderUser').textContent=`${me.name} (${me.id})`;
     showScreen('homeScreen');
   }else{
     showScreen('authScreen');
@@ -283,8 +321,6 @@ function saveSAuth(){ try{ localStorage.setItem(S_AUTH_KEY, JSON.stringify(sAuth
 function saveSData(){ try{ localStorage.setItem(S_DATA_KEY, JSON.stringify(sState)); }catch(e){} }
 function currentStudent(){ return sAuth.sessionId?sAuth.students[sAuth.sessionId]:null; }
 
-function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id)); if(id==='homeScreen') renderSyncLogs(); }
-function goHome(){ stopBoardCamera(false); document.body.classList.remove('board-fullscreen'); document.getElementById('laserDot').style.display='none'; showScreen('homeScreen'); }
 function switchSAuthTab(tab){ ['login','register','reset'].forEach(k=>{ document.getElementById(`sTab${k[0].toUpperCase()+k.slice(1)}`).className=k===tab?'btn btn-blue active':'btn btn-sub'; document.getElementById(`sPane${k[0].toUpperCase()+k.slice(1)}`).style.display=k===tab?'block':'none'; }); }
 
 async function registerStudent(){
@@ -304,7 +340,6 @@ async function loginStudent(){
   sAuth.sessionId=id; sState.studentName=st.name;
   saveSAuth(); saveSData();
   document.getElementById('roomIdInput').value=st.room||'';
-  document.getElementById('sHeaderUser').textContent=`${st.name} (${st.id})`;
   showScreen('homeScreen');
 }
 function logoutStudent(){ stopBoardCamera(false); sAuth.sessionId=null; saveSAuth(); showScreen('authScreen'); }
@@ -323,8 +358,8 @@ async function resetStudentPassword(){
   saveSAuth(); document.getElementById('sAuthMsg').textContent='パスワードを再設定しました！'; switchSAuthTab('login');
 }
 
-function openHomeworkScreen(){ renderHomeworkStudent(); showScreen('homeworkScreen'); }
-function openDMScreen(){ renderStudentDM(); showScreen('dmScreen'); }
+function openHomeworkScreen(){ showScreen('homeworkScreen'); }
+function openDMScreen(){ showScreen('dmScreen'); }
 function selectStudentDmTarget(role,name){ sState.dmTarget={role,name}; saveSData(); renderStudentDM(); }
 function renderStudentDM(){
   const tList=sState.teachers||[], sList=sState.students||[];
@@ -377,6 +412,7 @@ function pressKey(c){uIn+=c;document.getElementById('userInputDisplay').textCont
 function backspace(){uIn=uIn.slice(0,-1);document.getElementById('userInputDisplay').textContent=uIn;}
 function checkAnswer(){if(!curQ)return;document.getElementById('resultText').textContent=uIn.trim()===curQ.a?'⭕ 正解！':`❌ 答え：${curQ.a}`;}
 function sendDrillQuestionToNote(){if(!curQ)return;pages[pageIdx].problemText=curQ.q;openBoardScreen();}
+
 const NOTE_W=1200,NOTE_H=1680,ROWS=30,TOP_MARGIN=150,ROW_H=46,PEN_SIZES={thin:3,med:5.5,thick:10},MAX_UNDO=25;
 const boardCanvas=document.getElementById('boardCanvas'),zoomLayer=document.getElementById('zoomLayer'),boardStage=document.getElementById('boardStage'),laserDot=document.getElementById('laserDot');
 boardCanvas.width=NOTE_W;boardCanvas.height=NOTE_H;
@@ -391,8 +427,8 @@ function adjustZoom(d){zoomScale+=d;applyTransform();}
 function resetView(){zoomScale=1.0;panX=0;panY=0;applyTransform();}
 boardStage.addEventListener('wheel',e=>{e.preventDefault();adjustZoom(e.deltaY<0?0.15:-0.15);},{passive:false});
 window.addEventListener('resize',applyTransform);
-function toggleStabilize(){stabilizeOn=!stabilizeOn;document.getElementById('stabilizeToggle').textContent=`手ぶれ補正: ${stabilizeOn?'ON':'OFF'}`;}
-function updatePageUI(){document.getElementById('pageIndicator').textContent=`${pageIdx+1} / ${pages.length} 頁`;document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`;}
+function toggleStabilize(){stabilizeOn=!stabilizeOn;document.getElementById('stabilizeToggle').textContent=`補正:${stabilizeOn?'ON':'OFF'}`;}
+function updatePageUI(){document.getElementById('pageIndicator').textContent=`${pageIdx+1}/${pages.length}`;document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`;}
 function addNewPage(){pages.push(createPage());pageIdx=pages.length-1;updatePageUI();renderBoard();}
 function prevPage(){if(pageIdx>0){pageIdx--;updatePageUI();renderBoard();}}
 function nextPage(){if(pageIdx<pages.length-1){pageIdx++;updatePageUI();renderBoard();}}
@@ -407,8 +443,7 @@ boardStage.addEventListener('pointerdown',e=>{activePointers.set(e.pointerId,{x:
 boardStage.addEventListener('pointermove',e=>{if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2&&pinchStartDist>0&&pinchStartCenter){const m=getPinchMetrics();if(!m)return;zoomScale=pinchStartZoom*(m.dist/pinchStartDist);panX=pinchStartPan.x+(m.center.x-pinchStartCenter.x);panY=pinchStartPan.y+(m.center.y-pinchStartCenter.y);applyTransform();return;}if(activePen==='pointer'&&activePointers.has(e.pointerId)){showLaser(e.clientX,e.clientY);return;}if(!drawing||!lastPt)return;const rawPt=getPoint(e),alpha=stabilizeOn?0.35:1.0;const pt=smoothPt?{x:smoothPt.x+(rawPt.x-smoothPt.x)*alpha,y:smoothPt.y+(rawPt.y-smoothPt.y)*alpha}:rawPt;if(stabilizeOn&&Math.hypot(pt.x-lastPt.x,pt.y-lastPt.y)<2.2)return;smoothPt=pt;strokeMoved=true;const sctx=pages[pageIdx].stroke.getContext('2d'),bw=PEN_SIZES[penSizeKey]||PEN_SIZES.med;sctx.save();if(activePen==='eraser'){sctx.globalCompositeOperation='destination-out';sctx.lineWidth=bw*6.5;}else{sctx.globalCompositeOperation='source-over';sctx.strokeStyle=activePen;sctx.lineWidth=bw;}sctx.lineCap='round';sctx.lineJoin='round';sctx.beginPath();sctx.moveTo(lastPt.x,lastPt.y);sctx.lineTo(pt.x,pt.y);sctx.stroke();sctx.restore();lastPt=pt;if(viewMode==='whiteboard')renderBoard();});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>boardStage.addEventListener(ev,e=>{activePointers.delete(e.pointerId);if(activePointers.size<2){pinchStartDist=0;pinchStartCenter=null;}if(drawing&&!strokeMoved&&pages[pageIdx].undoStack.length)pages[pageIdx].undoStack.pop();drawing=false;lastPt=null;smoothPt=null;strokeMoved=false;}));
 function toggleFullscreenBoard(){document.body.classList.toggle('board-fullscreen');laserDot.style.display='none';setTimeout(applyTransform,50);}
-function openBoardScreen(){showScreen('cameraScreen');updatePageUI();applyTransform();renderBoard();}
-function stopBoardAndHome(){stopBoardCamera(false);goHome();}
+function openBoardScreen(){showScreen('cameraScreen');}
 function switchViewMode(mode){viewMode=mode;document.getElementById('tab-camera').className=mode==='camera'?'btn btn-blue active':'btn btn-sub';document.getElementById('tab-whiteboard').className=mode==='whiteboard'?'btn btn-blue active':'btn btn-sub';document.getElementById('pipCam').classList.toggle('show',mode==='whiteboard'&&!!camStream);if(mode==='whiteboard')renderBoard();}
 function setPen(pen){activePen=pen;const map={'#0f172a':'black','#dc2626':'red','#2563eb':'blue','eraser':'eraser','pointer':'pointer'};Object.values(map).forEach(k=>{document.getElementById(`pen-${k}`)?.classList.remove('active');document.getElementById(`fs-pen-${k}`)?.classList.remove('active');});const k=map[pen];if(k){document.getElementById(`pen-${k}`)?.classList.add('active');document.getElementById(`fs-pen-${k}`)?.classList.add('active');}if(pen!=='pointer')laserDot.style.display='none';}
 function setPenSize(sk){penSizeKey=PEN_SIZES[sk]?sk:'med';['thin','med','thick'].forEach(k=>{document.getElementById(`size-${k}`)?.classList.remove('active');document.getElementById(`fs-size-${k}`)?.classList.remove('active');});document.getElementById(`size-${penSizeKey}`)?.classList.add('active');document.getElementById(`fs-size-${penSizeKey}`)?.classList.add('active');}
@@ -433,6 +468,7 @@ async function joinVoiceRoom(){
     localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
     peer=new Peer(`michi-student-${room}-${me?me.id:'guest'}-${Math.floor(Math.random()*999)}`);
     peer.on('open',()=>{
+      document.getElementById('syncBadge').textContent='同期オン';
       pushSyncLog('接続',`合言葉:${room} へ接続試行`);
       const targetId=`michi-teacher-${room}`;
       const call=peer.call(targetId,localAudioStream);
@@ -465,7 +501,7 @@ async function joinVoiceRoom(){
           saveSData(); renderStudentDM(); pushSyncLog('受信',`DM from ${m.fromName}`);
         }
       });
-      teacherConn.on('close',()=>pushSyncLog('切断','先生DC切断'));
+      teacherConn.on('close',()=>{ document.getElementById('syncBadge').textContent='同期オフ'; pushSyncLog('切断','先生DC切断'); });
     });
     peer.on('error',err=>pushSyncLog('エラー',err.type));
     document.getElementById('muteBtn').style.display='inline-block';
@@ -474,6 +510,7 @@ async function joinVoiceRoom(){
 function toggleMute(){if(!localAudioStream)return;isMuted=!isMuted;localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);document.getElementById('muteBtn').textContent=isMuted?'ミュート解除':'ミュート';}
 
 loadStudent();
+setPen('#0f172a'); setPenSize('med'); updatePageUI(); renderBoard();
 </script>
 </body>
 </html>
