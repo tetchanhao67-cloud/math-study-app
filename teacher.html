@@ -22,9 +22,9 @@
   .btn-warn { background: #d97706; }
   .btn-sub { background: #e2e8f0; color: var(--text); }
   .btn.active { outline: 2px solid #0f172a; box-shadow: inset 0 0 0 2px #fff; }
-  .board-stage { position: relative; flex: 1; min-height: 58dvh; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; }
-  .board-zoom-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; display: flex; align-items: center; justify-content: center; }
-  canvas#boardCanvas { width: 100%; height: 100%; object-fit: contain; display: block; touch-action: none; background: #fff; }
+  .board-stage { position: relative; flex: 1; min-height: 58dvh; background: #fff; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; }
+  .board-zoom-layer { width: 100%; height: 100%; transform-origin: center center; transition: transform 0.04s linear; display: flex; align-items: center; justify-content: center; will-change: transform; }
+  canvas#boardCanvas { width: 100%; height: 100%; object-fit: contain; display: block; touch-action: none; }
   .pip-cam { position: absolute; right: 10px; bottom: 10px; width: 116px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; opacity: 0.92; display: none; }
   .pip-cam.show { display: block; }
   .pip-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -72,16 +72,18 @@
     </div>
 
     <div class="toolbar no-print">
-      <button class="btn btn-sub" id="tool-pan" onclick="setTool('pan')">🖐️ 移動</button>
-      <button class="btn active" id="pen-black" onclick="setPen('#0f172a')">黒</button>
+      <span class="status">ペン:</span>
+      <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button>
       <button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button>
       <button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button>
       <button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消しゴム</button>
       <button class="btn btn-sub" onclick="clearStrokes()">全消去</button>
-      <button class="btn btn-sub" id="bg-toggle" onclick="cycleBoardBg()">背景: 方眼</button>
+      <button class="btn btn-sub" id="bg-toggle" onclick="cycleBoardBg()">背景: 無地</button>
+      <span class="status" style="margin-left:4px;">拡大縮小:</span>
       <button class="btn btn-sub" onclick="adjustZoom(-0.25)">－</button>
       <button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button>
       <button class="btn btn-sub" onclick="adjustZoom(0.25)">＋</button>
+      <button class="btn btn-sub" onclick="resetView()">中央戻し</button>
     </div>
 
     <div class="board-stage" id="boardStage">
@@ -155,8 +157,7 @@ function renderNotes(){
   document.getElementById('boardList').innerHTML=(rec.boards||[]).slice().reverse().map(b=>`<div class="note-item"><div class="status">${b.date}</div><img class="note-img" src="${b.img}"></div>`).join('');
 }
 
-/* 規模拡大：2400x1800（従来の約6.25倍の面積） */
-const W = 2400, H = 1800;
+const W = 1920, H = 1440;
 const boardCanvas = document.getElementById('boardCanvas');
 const strokeCanvas = document.getElementById('strokeCanvas');
 const zoomLayer = document.getElementById('zoomLayer');
@@ -164,18 +165,22 @@ const boardStage = document.getElementById('boardStage');
 boardCanvas.width = W; boardCanvas.height = H;
 strokeCanvas.width = W; strokeCanvas.height = H;
 
-let viewMode = 'camera', bgStyle = 'grid', activePen = '#0f172a', toolMode = 'pen';
+let viewMode = 'camera', bgStyle = 'plain', activePen = '#0f172a';
 let zoomScale = 1.0, panX = 0, panY = 0;
-let camStream = null, rafId = null, drawing = false, panning = false, lastPt = null, isStartingCam = false;
+let camStream = null, rafId = null, drawing = false, lastPt = null, isStartingCam = false;
 const activePointers = new Map();
-let pinchStartDist = 0, pinchStartZoom = 1.0;
+let pinchStartDist = 0, pinchStartZoom = 1.0, pinchStartCenter = null, pinchStartPan = { x: 0, y: 0 };
 
+function clampPan(){
+  const rect = boardStage.getBoundingClientRect();
+  const maxX = Math.max(240, rect.width * Math.max(0.5, zoomScale * 0.85));
+  const maxY = Math.max(240, rect.height * Math.max(0.5, zoomScale * 0.85));
+  panX = Math.max(-maxX, Math.min(maxX, panX));
+  panY = Math.max(-maxY, Math.min(maxY, panY));
+}
 function applyTransform(){
-  zoomScale = Math.max(0.5, Math.min(4.0, Number(zoomScale.toFixed(2))));
-  const maxPanX = Math.max(400, boardStage.clientWidth * zoomScale);
-  const maxPanY = Math.max(300, boardStage.clientHeight * zoomScale);
-  panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
-  panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+  zoomScale = Math.max(0.5, Math.min(3.5, Number(zoomScale.toFixed(2))));
+  clampPan();
   zoomLayer.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
   document.getElementById('zoomLabel').textContent = `${Math.round(zoomScale * 100)}%`;
 }
@@ -184,11 +189,10 @@ function resetView(){ zoomScale = 1.0; panX = 0; panY = 0; applyTransform(); }
 
 boardStage.addEventListener('wheel', e => {
   e.preventDefault();
-  if(e.shiftKey){ panX -= e.deltaY; applyTransform(); return; }
   adjustZoom(e.deltaY < 0 ? 0.15 : -0.15);
 }, { passive: false });
 
-function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); applyTransform(); }
+function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); }
 function switchViewMode(mode){
   viewMode = mode;
   document.getElementById('tab-camera').className = mode === 'camera' ? 'btn btn-blue active' : 'btn btn-sub';
@@ -196,20 +200,16 @@ function switchViewMode(mode){
   document.getElementById('pipCam').classList.toggle('show', mode === 'whiteboard' && !!camStream);
   if(mode === 'whiteboard') renderWhiteboardFrame();
 }
-function syncToolButtons(){
-  document.getElementById('tool-pan').classList.toggle('active', toolMode === 'pan');
+function setPen(pen){
+  activePen = pen;
   ['pen-black','pen-red','pen-blue','pen-eraser'].forEach(id=>document.getElementById(id).classList.remove('active'));
-  if(toolMode === 'pen'){
-    if(activePen === '#0f172a') document.getElementById('pen-black').classList.add('active');
-    else if(activePen === '#dc2626') document.getElementById('pen-red').classList.add('active');
-    else if(activePen === '#2563eb') document.getElementById('pen-blue').classList.add('active');
-    else document.getElementById('pen-eraser').classList.add('active');
-  }
+  if(pen === '#0f172a') document.getElementById('pen-black').classList.add('active');
+  else if(pen === '#dc2626') document.getElementById('pen-red').classList.add('active');
+  else if(pen === '#2563eb') document.getElementById('pen-blue').classList.add('active');
+  else document.getElementById('pen-eraser').classList.add('active');
 }
-function setTool(t){ toolMode = t; syncToolButtons(); boardCanvas.style.cursor = t === 'pan' ? 'grab' : 'crosshair'; }
-function setPen(pen){ activePen = pen; toolMode = 'pen'; syncToolButtons(); boardCanvas.style.cursor = 'crosshair'; }
 function cycleBoardBg(){
-  const order = ['grid','plain','ruled'], labels = { plain:'背景: 無地', grid:'背景: 方眼', ruled:'背景: 横線' };
+  const order = ['plain','grid','ruled'], labels = { plain:'背景: 無地', grid:'背景: 方眼', ruled:'背景: 横線' };
   bgStyle = order[(order.indexOf(bgStyle) + 1) % order.length];
   document.getElementById('bg-toggle').textContent = labels[bgStyle];
   if(viewMode === 'whiteboard') renderWhiteboardFrame();
@@ -220,12 +220,12 @@ function clearStrokes(){
 }
 function drawBoardBackground(ctx){
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
   if(bgStyle === 'grid'){
     for(let x=0; x<=W; x+=80){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
     for(let y=0; y<=H; y+=80){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
   } else if(bgStyle === 'ruled'){
-    for(let y=120; y<H; y+=96){ ctx.beginPath(); ctx.moveTo(60,y); ctx.lineTo(W-60,y); ctx.stroke(); }
+    for(let y=120; y<H; y+=96){ ctx.beginPath(); ctx.moveTo(64,y); ctx.lineTo(W-64,y); ctx.stroke(); }
   }
 }
 function renderWhiteboardFrame(){ const ctx = boardCanvas.getContext('2d'); drawBoardBackground(ctx); ctx.drawImage(strokeCanvas, 0, 0); }
@@ -237,53 +237,53 @@ function getPoint(e){
     y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * H
   };
 }
-function getPinchDistance(){
+function getPinchMetrics(){
   const pts = Array.from(activePointers.values());
-  if(pts.length < 2) return 0;
-  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  if(pts.length < 2) return null;
+  const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+  return { dist, center };
 }
-boardCanvas.addEventListener('pointerdown', e => {
+boardStage.addEventListener('pointerdown', e => {
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if(activePointers.size >= 2){
-    drawing = false; panning = false; lastPt = null;
-    pinchStartDist = getPinchDistance(); pinchStartZoom = zoomScale;
+    drawing = false; lastPt = null;
+    const m = getPinchMetrics();
+    if(m){
+      pinchStartDist = m.dist;
+      pinchStartZoom = zoomScale;
+      pinchStartCenter = m.center;
+      pinchStartPan = { x: panX, y: panY };
+    }
     return;
   }
-  if(toolMode === 'pan' || e.button === 1){
-    panning = true; drawing = false;
-    lastPt = { x: e.clientX, y: e.clientY };
-    boardCanvas.style.cursor = 'grabbing';
-    return;
-  }
-  drawing = true; panning = false; lastPt = getPoint(e);
+  drawing = true; lastPt = getPoint(e);
 });
-boardCanvas.addEventListener('pointermove', e => {
+boardStage.addEventListener('pointermove', e => {
   if(activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if(activePointers.size >= 2 && pinchStartDist > 0){
-    zoomScale = pinchStartZoom * (getPinchDistance() / pinchStartDist);
-    applyTransform(); return;
-  }
-  if(panning && lastPt){
-    panX += e.clientX - lastPt.x;
-    panY += e.clientY - lastPt.y;
-    lastPt = { x: e.clientX, y: e.clientY };
-    applyTransform(); return;
+  if(activePointers.size >= 2 && pinchStartDist > 0 && pinchStartCenter){
+    const m = getPinchMetrics();
+    if(!m) return;
+    zoomScale = pinchStartZoom * (m.dist / pinchStartDist);
+    panX = pinchStartPan.x + (m.center.x - pinchStartCenter.x);
+    panY = pinchStartPan.y + (m.center.y - pinchStartCenter.y);
+    applyTransform();
+    return;
   }
   if(!drawing || !lastPt) return;
   const pt = getPoint(e), sctx = strokeCanvas.getContext('2d');
   sctx.save();
-  if(activePen === 'eraser'){ sctx.globalCompositeOperation = 'destination-out'; sctx.lineWidth = 64; }
+  if(activePen === 'eraser'){ sctx.globalCompositeOperation = 'destination-out'; sctx.lineWidth = 52; }
   else { sctx.globalCompositeOperation = 'source-over'; sctx.strokeStyle = activePen; sctx.lineWidth = 10; }
   sctx.lineCap = 'round'; sctx.lineJoin = 'round';
   sctx.beginPath(); sctx.moveTo(lastPt.x, lastPt.y); sctx.lineTo(pt.x, pt.y); sctx.stroke();
   sctx.restore(); lastPt = pt;
   if(viewMode === 'whiteboard') renderWhiteboardFrame();
 });
-['pointerup','pointercancel','pointerleave'].forEach(ev => boardCanvas.addEventListener(ev, e => {
+['pointerup','pointercancel','pointerleave'].forEach(ev => boardStage.addEventListener(ev, e => {
   activePointers.delete(e.pointerId);
-  if(activePointers.size < 2) pinchStartDist = 0;
-  drawing = false; panning = false; lastPt = null;
-  boardCanvas.style.cursor = toolMode === 'pan' ? 'grab' : 'crosshair';
+  if(activePointers.size < 2){ pinchStartDist = 0; pinchStartCenter = null; }
+  drawing = false; lastPt = null;
 }));
 
 function updateCamBadge(stateText, isLive){
@@ -299,7 +299,8 @@ async function startBoardCamera(){
     stopBoardCamera(false);
     updateCamBadge('起動中...', false);
     camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
-    video.srcObject = camStream; await video.play();
+    video.srcObject = camStream;
+    await video.play();
     document.getElementById('pipCam').classList.toggle('show', viewMode === 'whiteboard');
     updateCamBadge('カメラ LIVE', true);
     loopCameraBoard();
@@ -369,10 +370,9 @@ async function openTeacherVoiceRoom(){
 function toggleMute(){ if(!localAudioStream) return; isMuted=!isMuted; localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); document.getElementById('muteBtn').textContent=isMuted?'音声ON':'消音'; }
 
 load();
-document.getElementById('bg-toggle').textContent = '背景: 方眼';
 renderWhiteboardFrame();
 setPen('#0f172a');
-resetView();
+applyTransform();
 </script>
 </body>
 </html>
