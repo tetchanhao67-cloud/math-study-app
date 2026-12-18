@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ミチ塾 授業ボード＆管理【先生用】</title>
+<title>ミチ塾 ノート型授業ボード【先生用】</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root { --primary: #1e293b; --accent: #2563eb; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; }
@@ -11,8 +11,8 @@
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: #e2e8f0; color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
   header { background: var(--primary); color: #fff; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; flex-shrink: 0; gap: 6px; }
   header button { background: rgba(255,255,255,0.18); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; white-space: nowrap; }
-  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 248px; gap: 6px; padding: 6px; overflow: hidden; min-height: 0; }
-  @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; overflow-y: auto; height: auto; } body { overflow: auto; height: auto; } }
+  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 268px; gap: 6px; padding: 6px; overflow: hidden; min-height: 0; }
+  @media (max-width: 920px) { .workspace { grid-template-columns: 1fr; overflow-y: auto; height: auto; } body { overflow: auto; height: auto; } }
   .stage-card { background: var(--card); border-radius: 12px; padding: 7px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 4px 14px rgba(15,23,42,0.1); min-height: 68dvh; height: 100%; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
   .btn { border: none; border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: bold; background: var(--primary); color: #fff; cursor: pointer; }
@@ -22,25 +22,23 @@
   .btn-warn { background: #d97706; }
   .btn-sub { background: #e2e8f0; color: var(--text); }
   .btn.active { outline: 2px solid #0f172a; box-shadow: inset 0 0 0 2px #fff; }
-  .board-stage { position: relative; flex: 1; min-height: 58dvh; background: #fff; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; }
-  .board-zoom-layer { width: 100%; height: 100%; transform-origin: center center; transition: transform 0.04s linear; display: flex; align-items: center; justify-content: center; will-change: transform; }
-  canvas#boardCanvas { width: 100%; height: 100%; object-fit: contain; display: block; touch-action: none; }
-  .pip-cam { position: absolute; right: 10px; bottom: 10px; width: 116px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; opacity: 0.92; display: none; }
+  .board-stage { position: relative; flex: 1; min-height: 58dvh; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
+  .board-zoom-layer { transform-origin: center center; will-change: transform; box-shadow: 0 8px 24px rgba(15,23,42,0.18); background: #fff; }
+  canvas#boardCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .pip-cam { position: absolute; right: 10px; bottom: 10px; width: 120px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; opacity: 0.92; display: none; }
   .pip-cam.show { display: block; }
   .pip-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .exit-fs-btn { position: fixed; top: 10px; right: 10px; z-index: 999; display: none; background: rgba(15,23,42,0.82); color: #fff; border: none; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .exit-fs-btn { position: fixed; top: 10px; right: 10px; z-index: 999; display: none; background: rgba(15,23,42,0.85); color: #fff; border: none; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
   body.board-fullscreen .exit-fs-btn { display: block; }
-  body.board-fullscreen header,
-  body.board-fullscreen .toolbar,
-  body.board-fullscreen .side-col { display: none !important; }
-  body.board-fullscreen .workspace { display: block; padding: 0; gap: 0; height: 100dvh; width: 100vw; }
-  body.board-fullscreen .stage-card { padding: 0; border-radius: 0; height: 100dvh; min-height: 100dvh; box-shadow: none; }
+  body.board-fullscreen header, body.board-fullscreen .toolbar, body.board-fullscreen .side-col { display: none !important; }
+  body.board-fullscreen .workspace { display: block; padding: 0; height: 100dvh; width: 100vw; }
+  body.board-fullscreen .stage-card { padding: 0; border-radius: 0; height: 100dvh; min-height: 100dvh; }
   body.board-fullscreen .board-stage { height: 100dvh; min-height: 100dvh; border: none; border-radius: 0; }
   .side-col { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
   .card { background: var(--card); border-radius: 12px; padding: 9px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
   .card-title { font-size: 12px; font-weight: bold; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
-  input, textarea, select { width: 100%; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; }
-  textarea { min-height: 58px; font-family: monospace; font-size: 11px; }
+  input, textarea, select { width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; }
+  textarea { min-height: 54px; font-family: monospace; font-size: 11px; }
   .row { display: flex; gap: 5px; align-items: center; }
   .note-item { border-bottom: 1px solid #e2e8f0; padding: 5px 0; font-size: 12px; }
   .note-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 4px; }
@@ -52,7 +50,7 @@
 <button class="exit-fs-btn" onclick="toggleFullscreenBoard()">✕ 全画面解除</button>
 
 <header class="no-print">
-  <span>🎓 ミチ塾 オンライン授業ボード【先生用】</span>
+  <span>🎓 ミチ塾 ノート型授業ボード【先生用】</span>
   <div class="row">
     <span id="camBadge" style="font-size:11px; background:rgba(255,255,255,0.16); padding:3px 8px; border-radius:999px;">カメラ停止</span>
     <button onclick="toggleFullscreenBoard()">⛶ 全画面</button>
@@ -63,27 +61,29 @@
 <div class="workspace">
   <section class="stage-card">
     <div class="toolbar no-print">
-      <button class="btn btn-blue active" id="tab-camera" onclick="switchViewMode('camera')">📷 カメラそのまま反映</button>
-      <button class="btn btn-sub" id="tab-whiteboard" onclick="switchViewMode('whiteboard')">✏️ 画面ホワイトボード</button>
-      <button class="btn btn-green" id="camStartBtn" onclick="startBoardCamera()">カメラ起動</button>
-      <button class="btn btn-red" id="camStopBtn" onclick="stopBoardCamera()">カメラ停止</button>
-      <button class="btn btn-warn" onclick="saveBoardSnapshot()">💾 保存</button>
+      <button class="btn btn-blue active" id="tab-camera" onclick="switchViewMode('camera')">📷 カメラ反映</button>
+      <button class="btn btn-sub" id="tab-whiteboard" onclick="switchViewMode('whiteboard')">📓 ノート(7mm・30行)</button>
+      <button class="btn btn-green" onclick="startBoardCamera()">カメラ起動</button>
+      <button class="btn btn-red" onclick="stopBoardCamera()">カメラ停止</button>
+      <button class="btn btn-warn" onclick="captureCameraAsProblem()">📥 カメラを問題取込</button>
+      <button class="btn btn-sub" onclick="saveBoardSnapshot()">💾 保存</button>
       <button class="btn btn-sub" onclick="toggleFullscreenBoard()">⛶ 全画面</button>
     </div>
 
     <div class="toolbar no-print">
-      <span class="status">ペン:</span>
+      <button class="btn btn-sub" onclick="prevPage()">◀ 前頁</button>
+      <span class="status" id="pageIndicator" style="font-weight:bold; color:#0f172a;">1 / 1 頁</span>
+      <button class="btn btn-sub" onclick="nextPage()">次頁 ▶</button>
+      <button class="btn btn-blue" onclick="addNewPage()">＋新頁</button>
+      <span class="status">|</span>
       <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button>
       <button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button>
       <button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button>
       <button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消しゴム</button>
-      <button class="btn btn-sub" onclick="clearStrokes()">全消去</button>
-      <button class="btn btn-sub" id="bg-toggle" onclick="cycleBoardBg()">背景: 無地</button>
-      <span class="status" style="margin-left:4px;">拡大縮小:</span>
-      <button class="btn btn-sub" onclick="adjustZoom(-0.25)">－</button>
+      <button class="btn btn-sub" onclick="clearCurrentPageStrokes()">頁消去</button>
+      <button class="btn btn-sub" onclick="adjustZoom(-0.2)">－</button>
       <button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button>
-      <button class="btn btn-sub" onclick="adjustZoom(0.25)">＋</button>
-      <button class="btn btn-sub" onclick="resetView()">中央戻し</button>
+      <button class="btn btn-sub" onclick="adjustZoom(0.2)">＋</button>
     </div>
 
     <div class="board-stage" id="boardStage">
@@ -94,10 +94,21 @@
         <video id="camVideo" autoplay playsinline muted></video>
       </div>
     </div>
-    <canvas id="strokeCanvas" style="display:none;"></canvas>
   </section>
 
   <aside class="side-col">
+    <div class="card no-print">
+      <div class="card-title"><span>📄 問題読み込み（河野塾風）</span></div>
+      <textarea id="problemTextInput" placeholder="問題文を入力（例：次の2次方程式を解け：x² - 5x + 6 = 0）"></textarea>
+      <div class="row" style="margin-top:5px;">
+        <button class="btn btn-blue" style="flex:1;" onclick="applyTextProblem()">テキスト貼付</button>
+        <button class="btn btn-sub" style="flex:1;" onclick="clearProblem()">問題消去</button>
+      </div>
+      <div class="row" style="margin-top:5px;">
+        <input type="file" id="problemImgFile" accept="image/*" onchange="loadProblemImage(event)">
+      </div>
+    </div>
+
     <div class="card no-print">
       <div class="card-title"><span>📞 音声通話（内蔵PeerJS）</span></div>
       <div class="row">
@@ -142,7 +153,7 @@
 </div>
 
 <script>
-const KEY = "michi_teacher_v5";
+const KEY = "michi_teacher_note_v1";
 let data = { cur: "ゲスト", students: { "ゲスト": { memos: [], boards: [] } } };
 function load(){ try{ const r=localStorage.getItem(KEY); if(r) data=JSON.parse(r); }catch(e){} renderSelect(); renderNotes(); }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} }
@@ -157,190 +168,212 @@ function renderNotes(){
   document.getElementById('boardList').innerHTML=(rec.boards||[]).slice().reverse().map(b=>`<div class="note-item"><div class="status">${b.date}</div><img class="note-img" src="${b.img}"></div>`).join('');
 }
 
-const W = 1920, H = 1440;
+/* ノート仕様（7mm・30行相当の比率：1200 x 1680） */
+const NOTE_W = 1200, NOTE_H = 1680, ROWS = 30, TOP_MARGIN = 150, ROW_H = 46;
 const boardCanvas = document.getElementById('boardCanvas');
-const strokeCanvas = document.getElementById('strokeCanvas');
 const zoomLayer = document.getElementById('zoomLayer');
 const boardStage = document.getElementById('boardStage');
-boardCanvas.width = W; boardCanvas.height = H;
-strokeCanvas.width = W; strokeCanvas.height = H;
+boardCanvas.width = NOTE_W; boardCanvas.height = NOTE_H;
 
-let viewMode = 'camera', bgStyle = 'plain', activePen = '#0f172a';
-let zoomScale = 1.0, panX = 0, panY = 0;
+function createPage(){
+  const stroke = document.createElement('canvas');
+  stroke.width = NOTE_W; stroke.height = NOTE_H;
+  return { stroke, problemText: '', problemImg: null };
+}
+let pages = [createPage()], pageIdx = 0;
+let viewMode = 'whiteboard', activePen = '#0f172a', zoomScale = 1.0, panX = 0, panY = 0;
 let camStream = null, rafId = null, drawing = false, lastPt = null, isStartingCam = false;
 const activePointers = new Map();
 let pinchStartDist = 0, pinchStartZoom = 1.0, pinchStartCenter = null, pinchStartPan = { x: 0, y: 0 };
 
-function clampPan(){
-  const rect = boardStage.getBoundingClientRect();
-  const maxX = Math.max(240, rect.width * Math.max(0.5, zoomScale * 0.85));
-  const maxY = Math.max(240, rect.height * Math.max(0.5, zoomScale * 0.85));
-  panX = Math.max(-maxX, Math.min(maxX, panX));
-  panY = Math.max(-maxY, Math.min(maxY, panY));
+function fitCanvasSize(){
+  const stageRect = boardStage.getBoundingClientRect();
+  const ratio = NOTE_W / NOTE_H;
+  let w = stageRect.width - 16, h = w / ratio;
+  if (h > stageRect.height - 16) { h = stageRect.height - 16; w = h * ratio; }
+  zoomLayer.style.width = `${Math.max(240, w)}px`;
+  zoomLayer.style.height = `${Math.max(320, h)}px`;
 }
 function applyTransform(){
-  zoomScale = Math.max(0.5, Math.min(3.5, Number(zoomScale.toFixed(2))));
-  clampPan();
+  fitCanvasSize();
+  zoomScale = Math.max(0.6, Math.min(2.6, Number(zoomScale.toFixed(2))));
   zoomLayer.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
   document.getElementById('zoomLabel').textContent = `${Math.round(zoomScale * 100)}%`;
 }
-function adjustZoom(delta){ zoomScale += delta; applyTransform(); }
+function adjustZoom(d){ zoomScale += d; applyTransform(); }
 function resetView(){ zoomScale = 1.0; panX = 0; panY = 0; applyTransform(); }
+boardStage.addEventListener('wheel', e => { e.preventDefault(); adjustZoom(e.deltaY < 0 ? 0.15 : -0.15); }, { passive: false });
+window.addEventListener('resize', applyTransform);
 
-boardStage.addEventListener('wheel', e => {
-  e.preventDefault();
-  adjustZoom(e.deltaY < 0 ? 0.15 : -0.15);
-}, { passive: false });
+function updatePageUI(){ document.getElementById('pageIndicator').textContent = `${pageIdx + 1} / ${pages.length} 頁`; }
+function addNewPage(){ pages.push(createPage()); pageIdx = pages.length - 1; updatePageUI(); renderBoard(); }
+function prevPage(){ if (pageIdx > 0) { pageIdx--; updatePageUI(); renderBoard(); } }
+function nextPage(){ if (pageIdx < pages.length - 1) { pageIdx++; updatePageUI(); renderBoard(); } }
+function clearCurrentPageStrokes(){ pages[pageIdx].stroke.getContext('2d').clearRect(0, 0, NOTE_W, NOTE_H); renderBoard(); }
 
-function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); }
-function switchViewMode(mode){
-  viewMode = mode;
-  document.getElementById('tab-camera').className = mode === 'camera' ? 'btn btn-blue active' : 'btn btn-sub';
-  document.getElementById('tab-whiteboard').className = mode === 'whiteboard' ? 'btn btn-blue active' : 'btn btn-sub';
-  document.getElementById('pipCam').classList.toggle('show', mode === 'whiteboard' && !!camStream);
-  if(mode === 'whiteboard') renderWhiteboardFrame();
-}
-function setPen(pen){
-  activePen = pen;
-  ['pen-black','pen-red','pen-blue','pen-eraser'].forEach(id=>document.getElementById(id).classList.remove('active'));
-  if(pen === '#0f172a') document.getElementById('pen-black').classList.add('active');
-  else if(pen === '#dc2626') document.getElementById('pen-red').classList.add('active');
-  else if(pen === '#2563eb') document.getElementById('pen-blue').classList.add('active');
-  else document.getElementById('pen-eraser').classList.add('active');
-}
-function cycleBoardBg(){
-  const order = ['plain','grid','ruled'], labels = { plain:'背景: 無地', grid:'背景: 方眼', ruled:'背景: 横線' };
-  bgStyle = order[(order.indexOf(bgStyle) + 1) % order.length];
-  document.getElementById('bg-toggle').textContent = labels[bgStyle];
-  if(viewMode === 'whiteboard') renderWhiteboardFrame();
-}
-function clearStrokes(){
-  strokeCanvas.getContext('2d').clearRect(0, 0, W, H);
-  if(viewMode === 'whiteboard') renderWhiteboardFrame();
-}
-function drawBoardBackground(ctx){
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
-  if(bgStyle === 'grid'){
-    for(let x=0; x<=W; x+=80){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-    for(let y=0; y<=H; y+=80){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-  } else if(bgStyle === 'ruled'){
-    for(let y=120; y<H; y+=96){ ctx.beginPath(); ctx.moveTo(64,y); ctx.lineTo(W-64,y); ctx.stroke(); }
+function drawNotePaper(ctx, pNum){
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, NOTE_W, NOTE_H);
+  // 左マージン赤線
+  ctx.strokeStyle = 'rgba(239,68,68,0.45)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(110, 0); ctx.lineTo(110, NOTE_H); ctx.stroke();
+  // 7mm・30行罫線
+  ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#94a3b8';
+  ctx.fillText(`ミチ塾 ノート (7mm・30行)  P.${pNum}`, 128, 52);
+  for (let i = 0; i < ROWS; i++){
+    const y = TOP_MARGIN + i * ROW_H;
+    ctx.strokeStyle = (i + 1) % 5 === 0 ? '#94a3b8' : '#cbd5e1';
+    ctx.lineWidth = (i + 1) % 5 === 0 ? 2 : 1.2;
+    ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(NOTE_W - 40, y); ctx.stroke();
+    ctx.fillStyle = '#94a3b8'; ctx.font = '16px sans-serif';
+    ctx.fillText(String(i + 1), 54, y - 8);
   }
 }
-function renderWhiteboardFrame(){ const ctx = boardCanvas.getContext('2d'); drawBoardBackground(ctx); ctx.drawImage(strokeCanvas, 0, 0); }
+
+function renderBoard(){
+  const ctx = boardCanvas.getContext('2d');
+  const page = pages[pageIdx];
+  drawNotePaper(ctx, pageIdx + 1);
+  if (page.problemImg){
+    const iw = NOTE_W - 180, ih = Math.min(360, (page.problemImg.height / page.problemImg.width) * iw);
+    ctx.drawImage(page.problemImg, 130, 80, iw, ih);
+  }
+  if (page.problemText){
+    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 28px "Hiragino Sans", sans-serif';
+    const lines = page.problemText.split('\n');
+    lines.slice(0, 4).forEach((ln, idx) => ctx.fillText(`【問】${idx===0?'':''}${ln}`, 130, 118 + idx * 42));
+  }
+  ctx.drawImage(page.stroke, 0, 0);
+}
+
+function applyTextProblem(){
+  pages[pageIdx].problemText = document.getElementById('problemTextInput').value.trim();
+  renderBoard();
+}
+function clearProblem(){
+  pages[pageIdx].problemText = ''; pages[pageIdx].problemImg = null;
+  document.getElementById('problemTextInput').value = '';
+  renderBoard();
+}
+function loadProblemImage(ev){
+  const file = ev.target.files && ev.target.files[0]; if (!file) return;
+  const img = new Image();
+  img.onload = () => { pages[pageIdx].problemImg = img; renderBoard(); };
+  img.src = URL.createObjectURL(file);
+}
+function captureCameraAsProblem(){
+  const video = document.getElementById('camVideo');
+  if (!camStream || video.readyState < 2){ alert('先にカメラを起動してね'); return; }
+  const tmp = document.createElement('canvas'); tmp.width = video.videoWidth || 1280; tmp.height = video.videoHeight || 720;
+  tmp.getContext('2d').drawImage(video, 0, 0);
+  const img = new Image();
+  img.onload = () => { pages[pageIdx].problemImg = img; switchViewMode('whiteboard'); renderBoard(); };
+  img.src = tmp.toDataURL('image/jpeg', 0.85);
+}
 
 function getPoint(e){
   const rect = boardCanvas.getBoundingClientRect();
   return {
-    x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * W,
-    y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * H
+    x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * NOTE_W,
+    y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * NOTE_H
   };
 }
 function getPinchMetrics(){
   const pts = Array.from(activePointers.values());
-  if(pts.length < 2) return null;
-  const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-  const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-  return { dist, center };
+  if (pts.length < 2) return null;
+  return { dist: Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y), center: { x:(pts[0].x+pts[1].x)/2, y:(pts[0].y+pts[1].y)/2 } };
 }
 boardStage.addEventListener('pointerdown', e => {
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if(activePointers.size >= 2){
+  if (activePointers.size >= 2){
     drawing = false; lastPt = null;
     const m = getPinchMetrics();
-    if(m){
-      pinchStartDist = m.dist;
-      pinchStartZoom = zoomScale;
-      pinchStartCenter = m.center;
-      pinchStartPan = { x: panX, y: panY };
-    }
+    if (m){ pinchStartDist = m.dist; pinchStartZoom = zoomScale; pinchStartCenter = m.center; pinchStartPan = { x: panX, y: panY }; }
     return;
   }
   drawing = true; lastPt = getPoint(e);
 });
 boardStage.addEventListener('pointermove', e => {
-  if(activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if(activePointers.size >= 2 && pinchStartDist > 0 && pinchStartCenter){
-    const m = getPinchMetrics();
-    if(!m) return;
+  if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (activePointers.size >= 2 && pinchStartDist > 0 && pinchStartCenter){
+    const m = getPinchMetrics(); if (!m) return;
     zoomScale = pinchStartZoom * (m.dist / pinchStartDist);
     panX = pinchStartPan.x + (m.center.x - pinchStartCenter.x);
     panY = pinchStartPan.y + (m.center.y - pinchStartCenter.y);
-    applyTransform();
-    return;
+    applyTransform(); return;
   }
-  if(!drawing || !lastPt) return;
-  const pt = getPoint(e), sctx = strokeCanvas.getContext('2d');
+  if (!drawing || !lastPt) return;
+  const pt = getPoint(e), sctx = pages[pageIdx].stroke.getContext('2d');
   sctx.save();
-  if(activePen === 'eraser'){ sctx.globalCompositeOperation = 'destination-out'; sctx.lineWidth = 52; }
-  else { sctx.globalCompositeOperation = 'source-over'; sctx.strokeStyle = activePen; sctx.lineWidth = 10; }
+  if (activePen === 'eraser'){ sctx.globalCompositeOperation = 'destination-out'; sctx.lineWidth = 36; }
+  else { sctx.globalCompositeOperation = 'source-over'; sctx.strokeStyle = activePen; sctx.lineWidth = 5.5; }
   sctx.lineCap = 'round'; sctx.lineJoin = 'round';
   sctx.beginPath(); sctx.moveTo(lastPt.x, lastPt.y); sctx.lineTo(pt.x, pt.y); sctx.stroke();
   sctx.restore(); lastPt = pt;
-  if(viewMode === 'whiteboard') renderWhiteboardFrame();
+  if (viewMode === 'whiteboard') renderBoard();
 });
 ['pointerup','pointercancel','pointerleave'].forEach(ev => boardStage.addEventListener(ev, e => {
   activePointers.delete(e.pointerId);
-  if(activePointers.size < 2){ pinchStartDist = 0; pinchStartCenter = null; }
+  if (activePointers.size < 2){ pinchStartDist = 0; pinchStartCenter = null; }
   drawing = false; lastPt = null;
 }));
 
-function updateCamBadge(stateText, isLive){
-  const b = document.getElementById('camBadge');
-  b.textContent = stateText;
-  b.style.background = isLive ? '#16a34a' : 'rgba(255,255,255,0.16)';
+function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); setTimeout(applyTransform, 50); }
+function switchViewMode(mode){
+  viewMode = mode;
+  document.getElementById('tab-camera').className = mode === 'camera' ? 'btn btn-blue active' : 'btn btn-sub';
+  document.getElementById('tab-whiteboard').className = mode === 'whiteboard' ? 'btn btn-blue active' : 'btn btn-sub';
+  document.getElementById('pipCam').classList.toggle('show', mode === 'whiteboard' && !!camStream);
+  if (mode === 'whiteboard') renderBoard();
 }
+function setPen(pen){
+  activePen = pen;
+  ['pen-black','pen-red','pen-blue','pen-eraser'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  if (pen === '#0f172a') document.getElementById('pen-black').classList.add('active');
+  else if (pen === '#dc2626') document.getElementById('pen-red').classList.add('active');
+  else if (pen === '#2563eb') document.getElementById('pen-blue').classList.add('active');
+  else document.getElementById('pen-eraser').classList.add('active');
+}
+
+function updateCamBadge(t, live){ const b=document.getElementById('camBadge'); b.textContent=t; b.style.background=live?'#16a34a':'rgba(255,255,255,0.16)'; }
 async function startBoardCamera(){
-  if(isStartingCam) return;
-  isStartingCam = true;
+  if (isStartingCam) return; isStartingCam = true;
   const video = document.getElementById('camVideo');
-  try{
-    stopBoardCamera(false);
-    updateCamBadge('起動中...', false);
+  try {
+    stopBoardCamera(false); updateCamBadge('起動中...', false);
     camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
-    video.srcObject = camStream;
-    await video.play();
+    video.srcObject = camStream; await video.play();
     document.getElementById('pipCam').classList.toggle('show', viewMode === 'whiteboard');
-    updateCamBadge('カメラ LIVE', true);
-    loopCameraBoard();
-  }catch(e){
-    updateCamBadge('カメラ停止', false);
-    alert(`カメラ起動失敗: ${e.name || e.message}`);
-  }finally{
-    isStartingCam = false;
-  }
+    updateCamBadge('カメラ LIVE', true); loopCameraBoard();
+  } catch (e){ updateCamBadge('カメラ停止', false); alert(`カメラ起動失敗: ${e.name || e.message}`); }
+  finally { isStartingCam = false; }
 }
-function stopBoardCamera(refreshBoard = true){
-  if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
-  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream = null; }
-  const video = document.getElementById('camVideo');
-  if(video){ video.pause(); video.srcObject = null; }
-  document.getElementById('pipCam').classList.remove('show');
-  updateCamBadge('カメラ停止', false);
-  if(refreshBoard && viewMode === 'whiteboard') renderWhiteboardFrame();
+function stopBoardCamera(refresh=true){
+  if (rafId){ cancelAnimationFrame(rafId); rafId = null; }
+  if (camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream = null; }
+  const video = document.getElementById('camVideo'); if (video){ video.pause(); video.srcObject = null; }
+  document.getElementById('pipCam').classList.remove('show'); updateCamBadge('カメラ停止', false);
+  if (refresh && viewMode === 'whiteboard') renderBoard();
 }
 function loopCameraBoard(){
   const video = document.getElementById('camVideo');
-  if(!camStream){ rafId = null; return; }
-  if(viewMode === 'camera' && video.readyState >= 2){
+  if (!camStream){ rafId = null; return; }
+  if (viewMode === 'camera' && video.readyState >= 2){
     const ctx = boardCanvas.getContext('2d');
-    drawBoardBackground(ctx);
-    ctx.drawImage(video, 0, 0, W, H);
-    ctx.drawImage(strokeCanvas, 0, 0);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, NOTE_W, NOTE_H);
+    ctx.drawImage(video, 0, 0, NOTE_W, NOTE_H);
+    ctx.drawImage(pages[pageIdx].stroke, 0, 0);
   }
   rafId = requestAnimationFrame(loopCameraBoard);
 }
 window.addEventListener('beforeunload', () => stopBoardCamera(false));
 
 function saveBoardSnapshot(){
-  if(viewMode === 'whiteboard') renderWhiteboardFrame();
+  if (viewMode === 'whiteboard') renderBoard();
   const now = new Date();
-  const stamp = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const stamp = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} P.${pageIdx+1}`;
   data.students[data.cur].boards.push({ date: stamp, img: boardCanvas.toDataURL('image/jpeg', 0.72) });
   save(); renderNotes(); alert('保存しました！');
 }
-
 function genShare(all){ document.getElementById('shareBox').value=JSON.stringify(all?{type:'all',students:data.students}:{type:'one',name:data.cur,rec:data.students[data.cur]}); }
 function copyShare(){ const b=document.getElementById('shareBox'); b.select(); document.execCommand('copy'); alert('コピーしました！'); }
 function importShare(){
@@ -354,10 +387,8 @@ function importShare(){
 
 let peer=null, localAudioStream=null, activeCall=null, isMuted=false;
 async function openTeacherVoiceRoom(){
-  const room=document.getElementById('roomIdInput').value.trim();
-  if(!room){ alert('合言葉を入力してね'); return; }
-  const st=document.getElementById('callStatus');
-  if(peer) peer.destroy();
+  const room=document.getElementById('roomIdInput').value.trim(); if(!room){ alert('合言葉を入力してね'); return; }
+  const st=document.getElementById('callStatus'); if(peer) peer.destroy();
   try{
     localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
     peer=new Peer(`michi-teacher-${room}`);
@@ -370,9 +401,10 @@ async function openTeacherVoiceRoom(){
 function toggleMute(){ if(!localAudioStream) return; isMuted=!isMuted; localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); document.getElementById('muteBtn').textContent=isMuted?'音声ON':'消音'; }
 
 load();
-renderWhiteboardFrame();
 setPen('#0f172a');
+updatePageUI();
 applyTransform();
+renderBoard();
 </script>
 </body>
 </html>
