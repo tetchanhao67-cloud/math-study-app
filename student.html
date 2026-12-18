@@ -364,7 +364,7 @@ function selectStudentDmTarget(role,name){ sState.dmTarget={role,name}; saveSDat
 function renderStudentDM(){
   const tList=sState.teachers||[], sList=sState.students||[];
   document.getElementById('dmHeaderCount').textContent=`💬 DM（先生${tList.length}・生徒${sList.length}）`;
-  document.getElementById('dmActiveName').textContent=sState.dmTarget.name;
+  document.getElementById('dmActiveName').textContent=sState.dmTarget.name||'未選択';
   document.getElementById('sDmTeacherChips').innerHTML=tList.map(t=>`<button class="dm-chip ${sState.dmTarget.role==='teacher'&&sState.dmTarget.name===t?'active':''}" onclick="selectStudentDmTarget('teacher','${t.replace(/'/g,"\\'")}')">${t}</button>`).join('');
   document.getElementById('sDmStudentChips').innerHTML=sList.map(s=>`<button class="dm-chip ${sState.dmTarget.role==='student'&&sState.dmTarget.name===s?'active':''}" onclick="selectStudentDmTarget('student','${s.replace(/'/g,"\\'")}')">${s}</button>`).join('');
   const me=sState.studentName||'生徒A';
@@ -499,6 +499,31 @@ async function joinVoiceRoom(){
           const m=p.msg; const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName);
           sState.dmThreads[k]=sState.dmThreads[k]||[]; sState.dmThreads[k].push(m);
           saveSData(); renderStudentDM(); pushSyncLog('受信',`DM from ${m.fromName}`);
+        }else if(p.type==='roster_revoke'){
+          pushSyncLog('受信',`登録取消:${p.role}:${p.targetName||p.targetId}`);
+          if(p.role==='teacher'&&p.targetName){
+            sState.teachers=(sState.teachers||[]).filter(t=>t!==p.targetName);
+            if(sState.dmTarget.role==='teacher'&&sState.dmTarget.name===p.targetName){
+              sState.dmTarget={role:'teacher',name:sState.teachers[0]||''};
+            }
+            saveSData(); renderStudentDM();
+          }else if(p.role==='student'){
+            const me=currentStudent();
+            const isSelf=(me&&(me.id===p.targetId||me.name===p.targetName))||(sState.studentName===p.targetName);
+            sState.students=(sState.students||[]).filter(s=>s!==p.targetName);
+            if(isSelf){
+              if(me&&sAuth.students[me.id]) delete sAuth.students[me.id];
+              sAuth.sessionId=null;
+              saveSAuth(); saveSData();
+              stopBoardCamera(false);
+              if(peer){ peer.destroy(); peer=null; }
+              document.getElementById('syncBadge').textContent='同期オフ';
+              alert('管理人により生徒登録が取り消されました。');
+              showScreen('authScreen');
+              return;
+            }
+            saveSData(); renderStudentDM();
+          }
         }
       });
       teacherConn.on('close',()=>{ document.getElementById('syncBadge').textContent='同期オフ'; pushSyncLog('切断','先生DC切断'); });
