@@ -35,7 +35,6 @@
 </header>
 
 <div class="scroll-body">
-  <!-- ボイスチャット（着信待機） -->
   <div class="card no-print">
     <div class="card-title"><span>📞 リアルタイム・ボイスチャット（生徒の通話を待つ）</span></div>
     <div class="row">
@@ -47,17 +46,16 @@
     <audio id="remoteAudio" autoplay playsinline></audio>
   </div>
 
-  <!-- リアルタイムカメラ -->
   <div class="card no-print">
     <div class="card-title">
-      <span>📷 リアルタイム色識別ホワイトボードカメラ</span>
+      <span>📷 リアルタイムデジタルノートカメラ</span>
       <div class="row">
         <button class="btn btn-sub" onclick="startLiveCam()">起動</button>
         <button class="btn" onclick="snapshotToStudent()">📌 今の画面を保存</button>
       </div>
     </div>
     <div class="row">
-      <button class="btn btn-sub" style="flex:1;" onclick="curFilter='all'">全色</button>
+      <button class="btn btn-sub" style="flex:1;" onclick="curFilter='all'">デジタルノート</button>
       <button class="btn btn-sub" style="flex:1;" onclick="curFilter='black'">黒のみ</button>
       <button class="btn btn-sub" style="flex:1;" onclick="curFilter='red'">赤強調</button>
       <button class="btn btn-sub" style="flex:1;" onclick="curFilter='blue'">青強調</button>
@@ -68,7 +66,6 @@
     </div>
   </div>
 
-  <!-- 生徒選択 -->
   <div class="card">
     <div class="card-title">
       <span>👤 生徒管理・絞り込み</span>
@@ -80,7 +77,6 @@
     </div>
   </div>
 
-  <!-- 指導メモ -->
   <div class="card">
     <div class="card-title"><span>📝 指導・引き継ぎメモ</span></div>
     <div class="row no-print" style="margin-bottom:8px;">
@@ -90,13 +86,11 @@
     <div id="memoList"></div>
   </div>
 
-  <!-- 保存ボード -->
   <div class="card">
     <div class="card-title"><span>📌 保存したホワイトボード画像</span></div>
     <div id="boardList"></div>
   </div>
 
-  <!-- 教師同士のデータ共有 -->
   <div class="card no-print">
     <div class="card-title"><span>🤝 教師同士の生徒データ共有（コード連携）</span></div>
     <div class="row" style="margin-bottom:6px;">
@@ -116,10 +110,7 @@ const KEY = "michi_teacher_v1";
 let data = { cur: "ゲスト", students: { "ゲスト": { memos: [], boards: [] } } };
 function load() { try { const r = localStorage.getItem(KEY); if (r) data = JSON.parse(r); } catch(e){} renderSelect(); renderNotes(); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} }
-function renderSelect() {
-  const s = document.getElementById('studentSelect'); s.innerHTML = '';
-  Object.keys(data.students).forEach(n => { const o = document.createElement('option'); o.value=n; o.textContent=n; if(n===data.cur) o.selected=true; s.appendChild(o); });
-}
+function renderSelect() { const s = document.getElementById('studentSelect'); s.innerHTML = ''; Object.keys(data.students).forEach(n => { const o = document.createElement('option'); o.value=n; o.textContent=n; if(n===data.cur) o.selected=true; s.appendChild(o); }); }
 function switchStudent() { data.cur = document.getElementById('studentSelect').value; save(); renderNotes(); }
 function addStudent() { const n = prompt('生徒のニックネーム:'); if(!n||!n.trim()) return; data.students[n.trim()] = data.students[n.trim()] || { memos:[], boards:[] }; data.cur = n.trim(); save(); renderSelect(); renderNotes(); }
 function addMemo() { const i = document.getElementById('memoInput'); if(!i.value.trim()) return; data.students[data.cur].memos.push(i.value.trim()); i.value=''; save(); renderNotes(); }
@@ -129,9 +120,7 @@ function renderNotes() {
   document.getElementById('memoList').innerHTML = rec.memos.filter(m => !q || m.toLowerCase().includes(q)).slice().reverse().map(m => `<div class="note-item">・${m}</div>`).join('') || '<div style="font-size:12px;color:#64748b;">メモなし</div>';
   document.getElementById('boardList').innerHTML = rec.boards.slice().reverse().map(b => `<div class="note-item"><div style="font-size:11px;color:#64748b;">${b.date}</div><img class="note-img" src="${b.img}"></div>`).join('') || '<div style="font-size:12px;color:#64748b;">画像なし</div>';
 }
-function genShare(all) {
-  document.getElementById('shareBox').value = JSON.stringify(all ? { type:'all', students:data.students } : { type:'one', name:data.cur, rec:data.students[data.cur] });
-}
+function genShare(all) { document.getElementById('shareBox').value = JSON.stringify(all ? { type:'all', students:data.students } : { type:'one', name:data.cur, rec:data.students[data.cur] }); }
 function copyShare() { const b = document.getElementById('shareBox'); b.select(); document.execCommand('copy'); alert('コピーしました！'); }
 function importShare() {
   try {
@@ -146,8 +135,8 @@ function importShare() {
   } catch(e) { alert('コード形式が正しくありません'); }
 }
 
-/* リアルタイムカメラ＋静止画保存 */
-let camStream=null, rafId=null, curFilter='all';
+/* リアルタイムデジタルノートカメラ */
+let camStream = null, rafId = null, curFilter = 'all';
 async function startLiveCam() {
   const v = document.getElementById('hiddenVideo');
   try {
@@ -165,12 +154,22 @@ function loopCam() {
   const img = ctx.getImageData(0,0,c.width,c.height), d = img.data;
   for(let i=0; i<d.length; i+=4){
     const r=d[i], g=d[i+1], b=d[i+2], br=(r+g+b)/3;
-    const isRed=(r-g>40)&&(r-b>40), isBlue=(b-r>35)&&(b-g>20), isDark=br<145&&!isRed&&!isBlue;
-    if(br>=155&&!isRed&&!isBlue){ d[i]=d[i+1]=d[i+2]=255; continue; }
-    if(curFilter==='all'){ if(isRed){d[i]=220;d[i+1]=30;d[i+2]=30;} else if(isBlue){d[i]=25;d[i+1]=90;d[i+2]=230;} else if(isDark){d[i]=20;d[i+1]=25;d[i+2]=35;} else d[i]=d[i+1]=d[i+2]=255; }
-    else if(curFilter==='black'){ if(isDark){d[i]=15;d[i+1]=23;d[i+2]=42;} else d[i]=d[i+1]=d[i+2]=255; }
-    else if(curFilter==='red'){ if(isRed){d[i]=225;d[i+1]=20;d[i+2]=20;} else if(isDark||isBlue){d[i]=210;d[i+1]=215;d[i+2]=220;} else d[i]=d[i+1]=d[i+2]=255; }
-    else if(curFilter==='blue'){ if(isBlue){d[i]=20;d[i+1]=85;d[i+2]=235;} else if(isDark||isRed){d[i]=210;d[i+1]=215;d[i+2]=220;} else d[i]=d[i+1]=d[i+2]=255; }
+    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+    const isRed=(r-g>35)&&(r-b>35), isBlue=(b-r>30)&&(b-g>15), isDark=br<145&&sat<45;
+    if(curFilter==='all'){
+      if(br>175&&sat<32){ d[i]=d[i+1]=d[i+2]=255; }
+      else {
+        d[i]   = Math.max(0, Math.min(255, (r - 128) * 1.35 + 110));
+        d[i+1] = Math.max(0, Math.min(255, (g - 128) * 1.35 + 110));
+        d[i+2] = Math.max(0, Math.min(255, (b - 128) * 1.35 + 110));
+      }
+    } else if(curFilter==='black'){
+      if(isDark){d[i]=15;d[i+1]=23;d[i+2]=42;} else {d[i]=d[i+1]=d[i+2]=255;}
+    } else if(curFilter==='red'){
+      if(isRed){d[i]=225;d[i+1]=20;d[i+2]=20;} else if(isDark||isBlue){d[i]=d[i+1]=d[i+2]=210;} else {d[i]=d[i+1]=d[i+2]=255;}
+    } else if(curFilter==='blue'){
+      if(isBlue){d[i]=20;d[i+1]=85;d[i+2]=235;} else if(isDark||isRed){d[i]=d[i+1]=d[i+2]=210;} else {d[i]=d[i+1]=d[i+2]=255;}
+    }
   }
   ctx.putImageData(img,0,0);
   rafId = requestAnimationFrame(loopCam);
@@ -193,14 +192,7 @@ async function openTeacherVoiceRoom() {
     localAudioStream = await navigator.mediaDevices.getUserMedia({ audio:true, video:false });
     peer = new Peer(`michi-teacher-${room}`);
     peer.on('open', () => { st.textContent = `🟡 待機中（合言葉: ${room}）`; });
-    peer.on('call', call => {
-      call.answer(localAudioStream);
-      activeCall = call;
-      call.on('stream', remoteStream => {
-        document.getElementById('remoteAudio').srcObject = remoteStream;
-        st.textContent = '🟢 生徒と通話中！';
-      });
-    });
+    peer.on('call', call => { call.answer(localAudioStream); activeCall = call; call.on('stream', remoteStream => { document.getElementById('remoteAudio').srcObject = remoteStream; st.textContent = '🟢 生徒と通話中！'; }); });
     peer.on('error', err => { st.textContent = `エラー: ${err.type}`; });
     document.getElementById('muteBtn').style.display='inline-block';
   } catch(e) { st.textContent = `マイク起動失敗: ${e.name||e.message}`; }
