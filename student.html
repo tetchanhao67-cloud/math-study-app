@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ミチ塾 計算ドリル＆ノートボード【生徒用】</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   :root { --primary: #16a34a; --bg: #f8fafc; --card: #fff; --text: #1e293b; --muted: #64748b; --border: #cbd5e1; }
   body.theme-elem { --primary: #16a34a; --bg: #f0fdf4; }
@@ -63,6 +64,7 @@
 
 <div class="fs-dock" id="fsDock">
   <button class="btn btn-red" onclick="toggleFullscreenBoard()">✕ 全画面解除</button>
+  <button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
   <button class="btn" id="fs-pen-black" onclick="setPen('#0f172a')">黒</button>
   <button class="btn btn-red" id="fs-pen-red" onclick="setPen('#dc2626')">赤</button>
   <button class="btn btn-blue" id="fs-pen-blue" onclick="setPen('#2563eb')">青</button>
@@ -138,7 +140,7 @@
         <button class="btn btn-sub" id="tab-whiteboard" onclick="switchViewMode('whiteboard')">📓 ノート</button>
         <button class="btn btn-green" onclick="startBoardCamera()">カメラ起動</button>
         <button class="btn btn-red" onclick="stopBoardCamera()">カメラ停止</button>
-        <label class="btn btn-warn" style="margin:0;">📄 問題画像<input type="file" accept="image/*" style="display:none;" onchange="loadProblemImage(event)"></label>
+        <label class="btn btn-warn" style="margin:0;">📄 写真/PDF<input type="file" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="loadProblemFile(event)"></label>
         <button class="btn btn-sub" onclick="saveStudentBoard()">💾 保存</button>
       </div>
       <div class="toolbar">
@@ -146,6 +148,7 @@
         <span id="pageIndicator" style="font-size:12px; font-weight:bold;">1 / 1 頁</span>
         <button class="btn btn-sub" onclick="nextPage()">次頁 ▶</button>
         <button class="btn btn-blue" onclick="addNewPage()">＋新頁</button>
+        <button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
         <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button>
         <button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button>
         <button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button>
@@ -154,6 +157,7 @@
         <button class="btn btn-sub" id="size-thin" onclick="setPenSize('thin')">細</button>
         <button class="btn btn-sub active" id="size-med" onclick="setPenSize('med')">中</button>
         <button class="btn btn-sub" id="size-thick" onclick="setPenSize('thick')">太</button>
+        <button class="btn btn-sub" id="stabilizeToggle" onclick="toggleStabilize()">手ぶれ補正: ON</button>
         <button class="btn btn-sub" onclick="clearCurrentPageStrokes()">頁消去</button>
         <button class="btn btn-sub" onclick="adjustZoom(-0.2)">－</button>
         <button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button>
@@ -169,6 +173,10 @@
 </div>
 
 <script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
 const DRILLS = {
   "小学校": { "たし算": () => { const a=Math.floor(Math.random()*20)+5,b=Math.floor(Math.random()*15)+3; return {q:`${a} + ${b}`,a:`${a+b}`}; } },
   "中学校": { "一次方程式": () => { const x=Math.floor(Math.random()*9)+1,a=Math.floor(Math.random()*4)+2; return {q:`${a}x = ${a*x}`,a:`${x}`}; } },
@@ -193,32 +201,49 @@ function backspace(){ uIn=uIn.slice(0,-1); document.getElementById('userInputDis
 function checkAnswer(){ if(!curQ) return; document.getElementById('resultText').textContent = uIn.trim()===curQ.a ? '⭕ 正解！' : `❌ 答え：${curQ.a}`; }
 function sendDrillQuestionToNote(){ if(!curQ) return; pages[pageIdx].problemText = curQ.q; openBoardScreen(); }
 
-const NOTE_W=1200, NOTE_H=1680, ROWS=30, TOP_MARGIN=150, ROW_H=46;
+const NOTE_W=1200, NOTE_H=1680, ROWS=30, TOP_MARGIN=150, ROW_H=46, MAX_UNDO=25;
 const PEN_SIZES={ thin:3, med:5.5, thick:10 };
 const boardCanvas=document.getElementById('boardCanvas'), zoomLayer=document.getElementById('zoomLayer'), boardStage=document.getElementById('boardStage'), laserDot=document.getElementById('laserDot');
 boardCanvas.width=NOTE_W; boardCanvas.height=NOTE_H;
-function createPage(){ const stroke=document.createElement('canvas'); stroke.width=NOTE_W; stroke.height=NOTE_H; return { stroke, problemText:'', problemImg:null }; }
-let pages=[createPage()], pageIdx=0, viewMode='whiteboard', activePen='#0f172a', penSizeKey='med', zoomScale=1.0, panX=0, panY=0;
-let camStream=null, rafId=null, drawing=false, lastPt=null, isStartingCam=false, laserHideTimer=null;
+function createPage(){ const stroke=document.createElement('canvas'); stroke.width=NOTE_W; stroke.height=NOTE_H; return { stroke, undoStack:[], problemText:'', problemImg:null }; }
+function pushUndo(page){ const snap=document.createElement('canvas'); snap.width=NOTE_W; snap.height=NOTE_H; snap.getContext('2d').drawImage(page.stroke,0,0); page.undoStack.push(snap); if(page.undoStack.length>MAX_UNDO) page.undoStack.shift(); }
+function undoStroke(){ const page=pages[pageIdx]; if(!page.undoStack.length) return; const prev=page.undoStack.pop(); const ctx=page.stroke.getContext('2d'); ctx.clearRect(0,0,NOTE_W,NOTE_H); ctx.drawImage(prev,0,0); renderBoard(); }
+
+let pages=[createPage()], pageIdx=0, viewMode='whiteboard', activePen='#0f172a', penSizeKey='med', stabilizeOn=true, zoomScale=1.0, panX=0, panY=0;
+let camStream=null, rafId=null, drawing=false, lastPt=null, smoothPt=null, strokeMoved=false, isStartingCam=false, laserHideTimer=null;
 const activePointers=new Map(); let pinchStartDist=0, pinchStartZoom=1.0, pinchStartCenter=null, pinchStartPan={x:0,y:0};
 
-function fitCanvasSize(){
-  const r=boardStage.getBoundingClientRect(), ratio=NOTE_W/NOTE_H;
-  let w=r.width-12, h=w/ratio; if(h>r.height-12){ h=r.height-12; w=h*ratio; }
-  zoomLayer.style.width=`${Math.max(220,w)}px`; zoomLayer.style.height=`${Math.max(300,h)}px`;
-}
+function fitCanvasSize(){ const r=boardStage.getBoundingClientRect(), ratio=NOTE_W/NOTE_H; let w=r.width-12, h=w/ratio; if(h>r.height-12){ h=r.height-12; w=h*ratio; } zoomLayer.style.width=`${Math.max(220,w)}px`; zoomLayer.style.height=`${Math.max(300,h)}px`; }
 function applyTransform(){ fitCanvasSize(); zoomScale=Math.max(0.6,Math.min(2.6,Number(zoomScale.toFixed(2)))); zoomLayer.style.transform=`translate(${panX}px,${panY}px) scale(${zoomScale})`; document.getElementById('zoomLabel').textContent=`${Math.round(zoomScale*100)}%`; }
 function adjustZoom(d){ zoomScale+=d; applyTransform(); }
 function resetView(){ zoomScale=1.0; panX=0; panY=0; applyTransform(); }
 boardStage.addEventListener('wheel',e=>{ e.preventDefault(); adjustZoom(e.deltaY<0?0.15:-0.15); },{passive:false});
 window.addEventListener('resize',applyTransform);
 
+function toggleStabilize(){ stabilizeOn=!stabilizeOn; document.getElementById('stabilizeToggle').textContent=`手ぶれ補正: ${stabilizeOn?'ON':'OFF'}`; }
 function updatePageUI(){ document.getElementById('pageIndicator').textContent=`${pageIdx+1} / ${pages.length} 頁`; document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`; }
 function addNewPage(){ pages.push(createPage()); pageIdx=pages.length-1; updatePageUI(); renderBoard(); }
 function prevPage(){ if(pageIdx>0){ pageIdx--; updatePageUI(); renderBoard(); } }
 function nextPage(){ if(pageIdx<pages.length-1){ pageIdx++; updatePageUI(); renderBoard(); } }
-function clearCurrentPageStrokes(){ pages[pageIdx].stroke.getContext('2d').clearRect(0,0,NOTE_W,NOTE_H); renderBoard(); }
-function loadProblemImage(ev){ const f=ev.target.files&&ev.target.files[0]; if(!f) return; const img=new Image(); img.onload=()=>{ pages[pageIdx].problemImg=img; switchViewMode('whiteboard'); renderBoard(); }; img.src=URL.createObjectURL(f); }
+function clearCurrentPageStrokes(){ const page=pages[pageIdx]; pushUndo(page); page.stroke.getContext('2d').clearRect(0,0,NOTE_W,NOTE_H); renderBoard(); }
+
+async function loadProblemFile(ev){
+  const file=ev.target.files&&ev.target.files[0]; if(!file) return;
+  if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){ await loadPdfAsProblem(file); return; }
+  const img=new Image(); img.onload=()=>{ pages[pageIdx].problemImg=img; switchViewMode('whiteboard'); renderBoard(); }; img.src=URL.createObjectURL(file);
+}
+async function loadPdfAsProblem(file){
+  if(!window.pdfjsLib){ alert('PDF読み込みに対応できません。画像かスクショを選んでね。'); return; }
+  try{
+    const buf=await file.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    const page=await pdf.getPage(1);
+    const viewport=page.getViewport({scale:1.6});
+    const tmp=document.createElement('canvas'); tmp.width=viewport.width; tmp.height=viewport.height;
+    await page.render({canvasContext:tmp.getContext('2d'),viewport}).promise;
+    const img=new Image(); img.onload=()=>{ pages[pageIdx].problemImg=img; switchViewMode('whiteboard'); renderBoard(); }; img.src=tmp.toDataURL('image/jpeg',0.88);
+  }catch(e){ alert(`PDF取込失敗: ${e.message||e}`); }
+}
 
 function drawNotePaper(ctx, pNum){
   ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,NOTE_W,NOTE_H);
@@ -229,43 +254,45 @@ function drawNotePaper(ctx, pNum){
 function renderBoard(){
   const ctx=boardCanvas.getContext('2d'), page=pages[pageIdx];
   drawNotePaper(ctx,pageIdx+1);
-  if(page.problemImg){ const iw=NOTE_W-180, ih=Math.min(360,(page.problemImg.height/page.problemImg.width)*iw); ctx.drawImage(page.problemImg,130,80,iw,ih); }
+  if(page.problemImg){ const iw=NOTE_W-180, ih=Math.min(420,(page.problemImg.height/page.problemImg.width)*iw); ctx.drawImage(page.problemImg,130,76,iw,ih); }
   if(page.problemText){ ctx.fillStyle='#0f172a'; ctx.font='bold 28px "Hiragino Sans",sans-serif'; ctx.fillText(`【問】${page.problemText}`,130,118); }
   ctx.drawImage(page.stroke,0,0);
 }
 function showLaser(x,y){ clearTimeout(laserHideTimer); laserDot.style.left=`${x}px`; laserDot.style.top=`${y}px`; laserDot.style.display='block'; laserHideTimer=setTimeout(()=>{ laserDot.style.display='none'; },1200); }
 function getPoint(e){ const r=boardCanvas.getBoundingClientRect(); return { x:((e.clientX-r.left)/Math.max(1,r.width))*NOTE_W, y:((e.clientY-r.top)/Math.max(1,r.height))*NOTE_H }; }
 function getPinchMetrics(){ const pts=Array.from(activePointers.values()); if(pts.length<2) return null; return { dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y), center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2} }; }
-boardStage.addEventListener('pointerdown',e=>{ activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(activePointers.size>=2){ drawing=false; lastPt=null; laserDot.style.display='none'; const m=getPinchMetrics(); if(m){ pinchStartDist=m.dist; pinchStartZoom=zoomScale; pinchStartCenter=m.center; pinchStartPan={x:panX,y:panY}; } return; } if(activePen==='pointer'){ showLaser(e.clientX,e.clientY); return; } drawing=true; lastPt=getPoint(e); });
+boardStage.addEventListener('pointerdown',e=>{
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(activePointers.size>=2){ drawing=false; lastPt=null; smoothPt=null; laserDot.style.display='none'; const m=getPinchMetrics(); if(m){ pinchStartDist=m.dist; pinchStartZoom=zoomScale; pinchStartCenter=m.center; pinchStartPan={x:panX,y:panY}; } return; }
+  if(activePen==='pointer'){ showLaser(e.clientX,e.clientY); return; }
+  const pt=getPoint(e); pushUndo(pages[pageIdx]); drawing=true; lastPt=pt; smoothPt=pt; strokeMoved=false;
+});
 boardStage.addEventListener('pointermove',e=>{
   if(activePointers.has(e.pointerId)) activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(activePointers.size>=2&&pinchStartDist>0&&pinchStartCenter){ const m=getPinchMetrics(); if(!m) return; zoomScale=pinchStartZoom*(m.dist/pinchStartDist); panX=pinchStartPan.x+(m.center.x-pinchStartCenter.x); panY=pinchStartPan.y+(m.center.y-pinchStartCenter.y); applyTransform(); return; }
   if(activePen==='pointer'&&activePointers.has(e.pointerId)){ showLaser(e.clientX,e.clientY); return; }
-  if(!drawing||!lastPt) return; const pt=getPoint(e), sctx=pages[pageIdx].stroke.getContext('2d');
-  const baseWidth=PEN_SIZES[penSizeKey]||PEN_SIZES.med;
+  if(!drawing||!lastPt) return;
+  const rawPt=getPoint(e), alpha=stabilizeOn?0.35:1.0;
+  const pt=smoothPt?{x:smoothPt.x+(rawPt.x-smoothPt.x)*alpha,y:smoothPt.y+(rawPt.y-smoothPt.y)*alpha}:rawPt;
+  if(stabilizeOn && Math.hypot(pt.x-lastPt.x,pt.y-lastPt.y)<2.2) return;
+  smoothPt=pt; strokeMoved=true;
+  const sctx=pages[pageIdx].stroke.getContext('2d'), baseWidth=PEN_SIZES[penSizeKey]||PEN_SIZES.med;
   sctx.save();
   if(activePen==='eraser'){ sctx.globalCompositeOperation='destination-out'; sctx.lineWidth=baseWidth*6.5; } else { sctx.globalCompositeOperation='source-over'; sctx.strokeStyle=activePen; sctx.lineWidth=baseWidth; }
   sctx.lineCap='round'; sctx.lineJoin='round'; sctx.beginPath(); sctx.moveTo(lastPt.x,lastPt.y); sctx.lineTo(pt.x,pt.y); sctx.stroke(); sctx.restore(); lastPt=pt; if(viewMode==='whiteboard') renderBoard();
 });
-['pointerup','pointercancel','pointerleave'].forEach(ev=>boardStage.addEventListener(ev,e=>{ activePointers.delete(e.pointerId); if(activePointers.size<2){ pinchStartDist=0; pinchStartCenter=null; } drawing=false; lastPt=null; }));
+['pointerup','pointercancel','pointerleave'].forEach(ev=>boardStage.addEventListener(ev,e=>{
+  activePointers.delete(e.pointerId); if(activePointers.size<2){ pinchStartDist=0; pinchStartCenter=null; }
+  if(drawing&&!strokeMoved&&pages[pageIdx].undoStack.length) pages[pageIdx].undoStack.pop();
+  drawing=false; lastPt=null; smoothPt=null; strokeMoved=false;
+}));
 
 function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); laserDot.style.display='none'; setTimeout(applyTransform,50); }
 function openBoardScreen(){ showScreen('cameraScreen'); updatePageUI(); applyTransform(); renderBoard(); }
 function stopBoardAndHome(){ stopBoardCamera(false); goHome(); }
 function switchViewMode(mode){ viewMode=mode; document.getElementById('tab-camera').className=mode==='camera'?'btn btn-blue active':'btn btn-sub'; document.getElementById('tab-whiteboard').className=mode==='whiteboard'?'btn btn-blue active':'btn btn-sub'; document.getElementById('pipCam').classList.toggle('show',mode==='whiteboard'&&!!camStream); if(mode==='whiteboard') renderBoard(); }
-function setPen(pen){
-  activePen=pen;
-  const map={ '#0f172a':'black', '#dc2626':'red', '#2563eb':'blue', 'eraser':'eraser', 'pointer':'pointer' };
-  Object.values(map).forEach(k=>{ document.getElementById(`pen-${k}`)?.classList.remove('active'); document.getElementById(`fs-pen-${k}`)?.classList.remove('active'); });
-  const key=map[pen]; if(key){ document.getElementById(`pen-${key}`)?.classList.add('active'); document.getElementById(`fs-pen-${key}`)?.classList.add('active'); }
-  if(pen!=='pointer') laserDot.style.display='none';
-}
-function setPenSize(sizeKey){
-  penSizeKey=PEN_SIZES[sizeKey]?sizeKey:'med';
-  ['thin','med','thick'].forEach(k=>{ document.getElementById(`size-${k}`)?.classList.remove('active'); document.getElementById(`fs-size-${k}`)?.classList.remove('active'); });
-  document.getElementById(`size-${penSizeKey}`)?.classList.add('active');
-  document.getElementById(`fs-size-${penSizeKey}`)?.classList.add('active');
-}
+function setPen(pen){ activePen=pen; const map={ '#0f172a':'black', '#dc2626':'red', '#2563eb':'blue', 'eraser':'eraser', 'pointer':'pointer' }; Object.values(map).forEach(k=>{ document.getElementById(`pen-${k}`)?.classList.remove('active'); document.getElementById(`fs-pen-${k}`)?.classList.remove('active'); }); const key=map[pen]; if(key){ document.getElementById(`pen-${key}`)?.classList.add('active'); document.getElementById(`fs-pen-${key}`)?.classList.add('active'); } if(pen!=='pointer') laserDot.style.display='none'; }
+function setPenSize(sizeKey){ penSizeKey=PEN_SIZES[sizeKey]?sizeKey:'med'; ['thin','med','thick'].forEach(k=>{ document.getElementById(`size-${k}`)?.classList.remove('active'); document.getElementById(`fs-size-${k}`)?.classList.remove('active'); }); document.getElementById(`size-${penSizeKey}`)?.classList.add('active'); document.getElementById(`fs-size-${penSizeKey}`)?.classList.add('active'); }
 
 function updateCamBadge(t,live){ const b=document.getElementById('camBadge'); b.textContent=t; b.style.background=live?'#16a34a':'rgba(255,255,255,0.18)'; }
 async function startBoardCamera(){ if(isStartingCam) return; isStartingCam=true; const v=document.getElementById('camVideo'); try{ stopBoardCamera(false); updateCamBadge('起動中',false); camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}); v.srcObject=camStream; await v.play(); document.getElementById('pipCam').classList.toggle('show',viewMode==='whiteboard'); updateCamBadge('LIVE',true); loopCameraBoard(); }catch(e){ updateCamBadge('停止',false); alert(`カメラ起動失敗: ${e.name||e.message}`); }finally{ isStartingCam=false; } }
