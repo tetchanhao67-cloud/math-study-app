@@ -35,7 +35,7 @@
   .level-card.hs   { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
   .level-card.cam  { background: linear-gradient(135deg, #0f172a, #334155); }
   .controls { display: flex; gap: 6px; padding: 6px 10px; background: rgba(255,255,255,0.9); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-  .controls select, input.room-in { flex: 1; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; font-weight: bold; background: #fff; }
+  .controls select, input.room-in, textarea.in { flex: 1; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; background: #fff; width: 100%; }
   .question-text { font-size: 19px; font-weight: bold; text-align: center; padding: 10px 6px; }
   .answer-box { border: 2px solid var(--primary); border-radius: 10px; padding: 8px 12px; font-size: 18px; font-weight: bold; min-height: 42px; background: #f8fafc; display: flex; align-items: center; }
   .keypad { background: #cbd5e1; padding: 5px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; flex-shrink: 0; }
@@ -50,6 +50,12 @@
   .pip-cam.show { display: block; }
   .pip-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .saved-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 6px; display: none; }
+  .dm-box { max-height: 220px; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .dm-msg { padding: 6px 9px; border-radius: 8px; font-size: 12px; max-width: 88%; }
+  .dm-me { background: #dcfce7; align-self: flex-end; }
+  .dm-other { background: #e2e8f0; align-self: flex-start; }
+  .hw-item { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 12px; }
+  .grade-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 12px; }
   .fs-dock { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2000; display: none; flex-wrap: wrap; gap: 5px; align-items: center; background: rgba(15,23,42,0.92); padding: 6px 8px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.35); max-width: 96vw; }
   .fs-sep { color: rgba(255,255,255,0.45); font-size: 12px; padding: 0 2px; }
   body.board-fullscreen .fs-dock { display: flex; }
@@ -80,25 +86,62 @@
   <button class="btn btn-sub" onclick="nextPage()">▶</button>
 </div>
 
+<!-- ホーム -->
 <div id="homeScreen" class="screen active">
   <header><span>ミチ塾 計算ドリル＆ノート【生徒用】</span></header>
   <div class="scroll-body">
     <div class="card">
-      <div style="display:flex; gap:6px;">
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <input id="studentNameInput" class="room-in" value="生徒A" placeholder="自分の名前（例：生徒A）" onchange="saveStudentState()">
         <input id="roomIdInput" class="room-in" placeholder="合言葉（例：michi123）">
-        <button class="btn" onclick="joinVoiceRoom()">通話開始</button>
+        <button class="btn" onclick="joinVoiceRoom()">通話/同期</button>
         <button class="btn-sub btn" id="muteBtn" style="display:none;" onclick="toggleMute()">ミュート</button>
       </div>
-      <div id="callStatus" style="font-size:11px; color:#64748b; margin-top:6px;">待機中：先生と同じ合言葉で通話</div>
+      <div id="callStatus" style="font-size:11px; color:#64748b;">待機中：先生と同じ合言葉で通話＋課題/DM同期</div>
       <audio id="remoteAudio" autoplay playsinline></audio>
     </div>
     <div class="level-card elem" onclick="startDrill('小学校')"><div><h3>小学校（小1〜小6）</h3></div><span>▶</span></div>
     <div class="level-card jhs" onclick="startDrill('中学校')"><div><h3>中学校（中1〜中3）</h3></div><span>▶</span></div>
     <div class="level-card hs" onclick="startDrill('高校')"><div><h3>高校（数I〜数C）</h3></div><span>▶</span></div>
     <div class="level-card cam" onclick="openBoardScreen()"><div><h3>📓 ノート型授業ボード（7mm・30行）</h3></div><span>▶</span></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn btn-blue" style="padding:12px; font-size:13px;" onclick="openHomeworkScreen()">📝 課題の提出・結果</button>
+      <button class="btn btn-green" style="padding:12px; font-size:13px;" onclick="openDMScreen()">💬 先生とDM</button>
+    </div>
   </div>
 </div>
 
+<!-- 課題提出・結果画面（採点作成UIは非搭載） -->
+<div id="homeworkScreen" class="screen">
+  <header>
+    <button onclick="goHome()">◀ メニュー</button>
+    <span>📝 課題の提出・結果</span>
+    <span></span>
+  </header>
+  <div class="scroll-body">
+    <div class="card" id="studentHwList"></div>
+  </div>
+</div>
+
+<!-- 先生とのDM画面 -->
+<div id="dmScreen" class="screen">
+  <header>
+    <button onclick="goHome()">◀ メニュー</button>
+    <span>💬 先生とDM</span>
+    <span id="dmTeacherLabel">先生A</span>
+  </header>
+  <div class="scroll-body">
+    <div class="card">
+      <div class="dm-box" id="studentDmList"></div>
+      <div style="display:flex; gap:6px;">
+        <input id="studentDmInput" class="room-in" placeholder="先生へのメッセージを入力">
+        <button class="btn btn-green" onclick="sendStudentDM()">送信</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ドリル画面 -->
 <div id="drillScreen" class="screen">
   <header>
     <button onclick="goHome()">◀ メニュー</button>
@@ -124,6 +167,7 @@
   </div>
 </div>
 
+<!-- 授業ボード画面 -->
 <div id="cameraScreen" class="screen">
   <header>
     <button onclick="stopBoardAndHome()">◀ メニュー</button>
@@ -173,137 +217,195 @@
 </div>
 
 <script>
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
+
+const SKEY = "michi_student_note_v5";
+let sState = { studentName: "生徒A", teacherName: "先生A", homeworks: [], dmThreads: {} };
+function loadStudentState(){ try{ const r = localStorage.getItem(SKEY); if (r) sState = Object.assign(sState, JSON.parse(r)); }catch(e){} document.getElementById('studentNameInput').value = sState.studentName || "生徒A"; document.getElementById('dmTeacherLabel').textContent = sState.teacherName || "先生A"; }
+function saveStudentState(){ sState.studentName = document.getElementById('studentNameInput').value.trim() || "生徒A"; try{ localStorage.setItem(SKEY, JSON.stringify(sState)); }catch(e){} }
+
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function goHome(){ stopBoardCamera(false); document.body.classList.remove('board-fullscreen'); document.getElementById('laserDot').style.display = 'none'; showScreen('homeScreen'); }
+function openHomeworkScreen(){ renderHomeworkStudent(); showScreen('homeworkScreen'); }
+function openDMScreen(){ document.getElementById('dmTeacherLabel').textContent = sState.teacherName || "先生A"; renderStudentDM(); showScreen('dmScreen'); }
+
+/* 課題提出・採点結果表示（生徒側は閲覧・提出のみ） */
+function renderHomeworkStudent(){
+  const me = sState.studentName || "生徒A";
+  const box = document.getElementById('studentHwList');
+  const mine = (sState.homeworks || []).filter(h => h.target === 'ALL' || h.target === me);
+  if (!mine.length){ box.innerHTML = '<div style="font-size:12px; color:#64748b;">まだ課題はありません。合言葉で接続すると受信できます。</div>'; return; }
+  box.innerHTML = mine.map(hw => {
+    const sub = hw.submissions && hw.submissions[me];
+    const g = sub && sub.grade ? sub.grade : null;
+    return `
+      <div class="hw-item">
+        <div><strong>${hw.title}</strong> <span style="font-size:11px; color:#64748b;">(${hw.teacherName || '先生A'} / ${hw.createdAt})</span></div>
+        ${hw.desc ? `<div style="font-size:12px; margin:3px 0;">${hw.desc}</div>` : ''}
+        <textarea class="in" id="sub_text_${hw.id}" placeholder="解答メモ・途中式">${sub ? (sub.text || '') : ''}</textarea>
+        <div style="display:flex; gap:6px; margin-top:5px;">
+          <button class="btn btn-blue" onclick="submitHomework('${hw.id}', false)">解答を提出</button>
+          <button class="btn btn-green" onclick="submitHomework('${hw.id}', true)">📓 ノート画像付きで提出</button>
+        </div>
+        ${sub ? `<div style="font-size:11px; color:#166534; margin-top:4px;">提出済（${sub.submittedAt}）</div>` : ''}
+        ${g ? `<div class="grade-box"><strong>採点結果：${g.rank} ${g.score ? `（${g.score}）` : ''}</strong><br>${g.comment || ''} <span style="font-size:10px; color:#64748b;">by ${g.gradedBy}</span></div>` : ''}
+      </div>`;
+  }).join('');
+}
+function submitHomework(hwId, attachBoard){
+  const me = sState.studentName || "生徒A";
+  const hw = sState.homeworks.find(h => h.id === hwId);
+  if (!hw) return;
+  const text = document.getElementById(`sub_text_${hwId}`)?.value.trim() || '';
+  renderBoard();
+  const img = attachBoard ? boardCanvas.toDataURL('image/jpeg', 0.65) : null;
+  const submission = { text, img, submittedAt: new Date().toLocaleString('ja-JP', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' }) };
+  hw.submissions = hw.submissions || {};
+  hw.submissions[me] = submission;
+  saveStudentState(); renderHomeworkStudent();
+  if (teacherConn && teacherConn.open){
+    teacherConn.send({ type: 'homework_submit', hwId, studentName: me, submission });
+  }
+  alert('課題を提出しました！');
 }
 
+/* 先生との個別DM */
+function studentThreadKey(){ return `${sState.teacherName || '先生A'}__${sState.studentName || '生徒A'}`; }
+function renderStudentDM(){
+  const msgs = sState.dmThreads[studentThreadKey()] || [];
+  const box = document.getElementById('studentDmList');
+  box.innerHTML = msgs.length
+    ? msgs.map(m => `<div class="dm-msg ${m.fromRole === 'student' ? 'dm-me' : 'dm-other'}"><div><strong>${m.fromName}</strong> <span style="font-size:10px; color:#64748b;">${m.time}</span></div><div>${m.text}</div></div>`).join('')
+    : '<div style="font-size:12px; color:#64748b;">先生とのDMはまだありません。</div>';
+  box.scrollTop = box.scrollHeight;
+}
+function sendStudentDM(){
+  const inp = document.getElementById('studentDmInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  const me = sState.studentName || '生徒A';
+  const msg = { fromRole: 'student', fromName: me, toName: sState.teacherName || '先生A', text, time: new Date().toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit' }) };
+  const key = studentThreadKey();
+  sState.dmThreads[key] = sState.dmThreads[key] || [];
+  sState.dmThreads[key].push(msg);
+  inp.value = '';
+  saveStudentState(); renderStudentDM();
+  if (teacherConn && teacherConn.open) teacherConn.send({ type: 'dm', msg });
+}
+
+/* ドリル */
 const DRILLS = {
   "小学校": { "たし算": () => { const a=Math.floor(Math.random()*20)+5,b=Math.floor(Math.random()*15)+3; return {q:`${a} + ${b}`,a:`${a+b}`}; } },
   "中学校": { "一次方程式": () => { const x=Math.floor(Math.random()*9)+1,a=Math.floor(Math.random()*4)+2; return {q:`${a}x = ${a*x}`,a:`${x}`}; } },
   "高校": { "微分": () => { const a=Math.floor(Math.random()*4)+2; return {q:`(x^${a})'`,a:`${a}x^${a-1}`}; } }
 };
-let curQ=null, uIn='';
-function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
-function goHome(){ stopBoardCamera(false); document.body.classList.remove('board-fullscreen'); document.getElementById('laserDot').style.display='none'; showScreen('homeScreen'); }
-function startDrill(lv){
-  document.body.className = lv==='小学校'?'theme-elem':lv==='中学校'?'theme-jhs':'theme-hs';
-  const lSel=document.getElementById('levelSelect'); lSel.innerHTML=''; Object.keys(DRILLS).forEach(k=>{ const o=document.createElement('option'); o.value=k; o.textContent=k; lSel.appendChild(o); }); lSel.value=lv;
-  updateUnits(); showScreen('drillScreen');
-}
-function updateUnits(){
-  const lv=document.getElementById('levelSelect').value, uSel=document.getElementById('unitSelect'); uSel.innerHTML='';
-  Object.keys(DRILLS[lv]).forEach(u=>{ const o=document.createElement('option'); o.value=u; o.textContent=u; uSel.appendChild(o); });
-  nextQuestion();
-}
+let curQ = null, uIn = '';
+function startDrill(lv){ document.body.className = lv==='小学校'?'theme-elem':lv==='中学校'?'theme-jhs':'theme-hs'; const lSel=document.getElementById('levelSelect'); lSel.innerHTML=''; Object.keys(DRILLS).forEach(k=>{ const o=document.createElement('option'); o.value=k; o.textContent=k; lSel.appendChild(o); }); lSel.value=lv; updateUnits(); showScreen('drillScreen'); }
+function updateUnits(){ const lv=document.getElementById('levelSelect').value, uSel=document.getElementById('unitSelect'); uSel.innerHTML=''; Object.keys(DRILLS[lv]).forEach(u=>{ const o=document.createElement('option'); o.value=u; o.textContent=u; uSel.appendChild(o); }); nextQuestion(); }
 function nextQuestion(){ const lv=document.getElementById('levelSelect').value, u=document.getElementById('unitSelect').value; curQ=DRILLS[lv][u](); uIn=''; document.getElementById('questionText').textContent=curQ.q; document.getElementById('userInputDisplay').textContent=''; document.getElementById('resultText').textContent=''; }
 function pressKey(c){ uIn+=c; document.getElementById('userInputDisplay').textContent=uIn; }
 function backspace(){ uIn=uIn.slice(0,-1); document.getElementById('userInputDisplay').textContent=uIn; }
 function checkAnswer(){ if(!curQ) return; document.getElementById('resultText').textContent = uIn.trim()===curQ.a ? '⭕ 正解！' : `❌ 答え：${curQ.a}`; }
 function sendDrillQuestionToNote(){ if(!curQ) return; pages[pageIdx].problemText = curQ.q; openBoardScreen(); }
 
-const NOTE_W=1200, NOTE_H=1680, ROWS=30, TOP_MARGIN=150, ROW_H=46, MAX_UNDO=25;
-const PEN_SIZES={ thin:3, med:5.5, thick:10 };
+/* ノート・手ぶれ補正・Undo・PDF */
+const NOTE_W=1200, NOTE_H=1680, ROWS=30, TOP_MARGIN=150, ROW_H=46, MAX_UNDO=25, PEN_SIZES={ thin:3, med:5.5, thick:10 };
 const boardCanvas=document.getElementById('boardCanvas'), zoomLayer=document.getElementById('zoomLayer'), boardStage=document.getElementById('boardStage'), laserDot=document.getElementById('laserDot');
 boardCanvas.width=NOTE_W; boardCanvas.height=NOTE_H;
 function createPage(){ const stroke=document.createElement('canvas'); stroke.width=NOTE_W; stroke.height=NOTE_H; return { stroke, undoStack:[], problemText:'', problemImg:null }; }
 function pushUndo(page){ const snap=document.createElement('canvas'); snap.width=NOTE_W; snap.height=NOTE_H; snap.getContext('2d').drawImage(page.stroke,0,0); page.undoStack.push(snap); if(page.undoStack.length>MAX_UNDO) page.undoStack.shift(); }
 function undoStroke(){ const page=pages[pageIdx]; if(!page.undoStack.length) return; const prev=page.undoStack.pop(); const ctx=page.stroke.getContext('2d'); ctx.clearRect(0,0,NOTE_W,NOTE_H); ctx.drawImage(prev,0,0); renderBoard(); }
-
 let pages=[createPage()], pageIdx=0, viewMode='whiteboard', activePen='#0f172a', penSizeKey='med', stabilizeOn=true, zoomScale=1.0, panX=0, panY=0;
 let camStream=null, rafId=null, drawing=false, lastPt=null, smoothPt=null, strokeMoved=false, isStartingCam=false, laserHideTimer=null;
 const activePointers=new Map(); let pinchStartDist=0, pinchStartZoom=1.0, pinchStartCenter=null, pinchStartPan={x:0,y:0};
-
 function fitCanvasSize(){ const r=boardStage.getBoundingClientRect(), ratio=NOTE_W/NOTE_H; let w=r.width-12, h=w/ratio; if(h>r.height-12){ h=r.height-12; w=h*ratio; } zoomLayer.style.width=`${Math.max(220,w)}px`; zoomLayer.style.height=`${Math.max(300,h)}px`; }
 function applyTransform(){ fitCanvasSize(); zoomScale=Math.max(0.6,Math.min(2.6,Number(zoomScale.toFixed(2)))); zoomLayer.style.transform=`translate(${panX}px,${panY}px) scale(${zoomScale})`; document.getElementById('zoomLabel').textContent=`${Math.round(zoomScale*100)}%`; }
 function adjustZoom(d){ zoomScale+=d; applyTransform(); }
 function resetView(){ zoomScale=1.0; panX=0; panY=0; applyTransform(); }
 boardStage.addEventListener('wheel',e=>{ e.preventDefault(); adjustZoom(e.deltaY<0?0.15:-0.15); },{passive:false});
 window.addEventListener('resize',applyTransform);
-
 function toggleStabilize(){ stabilizeOn=!stabilizeOn; document.getElementById('stabilizeToggle').textContent=`手ぶれ補正: ${stabilizeOn?'ON':'OFF'}`; }
 function updatePageUI(){ document.getElementById('pageIndicator').textContent=`${pageIdx+1} / ${pages.length} 頁`; document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`; }
 function addNewPage(){ pages.push(createPage()); pageIdx=pages.length-1; updatePageUI(); renderBoard(); }
 function prevPage(){ if(pageIdx>0){ pageIdx--; updatePageUI(); renderBoard(); } }
 function nextPage(){ if(pageIdx<pages.length-1){ pageIdx++; updatePageUI(); renderBoard(); } }
 function clearCurrentPageStrokes(){ const page=pages[pageIdx]; pushUndo(page); page.stroke.getContext('2d').clearRect(0,0,NOTE_W,NOTE_H); renderBoard(); }
-
-async function loadProblemFile(ev){
-  const file=ev.target.files&&ev.target.files[0]; if(!file) return;
-  if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){ await loadPdfAsProblem(file); return; }
-  const img=new Image(); img.onload=()=>{ pages[pageIdx].problemImg=img; switchViewMode('whiteboard'); renderBoard(); }; img.src=URL.createObjectURL(file);
-}
-async function loadPdfAsProblem(file){
-  if(!window.pdfjsLib){ alert('PDF読み込みに対応できません。画像かスクショを選んでね。'); return; }
-  try{
-    const buf=await file.arrayBuffer();
-    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
-    const page=await pdf.getPage(1);
-    const viewport=page.getViewport({scale:1.6});
-    const tmp=document.createElement('canvas'); tmp.width=viewport.width; tmp.height=viewport.height;
-    await page.render({canvasContext:tmp.getContext('2d'),viewport}).promise;
-    const img=new Image(); img.onload=()=>{ pages[pageIdx].problemImg=img; switchViewMode('whiteboard'); renderBoard(); }; img.src=tmp.toDataURL('image/jpeg',0.88);
-  }catch(e){ alert(`PDF取込失敗: ${e.message||e}`); }
-}
-
-function drawNotePaper(ctx, pNum){
-  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,NOTE_W,NOTE_H);
-  ctx.strokeStyle='rgba(239,68,68,0.45)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(110,0); ctx.lineTo(110,NOTE_H); ctx.stroke();
-  ctx.font='bold 20px sans-serif'; ctx.fillStyle='#94a3b8'; ctx.fillText(`ミチ塾 ノート (7mm・30行)  P.${pNum}`,128,52);
-  for(let i=0;i<ROWS;i++){ const y=TOP_MARGIN+i*ROW_H; ctx.strokeStyle=(i+1)%5===0?'#94a3b8':'#cbd5e1'; ctx.lineWidth=(i+1)%5===0?2:1.2; ctx.beginPath(); ctx.moveTo(40,y); ctx.lineTo(NOTE_W-40,y); ctx.stroke(); ctx.fillStyle='#94a3b8'; ctx.font='16px sans-serif'; ctx.fillText(String(i+1),54,y-8); }
-}
-function renderBoard(){
-  const ctx=boardCanvas.getContext('2d'), page=pages[pageIdx];
-  drawNotePaper(ctx,pageIdx+1);
-  if(page.problemImg){ const iw=NOTE_W-180, ih=Math.min(420,(page.problemImg.height/page.problemImg.width)*iw); ctx.drawImage(page.problemImg,130,76,iw,ih); }
-  if(page.problemText){ ctx.fillStyle='#0f172a'; ctx.font='bold 28px "Hiragino Sans",sans-serif'; ctx.fillText(`【問】${page.problemText}`,130,118); }
-  ctx.drawImage(page.stroke,0,0);
-}
+async function loadProblemFile(ev){ const file=ev.target.files&&ev.target.files[0]; if(!file) return; if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){ await loadPdfAsProblem(file); return; } const img=new Image(); img.onload=()=>{ pages[pageIdx].problemImg=img; switchViewMode('whiteboard'); renderBoard(); }; img.src=URL.createObjectURL(file); }
+async function loadPdfAsProblem(file){ if(!window.pdfjsLib){ alert('PDF読み込みに対応できません。'); return; } try{ const buf=await file.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buf}).promise; const page=await pdf.getPage(1); const viewport=page.getViewport({scale:1.6}); const tmp=document.createElement('canvas'); tmp.width=viewport.width; tmp.height=viewport.height; await page.render({canvasContext:tmp.getContext('2d'),viewport}).promise; const img=new Image(); img.onload=()=>{ pages[pageIdx].problemImg=img; switchViewMode('whiteboard'); renderBoard(); }; img.src=tmp.toDataURL('image/jpeg',0.88); }catch(e){ alert(`PDF取込失敗: ${e.message||e}`); } }
+function drawNotePaper(ctx, pNum){ ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,NOTE_W,NOTE_H); ctx.strokeStyle='rgba(239,68,68,0.45)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(110,0); ctx.lineTo(110,NOTE_H); ctx.stroke(); ctx.font='bold 20px sans-serif'; ctx.fillStyle='#94a3b8'; ctx.fillText(`ミチ塾 ノート (7mm・30行)  P.${pNum}`,128,52); for(let i=0;i<ROWS;i++){ const y=TOP_MARGIN+i*ROW_H; ctx.strokeStyle=(i+1)%5===0?'#94a3b8':'#cbd5e1'; ctx.lineWidth=(i+1)%5===0?2:1.2; ctx.beginPath(); ctx.moveTo(40,y); ctx.lineTo(NOTE_W-40,y); ctx.stroke(); ctx.fillStyle='#94a3b8'; ctx.font='16px sans-serif'; ctx.fillText(String(i+1),54,y-8); } }
+function renderBoard(){ const ctx=boardCanvas.getContext('2d'), page=pages[pageIdx]; drawNotePaper(ctx,pageIdx+1); if(page.problemImg){ const iw=NOTE_W-180, ih=Math.min(420,(page.problemImg.height/page.problemImg.width)*iw); ctx.drawImage(page.problemImg,130,76,iw,ih); } if(page.problemText){ ctx.fillStyle='#0f172a'; ctx.font='bold 28px "Hiragino Sans",sans-serif'; ctx.fillText(`【問】${page.problemText}`,130,118); } ctx.drawImage(page.stroke,0,0); }
 function showLaser(x,y){ clearTimeout(laserHideTimer); laserDot.style.left=`${x}px`; laserDot.style.top=`${y}px`; laserDot.style.display='block'; laserHideTimer=setTimeout(()=>{ laserDot.style.display='none'; },1200); }
 function getPoint(e){ const r=boardCanvas.getBoundingClientRect(); return { x:((e.clientX-r.left)/Math.max(1,r.width))*NOTE_W, y:((e.clientY-r.top)/Math.max(1,r.height))*NOTE_H }; }
 function getPinchMetrics(){ const pts=Array.from(activePointers.values()); if(pts.length<2) return null; return { dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y), center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2} }; }
-boardStage.addEventListener('pointerdown',e=>{
-  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(activePointers.size>=2){ drawing=false; lastPt=null; smoothPt=null; laserDot.style.display='none'; const m=getPinchMetrics(); if(m){ pinchStartDist=m.dist; pinchStartZoom=zoomScale; pinchStartCenter=m.center; pinchStartPan={x:panX,y:panY}; } return; }
-  if(activePen==='pointer'){ showLaser(e.clientX,e.clientY); return; }
-  const pt=getPoint(e); pushUndo(pages[pageIdx]); drawing=true; lastPt=pt; smoothPt=pt; strokeMoved=false;
-});
-boardStage.addEventListener('pointermove',e=>{
-  if(activePointers.has(e.pointerId)) activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(activePointers.size>=2&&pinchStartDist>0&&pinchStartCenter){ const m=getPinchMetrics(); if(!m) return; zoomScale=pinchStartZoom*(m.dist/pinchStartDist); panX=pinchStartPan.x+(m.center.x-pinchStartCenter.x); panY=pinchStartPan.y+(m.center.y-pinchStartCenter.y); applyTransform(); return; }
-  if(activePen==='pointer'&&activePointers.has(e.pointerId)){ showLaser(e.clientX,e.clientY); return; }
-  if(!drawing||!lastPt) return;
-  const rawPt=getPoint(e), alpha=stabilizeOn?0.35:1.0;
-  const pt=smoothPt?{x:smoothPt.x+(rawPt.x-smoothPt.x)*alpha,y:smoothPt.y+(rawPt.y-smoothPt.y)*alpha}:rawPt;
-  if(stabilizeOn && Math.hypot(pt.x-lastPt.x,pt.y-lastPt.y)<2.2) return;
-  smoothPt=pt; strokeMoved=true;
-  const sctx=pages[pageIdx].stroke.getContext('2d'), baseWidth=PEN_SIZES[penSizeKey]||PEN_SIZES.med;
-  sctx.save();
-  if(activePen==='eraser'){ sctx.globalCompositeOperation='destination-out'; sctx.lineWidth=baseWidth*6.5; } else { sctx.globalCompositeOperation='source-over'; sctx.strokeStyle=activePen; sctx.lineWidth=baseWidth; }
-  sctx.lineCap='round'; sctx.lineJoin='round'; sctx.beginPath(); sctx.moveTo(lastPt.x,lastPt.y); sctx.lineTo(pt.x,pt.y); sctx.stroke(); sctx.restore(); lastPt=pt; if(viewMode==='whiteboard') renderBoard();
-});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>boardStage.addEventListener(ev,e=>{
-  activePointers.delete(e.pointerId); if(activePointers.size<2){ pinchStartDist=0; pinchStartCenter=null; }
-  if(drawing&&!strokeMoved&&pages[pageIdx].undoStack.length) pages[pageIdx].undoStack.pop();
-  drawing=false; lastPt=null; smoothPt=null; strokeMoved=false;
-}));
-
+boardStage.addEventListener('pointerdown',e=>{ activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(activePointers.size>=2){ drawing=false; lastPt=null; smoothPt=null; laserDot.style.display='none'; const m=getPinchMetrics(); if(m){ pinchStartDist=m.dist; pinchStartZoom=zoomScale; pinchStartCenter=m.center; pinchStartPan={x:panX,y:panY}; } return; } if(activePen==='pointer'){ showLaser(e.clientX,e.clientY); return; } const pt=getPoint(e); pushUndo(pages[pageIdx]); drawing=true; lastPt=pt; smoothPt=pt; strokeMoved=false; });
+boardStage.addEventListener('pointermove',e=>{ if(activePointers.has(e.pointerId)) activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(activePointers.size>=2&&pinchStartDist>0&&pinchStartCenter){ const m=getPinchMetrics(); if(!m) return; zoomScale=pinchStartZoom*(m.dist/pinchStartDist); panX=pinchStartPan.x+(m.center.x-pinchStartCenter.x); panY=pinchStartPan.y+(m.center.y-pinchStartCenter.y); applyTransform(); return; } if(activePen==='pointer'&&activePointers.has(e.pointerId)){ showLaser(e.clientX,e.clientY); return; } if(!drawing||!lastPt) return; const rawPt=getPoint(e), alpha=stabilizeOn?0.35:1.0; const pt=smoothPt?{x:smoothPt.x+(rawPt.x-smoothPt.x)*alpha,y:smoothPt.y+(rawPt.y-smoothPt.y)*alpha}:rawPt; if(stabilizeOn&&Math.hypot(pt.x-lastPt.x,pt.y-lastPt.y)<2.2) return; smoothPt=pt; strokeMoved=true; const sctx=pages[pageIdx].stroke.getContext('2d'), baseWidth=PEN_SIZES[penSizeKey]||PEN_SIZES.med; sctx.save(); if(activePen==='eraser'){ sctx.globalCompositeOperation='destination-out'; sctx.lineWidth=baseWidth*6.5; } else { sctx.globalCompositeOperation='source-over'; sctx.strokeStyle=activePen; sctx.lineWidth=baseWidth; } sctx.lineCap='round'; sctx.lineJoin='round'; sctx.beginPath(); sctx.moveTo(lastPt.x,lastPt.y); sctx.lineTo(pt.x,pt.y); sctx.stroke(); sctx.restore(); lastPt=pt; if(viewMode==='whiteboard') renderBoard(); });
+['pointerup','pointercancel','pointerleave'].forEach(ev=>boardStage.addEventListener(ev,e=>{ activePointers.delete(e.pointerId); if(activePointers.size<2){ pinchStartDist=0; pinchStartCenter=null; } if(drawing&&!strokeMoved&&pages[pageIdx].undoStack.length) pages[pageIdx].undoStack.pop(); drawing=false; lastPt=null; smoothPt=null; strokeMoved=false; }));
 function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); laserDot.style.display='none'; setTimeout(applyTransform,50); }
 function openBoardScreen(){ showScreen('cameraScreen'); updatePageUI(); applyTransform(); renderBoard(); }
 function stopBoardAndHome(){ stopBoardCamera(false); goHome(); }
 function switchViewMode(mode){ viewMode=mode; document.getElementById('tab-camera').className=mode==='camera'?'btn btn-blue active':'btn btn-sub'; document.getElementById('tab-whiteboard').className=mode==='whiteboard'?'btn btn-blue active':'btn btn-sub'; document.getElementById('pipCam').classList.toggle('show',mode==='whiteboard'&&!!camStream); if(mode==='whiteboard') renderBoard(); }
 function setPen(pen){ activePen=pen; const map={ '#0f172a':'black', '#dc2626':'red', '#2563eb':'blue', 'eraser':'eraser', 'pointer':'pointer' }; Object.values(map).forEach(k=>{ document.getElementById(`pen-${k}`)?.classList.remove('active'); document.getElementById(`fs-pen-${k}`)?.classList.remove('active'); }); const key=map[pen]; if(key){ document.getElementById(`pen-${key}`)?.classList.add('active'); document.getElementById(`fs-pen-${key}`)?.classList.add('active'); } if(pen!=='pointer') laserDot.style.display='none'; }
 function setPenSize(sizeKey){ penSizeKey=PEN_SIZES[sizeKey]?sizeKey:'med'; ['thin','med','thick'].forEach(k=>{ document.getElementById(`size-${k}`)?.classList.remove('active'); document.getElementById(`fs-size-${k}`)?.classList.remove('active'); }); document.getElementById(`size-${penSizeKey}`)?.classList.add('active'); document.getElementById(`fs-size-${penSizeKey}`)?.classList.add('active'); }
-
 function updateCamBadge(t,live){ const b=document.getElementById('camBadge'); b.textContent=t; b.style.background=live?'#16a34a':'rgba(255,255,255,0.18)'; }
 async function startBoardCamera(){ if(isStartingCam) return; isStartingCam=true; const v=document.getElementById('camVideo'); try{ stopBoardCamera(false); updateCamBadge('起動中',false); camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}); v.srcObject=camStream; await v.play(); document.getElementById('pipCam').classList.toggle('show',viewMode==='whiteboard'); updateCamBadge('LIVE',true); loopCameraBoard(); }catch(e){ updateCamBadge('停止',false); alert(`カメラ起動失敗: ${e.name||e.message}`); }finally{ isStartingCam=false; } }
 function stopBoardCamera(refresh=true){ if(rafId){ cancelAnimationFrame(rafId); rafId=null; } if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } const v=document.getElementById('camVideo'); if(v){ v.pause(); v.srcObject=null; } document.getElementById('pipCam').classList.remove('show'); updateCamBadge('停止',false); if(refresh&&viewMode==='whiteboard') renderBoard(); }
 function loopCameraBoard(){ const v=document.getElementById('camVideo'); if(!camStream){ rafId=null; return; } if(viewMode==='camera'&&v.readyState>=2){ const ctx=boardCanvas.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,NOTE_W,NOTE_H); ctx.drawImage(v,0,0,NOTE_W,NOTE_H); ctx.drawImage(pages[pageIdx].stroke,0,0); } rafId=requestAnimationFrame(loopCameraBoard); }
 function saveStudentBoard(){ if(viewMode==='whiteboard') renderBoard(); const img=document.getElementById('savedBoardPreview'); img.src=boardCanvas.toDataURL('image/jpeg',0.75); img.style.display='block'; alert('保存しました！'); }
 
-let peer=null, localAudioStream=null, activeCall=null, isMuted=false;
-async function joinVoiceRoom(){ const room=document.getElementById('roomIdInput').value.trim(); if(!room) return; const st=document.getElementById('callStatus'); if(activeCall) activeCall.close(); if(peer) peer.destroy(); try{ localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}); peer=new Peer(`michi-student-${room}-${Math.floor(Math.random()*999)}`); peer.on('open',()=>{ st.textContent='接続中...'; setupCall(peer.call(`michi-teacher-${room}`,localAudioStream)); }); document.getElementById('muteBtn').style.display='inline-block'; }catch(e){ st.textContent=e.message; } }
-function setupCall(call){ activeCall=call; call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; document.getElementById('callStatus').textContent='🟢 通話中！'; }); }
-function toggleMute(){ if(!localAudioStream) return; isMuted=!isMuted; localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); document.getElementById('muteBtn').textContent=isMuted?'ミュート解除':'ミュート'; }
+/* PeerJS 通話 + 課題/DM同期 */
+let peer=null, localAudioStream=null, activeCall=null, teacherConn=null, isMuted=false;
+async function joinVoiceRoom(){
+  const room = document.getElementById('roomIdInput').value.trim();
+  const me = document.getElementById('studentNameInput').value.trim() || '生徒A';
+  sState.studentName = me; saveStudentState();
+  if (!room) { alert('先生と同じ合言葉を入力してね'); return; }
+  const st = document.getElementById('callStatus');
+  if (activeCall) activeCall.close(); if (peer) peer.destroy();
+  try{
+    localAudioStream = await navigator.mediaDevices.getUserMedia({ audio:true, video:false });
+    peer = new Peer(`michi-student-${room}-${me}-${Math.floor(Math.random()*999)}`);
+    peer.on('open', () => {
+      st.textContent = '先生に接続中...';
+      const targetId = `michi-teacher-${room}`;
+      const call = peer.call(targetId, localAudioStream);
+      setupCall(call);
+      teacherConn = peer.connect(targetId);
+      teacherConn.on('open', () => { teacherConn.send({ type:'sync_request', studentName:me }); });
+      teacherConn.on('data', payload => {
+        if (!payload) return;
+        if (payload.type === 'sync_state'){
+          sState.teacherName = payload.teacherName || '先生A';
+          sState.homeworks = payload.homeworks || [];
+          sState.dmThreads = payload.dmThreads || {};
+          saveStudentState(); renderHomeworkStudent(); renderStudentDM();
+        } else if (payload.type === 'homework_create' && payload.homework){
+          sState.homeworks = [payload.homework, ...(sState.homeworks || []).filter(h => h.id !== payload.homework.id)];
+          saveStudentState(); renderHomeworkStudent();
+        } else if (payload.type === 'homework_grade'){
+          const hw = (sState.homeworks || []).find(h => h.id === payload.hwId);
+          if (hw && payload.studentName === (sState.studentName || '生徒A')){
+            hw.submissions = hw.submissions || {};
+            hw.submissions[payload.studentName] = Object.assign(hw.submissions[payload.studentName] || {}, { grade: payload.grade });
+            saveStudentState(); renderHomeworkStudent();
+          }
+        } else if (payload.type === 'dm' && payload.msg){
+          if (payload.msg.toName === (sState.studentName || '生徒A')){
+            const key = studentThreadKey();
+            sState.dmThreads[key] = sState.dmThreads[key] || [];
+            sState.dmThreads[key].push(payload.msg);
+            saveStudentState(); renderStudentDM();
+          }
+        }
+      });
+    });
+    peer.on('error', err => { st.textContent = `接続待機/エラー: ${err.type}`; });
+    document.getElementById('muteBtn').style.display = 'inline-block';
+  }catch(e){ st.textContent = `マイク起動失敗: ${e.name||e.message}`; }
+}
+function setupCall(call){ call.on('stream', rs => { document.getElementById('remoteAudio').srcObject = rs; document.getElementById('callStatus').textContent = '🟢 先生と通話中（DM・課題同期OK）！'; }); call.on('close', () => { document.getElementById('callStatus').textContent = '通話が終了しました'; }); }
+function toggleMute(){ if (!localAudioStream) return; isMuted = !isMuted; localAudioStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('muteBtn').textContent = isMuted ? 'ミュート解除' : 'ミュート'; }
+
+loadStudentState();
 </script>
 </body>
 </html>
