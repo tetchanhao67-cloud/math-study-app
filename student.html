@@ -43,12 +43,13 @@
   .board-stage { position: relative; flex: 1; min-height: 62dvh; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
   .board-zoom-layer { transform-origin: center center; will-change: transform; background: #fff; box-shadow: 0 8px 24px rgba(15,23,42,0.18); }
   canvas#boardCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .laser-dot { position: fixed; width: 22px; height: 22px; border-radius: 999px; background: rgba(239,68,68,0.85); border: 3px solid #fff; box-shadow: 0 0 16px rgba(239,68,68,0.95); pointer-events: none; transform: translate(-50%, -50%); z-index: 2500; display: none; }
   .pip-cam { position: absolute; right: 8px; bottom: 8px; width: 104px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; display: none; }
   .pip-cam.show { display: block; }
   .pip-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .saved-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 6px; display: none; }
-  .exit-fs-btn { position: fixed; top: 10px; right: 10px; z-index: 999; display: none; background: rgba(15,23,42,0.85); color: #fff; border: none; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: bold; }
-  body.board-fullscreen .exit-fs-btn { display: block; }
+  .fs-dock { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2000; display: none; flex-wrap: wrap; gap: 5px; align-items: center; background: rgba(15,23,42,0.9); padding: 6px 8px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.35); max-width: 96vw; }
+  body.board-fullscreen .fs-dock { display: flex; }
   body.board-fullscreen header, body.board-fullscreen .toolbar, body.board-fullscreen .saved-img { display: none !important; }
   body.board-fullscreen #cameraScreen .scroll-body { padding: 0; }
   body.board-fullscreen #cameraScreen .card { padding: 0; border-radius: 0; height: 100dvh; }
@@ -56,7 +57,19 @@
 </style>
 </head>
 <body class="theme-elem">
-<button class="exit-fs-btn" onclick="toggleFullscreenBoard()">✕ 全画面解除</button>
+<div class="laser-dot" id="laserDot"></div>
+
+<div class="fs-dock" id="fsDock">
+  <button class="btn btn-red" onclick="toggleFullscreenBoard()">✕ 全画面解除</button>
+  <button class="btn" id="fs-pen-black" onclick="setPen('#0f172a')">黒</button>
+  <button class="btn btn-red" id="fs-pen-red" onclick="setPen('#dc2626')">赤</button>
+  <button class="btn btn-blue" id="fs-pen-blue" onclick="setPen('#2563eb')">青</button>
+  <button class="btn btn-sub" id="fs-pen-eraser" onclick="setPen('eraser')">消しゴム</button>
+  <button class="btn btn-warn" id="fs-pen-pointer" onclick="setPen('pointer')">👉 ポインター</button>
+  <button class="btn btn-sub" onclick="prevPage()">◀</button>
+  <span id="fsPageIndicator" style="color:#fff; font-size:11px; font-weight:bold;">1/1</span>
+  <button class="btn btn-sub" onclick="nextPage()">▶</button>
+</div>
 
 <div id="homeScreen" class="screen active">
   <header><span>ミチ塾 計算ドリル＆ノート【生徒用】</span></header>
@@ -130,6 +143,7 @@
         <button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button>
         <button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button>
         <button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消しゴム</button>
+        <button class="btn btn-warn" id="pen-pointer" onclick="setPen('pointer')">👉 ポインター</button>
         <button class="btn btn-sub" onclick="clearCurrentPageStrokes()">頁消去</button>
         <button class="btn btn-sub" onclick="adjustZoom(-0.2)">－</button>
         <button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button>
@@ -152,7 +166,7 @@ const DRILLS = {
 };
 let curQ=null, uIn='';
 function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
-function goHome(){ stopBoardCamera(false); document.body.classList.remove('board-fullscreen'); showScreen('homeScreen'); }
+function goHome(){ stopBoardCamera(false); document.body.classList.remove('board-fullscreen'); document.getElementById('laserDot').style.display='none'; showScreen('homeScreen'); }
 function startDrill(lv){
   document.body.className = lv==='小学校'?'theme-elem':lv==='中学校'?'theme-jhs':'theme-hs';
   const lSel=document.getElementById('levelSelect'); lSel.innerHTML=''; Object.keys(DRILLS).forEach(k=>{ const o=document.createElement('option'); o.value=k; o.textContent=k; lSel.appendChild(o); }); lSel.value=lv;
@@ -170,11 +184,11 @@ function checkAnswer(){ if(!curQ) return; document.getElementById('resultText').
 function sendDrillQuestionToNote(){ if(!curQ) return; pages[pageIdx].problemText = curQ.q; openBoardScreen(); }
 
 const NOTE_W=1200, NOTE_H=1680, ROWS=30, TOP_MARGIN=150, ROW_H=46;
-const boardCanvas=document.getElementById('boardCanvas'), zoomLayer=document.getElementById('zoomLayer'), boardStage=document.getElementById('boardStage');
+const boardCanvas=document.getElementById('boardCanvas'), zoomLayer=document.getElementById('zoomLayer'), boardStage=document.getElementById('boardStage'), laserDot=document.getElementById('laserDot');
 boardCanvas.width=NOTE_W; boardCanvas.height=NOTE_H;
 function createPage(){ const stroke=document.createElement('canvas'); stroke.width=NOTE_W; stroke.height=NOTE_H; return { stroke, problemText:'', problemImg:null }; }
 let pages=[createPage()], pageIdx=0, viewMode='whiteboard', activePen='#0f172a', zoomScale=1.0, panX=0, panY=0;
-let camStream=null, rafId=null, drawing=false, lastPt=null, isStartingCam=false;
+let camStream=null, rafId=null, drawing=false, lastPt=null, isStartingCam=false, laserHideTimer=null;
 const activePointers=new Map(); let pinchStartDist=0, pinchStartZoom=1.0, pinchStartCenter=null, pinchStartPan={x:0,y:0};
 
 function fitCanvasSize(){
@@ -188,7 +202,7 @@ function resetView(){ zoomScale=1.0; panX=0; panY=0; applyTransform(); }
 boardStage.addEventListener('wheel',e=>{ e.preventDefault(); adjustZoom(e.deltaY<0?0.15:-0.15); },{passive:false});
 window.addEventListener('resize',applyTransform);
 
-function updatePageUI(){ document.getElementById('pageIndicator').textContent=`${pageIdx+1} / ${pages.length} 頁`; }
+function updatePageUI(){ document.getElementById('pageIndicator').textContent=`${pageIdx+1} / ${pages.length} 頁`; document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`; }
 function addNewPage(){ pages.push(createPage()); pageIdx=pages.length-1; updatePageUI(); renderBoard(); }
 function prevPage(){ if(pageIdx>0){ pageIdx--; updatePageUI(); renderBoard(); } }
 function nextPage(){ if(pageIdx<pages.length-1){ pageIdx++; updatePageUI(); renderBoard(); } }
@@ -208,23 +222,31 @@ function renderBoard(){
   if(page.problemText){ ctx.fillStyle='#0f172a'; ctx.font='bold 28px "Hiragino Sans",sans-serif'; ctx.fillText(`【問】${page.problemText}`,130,118); }
   ctx.drawImage(page.stroke,0,0);
 }
+function showLaser(x,y){ clearTimeout(laserHideTimer); laserDot.style.left=`${x}px`; laserDot.style.top=`${y}px`; laserDot.style.display='block'; laserHideTimer=setTimeout(()=>{ laserDot.style.display='none'; },1200); }
 function getPoint(e){ const r=boardCanvas.getBoundingClientRect(); return { x:((e.clientX-r.left)/Math.max(1,r.width))*NOTE_W, y:((e.clientY-r.top)/Math.max(1,r.height))*NOTE_H }; }
 function getPinchMetrics(){ const pts=Array.from(activePointers.values()); if(pts.length<2) return null; return { dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y), center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2} }; }
-boardStage.addEventListener('pointerdown',e=>{ activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(activePointers.size>=2){ drawing=false; lastPt=null; const m=getPinchMetrics(); if(m){ pinchStartDist=m.dist; pinchStartZoom=zoomScale; pinchStartCenter=m.center; pinchStartPan={x:panX,y:panY}; } return; } drawing=true; lastPt=getPoint(e); });
+boardStage.addEventListener('pointerdown',e=>{ activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(activePointers.size>=2){ drawing=false; lastPt=null; laserDot.style.display='none'; const m=getPinchMetrics(); if(m){ pinchStartDist=m.dist; pinchStartZoom=zoomScale; pinchStartCenter=m.center; pinchStartPan={x:panX,y:panY}; } return; } if(activePen==='pointer'){ showLaser(e.clientX,e.clientY); return; } drawing=true; lastPt=getPoint(e); });
 boardStage.addEventListener('pointermove',e=>{
   if(activePointers.has(e.pointerId)) activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(activePointers.size>=2&&pinchStartDist>0&&pinchStartCenter){ const m=getPinchMetrics(); if(!m) return; zoomScale=pinchStartZoom*(m.dist/pinchStartDist); panX=pinchStartPan.x+(m.center.x-pinchStartCenter.x); panY=pinchStartPan.y+(m.center.y-pinchStartCenter.y); applyTransform(); return; }
+  if(activePen==='pointer'&&activePointers.has(e.pointerId)){ showLaser(e.clientX,e.clientY); return; }
   if(!drawing||!lastPt) return; const pt=getPoint(e), sctx=pages[pageIdx].stroke.getContext('2d'); sctx.save();
   if(activePen==='eraser'){ sctx.globalCompositeOperation='destination-out'; sctx.lineWidth=36; } else { sctx.globalCompositeOperation='source-over'; sctx.strokeStyle=activePen; sctx.lineWidth=5.5; }
   sctx.lineCap='round'; sctx.lineJoin='round'; sctx.beginPath(); sctx.moveTo(lastPt.x,lastPt.y); sctx.lineTo(pt.x,pt.y); sctx.stroke(); sctx.restore(); lastPt=pt; if(viewMode==='whiteboard') renderBoard();
 });
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>boardStage.addEventListener(ev,e=>{ activePointers.delete(e.pointerId); if(activePointers.size<2){ pinchStartDist=0; pinchStartCenter=null; } drawing=false; lastPt=null; }));
 
-function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); setTimeout(applyTransform,50); }
+function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); laserDot.style.display='none'; setTimeout(applyTransform,50); }
 function openBoardScreen(){ showScreen('cameraScreen'); updatePageUI(); applyTransform(); renderBoard(); }
 function stopBoardAndHome(){ stopBoardCamera(false); goHome(); }
 function switchViewMode(mode){ viewMode=mode; document.getElementById('tab-camera').className=mode==='camera'?'btn btn-blue active':'btn btn-sub'; document.getElementById('tab-whiteboard').className=mode==='whiteboard'?'btn btn-blue active':'btn btn-sub'; document.getElementById('pipCam').classList.toggle('show',mode==='whiteboard'&&!!camStream); if(mode==='whiteboard') renderBoard(); }
-function setPen(pen){ activePen=pen; ['pen-black','pen-red','pen-blue','pen-eraser'].forEach(id=>document.getElementById(id).classList.remove('active')); if(pen==='#0f172a') document.getElementById('pen-black').classList.add('active'); else if(pen==='#dc2626') document.getElementById('pen-red').classList.add('active'); else if(pen==='#2563eb') document.getElementById('pen-blue').classList.add('active'); else document.getElementById('pen-eraser').classList.add('active'); }
+function setPen(pen){
+  activePen=pen;
+  const map={ '#0f172a':'black', '#dc2626':'red', '#2563eb':'blue', 'eraser':'eraser', 'pointer':'pointer' };
+  Object.values(map).forEach(k=>{ document.getElementById(`pen-${k}`)?.classList.remove('active'); document.getElementById(`fs-pen-${k}`)?.classList.remove('active'); });
+  const key=map[pen]; if(key){ document.getElementById(`pen-${key}`)?.classList.add('active'); document.getElementById(`fs-pen-${key}`)?.classList.add('active'); }
+  if(pen!=='pointer') laserDot.style.display='none';
+}
 
 function updateCamBadge(t,live){ const b=document.getElementById('camBadge'); b.textContent=t; b.style.background=live?'#16a34a':'rgba(255,255,255,0.18)'; }
 async function startBoardCamera(){ if(isStartingCam) return; isStartingCam=true; const v=document.getElementById('camVideo'); try{ stopBoardCamera(false); updateCamBadge('起動中',false); camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}); v.srcObject=camStream; await v.play(); document.getElementById('pipCam').classList.toggle('show',viewMode==='whiteboard'); updateCamBadge('LIVE',true); loopCameraBoard(); }catch(e){ updateCamBadge('停止',false); alert(`カメラ起動失敗: ${e.name||e.message}`); }finally{ isStartingCam=false; } }
