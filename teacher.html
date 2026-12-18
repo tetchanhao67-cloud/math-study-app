@@ -23,6 +23,7 @@
   .stage-card { background: var(--card); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 4px 14px rgba(15,23,42,0.1); flex: 1; min-height: 0; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; flex-shrink: 0; }
   .btn { border: none; border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: bold; background: var(--primary); color: #fff; cursor: pointer; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn-blue { background: var(--accent); }
   .btn-green { background: #16a34a; }
   .btn-red { background: #dc2626; }
@@ -99,7 +100,6 @@
   </div>
 </header>
 
-<!-- 認証画面 -->
 <section id="authScreen" class="screen active">
   <div class="auth-wrap">
     <div class="card">
@@ -143,7 +143,6 @@
   </div>
 </section>
 
-<!-- メニュー画面 -->
 <section id="menuScreen" class="screen">
   <div class="card">
     <div class="card-title">
@@ -161,34 +160,15 @@
   </div>
 
   <div class="menu-grid">
-    <button class="menu-tile" onclick="openScreen('boardScreen')">
-      <h3>📓 授業ボード</h3>
-      <p>ノート・カメラ・ペン・全画面専用</p>
-    </button>
-    <button class="menu-tile" onclick="openScreen('hwScreen')">
-      <h3>📝 課題作成・採点</h3>
-      <p>配信・提出物確認・採点専用</p>
-    </button>
-    <button class="menu-tile" onclick="openScreen('dmScreen')">
-      <h3>💬 DM一覧</h3>
-      <p>先生・生徒ごとの個別メッセージ</p>
-    </button>
-    <button class="menu-tile" onclick="openScreen('probScreen')">
-      <h3>📄 問題取込</h3>
-      <p>テキスト・写真・PDFをノートへ</p>
-    </button>
-    <button class="menu-tile" onclick="openScreen('rosterScreen')">
-      <h3>👤 登録・共有・同期ログ</h3>
-      <p>生徒管理・共有コード・同期ログ</p>
-    </button>
-    <button class="menu-tile" onclick="openScreen('adminScreen')">
-      <h3>🛡️ 承認・リセット管理</h3>
-      <p>教員承認・仮リセットコード発行</p>
-    </button>
+    <button class="menu-tile" onclick="openScreen('boardScreen')"><h3>📓 授業ボード</h3><p>ノート・カメラ・ペン・全画面専用</p></button>
+    <button class="menu-tile" onclick="openScreen('hwScreen')"><h3>📝 課題作成・採点</h3><p>配信・提出物確認・採点専用</p></button>
+    <button class="menu-tile" onclick="openScreen('dmScreen')"><h3>💬 DM一覧</h3><p>先生・生徒ごとの個別メッセージ</p></button>
+    <button class="menu-tile" onclick="openScreen('probScreen')"><h3>📄 問題取込</h3><p>テキスト・写真・PDFをノートへ</p></button>
+    <button class="menu-tile" onclick="openScreen('rosterScreen')"><h3>👤 登録・共有・同期ログ</h3><p>生徒管理・共有コード・同期ログ</p></button>
+    <button class="menu-tile" onclick="openScreen('adminScreen')"><h3>🛡️ 承認・登録取消管理</h3><p>教員/生徒の承認・登録取り消し</p></button>
   </div>
 </section>
 
-<!-- 授業ボード専用画面 -->
 <section id="boardScreen" class="screen">
   <section class="stage-card">
     <div class="toolbar no-print">
@@ -228,7 +208,6 @@
   </section>
 </section>
 
-<!-- 課題作成・採点専用画面 -->
 <section id="hwScreen" class="screen">
   <div class="card">
     <div class="card-title"><span>📝 課題作成・配信</span></div>
@@ -242,46 +221,35 @@
   </div>
 </section>
 
-<!-- DM専用画面 -->
 <section id="dmScreen" class="screen">
   <div class="card">
     <div class="card-title"><span id="dmRosterCount">💬 DM</span></div>
-    <div class="status">登録先生</div>
-    <div class="dm-chips" id="dmTeacherChips"></div>
-    <div class="status">登録生徒</div>
-    <div class="dm-chips" id="dmStudentChips"></div>
+    <div class="status">登録先生</div><div class="dm-chips" id="dmTeacherChips"></div>
+    <div class="status">登録生徒</div><div class="dm-chips" id="dmStudentChips"></div>
     <div class="status" id="dmActiveTargetLabel" style="font-weight:bold; color:#0f172a; margin-bottom:6px;">相手未選択</div>
     <div class="dm-box" id="dmList"></div>
     <div class="row"><input id="dmInput" placeholder="DMメッセージ" style="margin:0;"><button class="btn btn-blue" style="white-space:nowrap;" onclick="sendDM()">送信</button></div>
   </div>
 </section>
 
-<!-- 問題取込専用画面 -->
 <section id="probScreen" class="screen">
   <div class="card">
     <div class="card-title"><span>📄 問題取込（ノートに反映）</span></div>
     <textarea id="problemTextInput" placeholder="問題文を入力"></textarea>
-    <div class="row">
-      <button class="btn btn-blue" style="flex:1;" onclick="applyTextProblem()">テキスト貼付</button>
-      <button class="btn btn-sub" style="flex:1;" onclick="clearProblem()">消去</button>
-    </div>
-    <div class="status" style="margin-top:8px;">画像ファイル</div>
-    <input type="file" id="problemImgFile" accept="image/*" onchange="loadProblemFile(event)">
-    <div class="status">PDFファイル（1ページ目）</div>
-    <input type="file" id="problemPdfFile" accept="application/pdf,.pdf" onchange="loadProblemFile(event)">
+    <div class="row"><button class="btn btn-blue" style="flex:1;" onclick="applyTextProblem()">テキスト貼付</button><button class="btn btn-sub" style="flex:1;" onclick="clearProblem()">消去</button></div>
+    <div class="status" style="margin-top:8px;">画像ファイル</div><input type="file" id="problemImgFile" accept="image/*" onchange="loadProblemFile(event)">
+    <div class="status">PDFファイル（1ページ目）</div><input type="file" id="problemPdfFile" accept="application/pdf,.pdf" onchange="loadProblemFile(event)">
     <div class="status" id="problemLoadStatus" style="margin-top:4px; font-weight:bold;">未取込</div>
     <button class="btn btn-green" style="width:100%; margin-top:8px;" onclick="openScreen('boardScreen')">📓 ノートで確認する</button>
   </div>
 </section>
 
-<!-- 登録・共有・同期ログ専用画面 -->
 <section id="rosterScreen" class="screen">
   <div class="card">
     <div class="card-title"><span>👤 生徒登録・メモ</span><button class="btn btn-sub" onclick="addStudent()">＋生徒</button></div>
     <div class="row"><select id="studentSelect" onchange="switchStudent()"></select><input id="filterInput" placeholder="検索" oninput="renderNotes()"></div>
     <div class="row"><input id="memoInput" placeholder="指導メモ" style="margin:0;"><button class="btn" style="white-space:nowrap;" onclick="addMemo()">追加</button></div>
-    <div id="memoList"></div>
-    <div id="boardList"></div>
+    <div id="memoList"></div><div id="boardList"></div>
   </div>
   <div class="card">
     <div class="card-title"><span>🤝 共有コード</span></div>
@@ -290,34 +258,38 @@
     <div class="row"><button class="btn btn-sub" style="flex:1;" onclick="copyShare()">コピー</button><button class="btn btn-warn" style="flex:1;" onclick="importShare()">合体</button></div>
   </div>
   <div class="card">
-    <div class="card-title">
-      <span>📡 同期ログ</span>
-      <button class="btn btn-sub" style="padding:3px 7px; font-size:11px;" onclick="broadcastRosterSync()">今すぐ同期</button>
-    </div>
+    <div class="card-title"><span>📡 同期ログ</span><button class="btn btn-sub" style="padding:3px 7px; font-size:11px;" onclick="broadcastRosterSync()">今すぐ同期</button></div>
     <div id="syncLogBox" class="log-box"></div>
   </div>
 </section>
 
-<!-- 承認・リセット管理専用画面 -->
 <section id="adminScreen" class="screen">
   <div class="card">
     <div class="card-title"><span>🛡️ 教員承認待ち（管理人承認＝教員全員承認扱い）</span></div>
     <div id="pendingTeacherList"></div>
   </div>
   <div class="card">
+    <div class="card-title"><span>🚫 登録済み教員の登録取り消し（管理人承認制）</span></div>
+    <div class="status" style="margin-bottom:6px;">管理人のみ取り消し可能（自分自身は取り消し不可）</div>
+    <div id="teacherRevokeList"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>🚫 登録済み生徒の登録取り消し（管理人承認制）</span></div>
+    <div class="status" style="margin-bottom:6px;">管理人のみ取り消し可能（対象生徒の端末にも解除を同期）</div>
+    <div id="studentRevokeList"></div>
+  </div>
+  <div class="card">
     <div class="card-title"><span>🎟️ 生徒／一般教員の仮リセットコード発行</span></div>
     <div class="row">
-      <select id="resetRoleSelect" style="flex:0.8;">
-        <option value="student">生徒</option>
-        <option value="teacher">教員</option>
-      </select>
+      <select id="resetRoleSelect" style="flex:0.8;"><option value="student">生徒</option><option value="teacher">教員</option></select>
       <input id="resetTargetIdInput" placeholder="対象ID（例：seito_a）" style="flex:1.2;">
       <button class="btn btn-warn" style="white-space:nowrap;" onclick="issueResetCode()">発行</button>
     </div>
     <div id="issuedResetList"></div>
   </div>
   <div class="card">
-    <div class="card-title"><span>📜 リセット実行履歴</span></div>
+    <div class="card-title"><span>📜 登録取り消し・リセット履歴</span></div>
+    <div id="revokeAuditList"></div>
     <div id="resetAuditList"></div>
   </div>
 </section>
@@ -328,39 +300,15 @@ if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.c
 const AUTH_KEY = "michi_auth_v1";
 const DATA_KEY = "michi_teacher_data_v1";
 
-let authState = { sessionTeacherId: null, teachers: {}, students: {}, resetCodes: [], resetLogs: [] };
+let authState = { sessionTeacherId: null, teachers: {}, students: {}, resetCodes: [], resetLogs: [], revokeLogs: [] };
 let data = { cur: "生徒A", students: { "生徒A": { memos: [], boards: [] }, "生徒B": { memos: [], boards: [] } }, dmTarget: { role: "student", name: "生徒A" }, homeworks: [], dmThreads: {} };
 
 const syncLogs = [];
 const pendingOutbox = [];
-function pushSyncLog(level, text){
-  const time = new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  syncLogs.unshift({time, level, text});
-  if(syncLogs.length>20) syncLogs.pop();
-  renderSyncLogs();
-}
-function renderSyncLogs(){
-  const box = document.getElementById('syncLogBox');
-  if(!box) return;
-  box.innerHTML = syncLogs.length
-    ? syncLogs.map(l=>`<div class="log-row"><span>[${l.time}]</span> <strong>${l.level}</strong> ${l.text}</div>`).join('')
-    : '<div class="status">同期ログはまだありません</div>';
-}
-function flushOutbox(conn, labelPrefix='再送'){
-  if(!conn||!conn.open||!pendingOutbox.length) return;
-  let count=0;
-  while(pendingOutbox.length){ conn.send(pendingOutbox.shift()); count++; }
-  pushSyncLog(labelPrefix, `未送信キュー ${count}件を送信完了`);
-}
-function broadcastData(payload, label=''){
-  let sent=0;
-  dataConns.forEach(c=>{ if(c&&c.open){ c.send(payload); flushOutbox(c,'再送'); sent++; } });
-  if(sent>0){ pushSyncLog('送信', label || payload.type); }
-  else if(payload && (payload.type==='dm'||payload.type==='homework_submit'||payload.type==='register_student')){
-    pendingOutbox.push(payload);
-    pushSyncLog('待機キュー', `${label||payload.type}（残り${pendingOutbox.length}件）`);
-  }
-}
+function pushSyncLog(level, text){ const time = new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); syncLogs.unshift({time, level, text}); if(syncLogs.length>20) syncLogs.pop(); renderSyncLogs(); }
+function renderSyncLogs(){ const box = document.getElementById('syncLogBox'); if(!box) return; box.innerHTML = syncLogs.length ? syncLogs.map(l=>`<div class="log-row"><span>[${l.time}]</span> <strong>${l.level}</strong> ${l.text}</div>`).join('') : '<div class="status">同期ログはまだありません</div>'; }
+function flushOutbox(conn, labelPrefix='再送'){ if(!conn||!conn.open||!pendingOutbox.length) return; let count=0; while(pendingOutbox.length){ conn.send(pendingOutbox.shift()); count++; } pushSyncLog(labelPrefix, `未送信キュー ${count}件を送信完了`); }
+function broadcastData(payload, label=''){ let sent=0; dataConns.forEach(c=>{ if(c&&c.open){ c.send(payload); flushOutbox(c,'再送'); sent++; } }); if(sent>0){ pushSyncLog('送信', label || payload.type); } else if(payload && (payload.type==='dm'||payload.type==='homework_submit'||payload.type==='register_student')){ pendingOutbox.push(payload); pushSyncLog('待機キュー', `${label||payload.type}（残り${pendingOutbox.length}件）`); } }
 
 function dmKey(r1, n1, r2, n2){ const a=`${r1}:${n1}`, b=`${r2}:${n2}`; return a<b?`${a}__${b}`:`${b}__${a}`; }
 async function hashPass(password, salt){ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${password}`)); return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
@@ -369,38 +317,24 @@ function randomSalt(){ return Math.random().toString(36).slice(2)+Date.now().toS
 function loadAll(){
   try{ const r=localStorage.getItem(AUTH_KEY); if(r) authState=Object.assign(authState, JSON.parse(r)); }catch(e){}
   try{ const r=localStorage.getItem(DATA_KEY); if(r) data=Object.assign(data, JSON.parse(r)); }catch(e){}
+  authState.revokeLogs = authState.revokeLogs || [];
   const curT=currentTeacher();
-  if(curT){
-    document.getElementById('roomIdInput').value=curT.room||'';
-    updateHeaderAuth(); openScreen('menuScreen');
-  }else{
-    openScreen('authScreen');
-  }
+  if(curT){ document.getElementById('roomIdInput').value=curT.room||''; updateHeaderAuth(); openScreen('menuScreen'); }
+  else{ openScreen('authScreen'); }
   renderSyncLogs();
 }
 function saveAuth(){ try{ localStorage.setItem(AUTH_KEY, JSON.stringify(authState)); }catch(e){} }
 function saveData(){ try{ localStorage.setItem(DATA_KEY, JSON.stringify(data)); }catch(e){} }
 function currentTeacher(){ return authState.sessionTeacherId?authState.teachers[authState.sessionTeacherId]:null; }
 
-const SCREEN_TITLES = {
-  authScreen: '🎓 ミチ塾【先生用】',
-  menuScreen: '🎓 ミチ塾 メニュー',
-  boardScreen: '📓 授業ボード',
-  hwScreen: '📝 課題作成・採点',
-  dmScreen: '💬 DM一覧',
-  probScreen: '📄 問題取込',
-  rosterScreen: '👤 登録・共有・ログ',
-  adminScreen: '🛡️ 承認・リセット管理'
-};
+const SCREEN_TITLES = { authScreen:'🎓 ミチ塾【先生用】', menuScreen:'🎓 ミチ塾 メニュー', boardScreen:'📓 授業ボード', hwScreen:'📝 課題作成・採点', dmScreen:'💬 DM一覧', probScreen:'📄 問題取込', rosterScreen:'👤 登録・共有・ログ', adminScreen:'🛡️ 承認・登録取消管理' };
 function openScreen(id){
-  document.body.classList.remove('board-fullscreen');
-  document.getElementById('laserDot').style.display='none';
+  document.body.classList.remove('board-fullscreen'); document.getElementById('laserDot').style.display='none';
   Object.keys(SCREEN_TITLES).forEach(s=>document.getElementById(s).classList.toggle('active',s===id));
   document.getElementById('headerTitle').textContent = SCREEN_TITLES[id] || 'ミチ塾';
   const isLoggedIn = !!currentTeacher();
   document.getElementById('menuBtn').style.display = (isLoggedIn && id !== 'menuScreen') ? 'inline-block' : 'none';
   document.getElementById('logoutBtn').style.display = isLoggedIn ? 'inline-block' : 'none';
-
   if(id==='menuScreen') renderMenu();
   if(id==='adminScreen') renderAdminScreen();
   if(id==='hwScreen'){ renderRosterSelectors(); renderHomeworkTeacher(); }
@@ -408,17 +342,10 @@ function openScreen(id){
   if(id==='rosterScreen'){ renderRosterSelectors(); renderNotes(); renderSyncLogs(); }
   if(id==='boardScreen'){ setTimeout(applyTransform,50); renderBoard(); }
 }
-function updateHeaderAuth(){
-  const t=currentTeacher();
-  document.getElementById('logoutBtn').style.display=t?'inline-block':'none';
-}
+function updateHeaderAuth(){ document.getElementById('logoutBtn').style.display=currentTeacher()?'inline-block':'none'; }
 function switchAuthTab(tab){ ['login','register','reset'].forEach(k=>{ document.getElementById(`authTab${k[0].toUpperCase()+k.slice(1)}`).className=k===tab?'btn btn-blue active':'btn btn-sub'; document.getElementById(`authPane${k[0].toUpperCase()+k.slice(1)}`).style.display=k===tab?'block':'none'; }); }
-function isTeacherApproved(t){
-  if(!t) return false;
-  if(t.isAdmin||t.approved) return true;
-  const allIds=Object.keys(authState.teachers);
-  return allIds.length>0 && allIds.every(id=>(t.approvals||[]).includes(id));
-}
+function isTeacherApproved(t){ if(!t) return false; if(t.isAdmin||t.approved) return true; const allIds=Object.keys(authState.teachers); return allIds.length>0 && allIds.every(id=>(t.approvals||[]).includes(id)); }
+
 async function registerTeacher(){
   const id=document.getElementById('regId').value.trim(), name=document.getElementById('regName').value.trim()||id, pass=document.getElementById('regPass').value, room=document.getElementById('regRoom').value.trim()||'michi123', recCode=document.getElementById('regRecoveryCode').value.trim()||'michi-master', asAdmin=document.getElementById('regAsAdmin').checked;
   if(!id||pass.length<4){ document.getElementById('authMsg').textContent='IDとパスワード（4文字以上）を入力してね'; return; }
@@ -442,120 +369,88 @@ async function loginTeacher(){
   updateHeaderAuth(); openScreen('menuScreen');
 }
 function logoutTeacher(){ stopBoardCamera(false); authState.sessionTeacherId=null; saveAuth(); updateHeaderAuth(); openScreen('authScreen'); }
-function lookupTeacherId(){
-  const room=document.getElementById('rstRoom').value.trim(), name=document.getElementById('rstDisplayName').value.trim();
-  const hits=Object.values(authState.teachers).filter(t=>(!room||t.room===room)&&(!name||t.name===name));
-  document.getElementById('rstIdResult').textContent=hits.length?`一致候補ID: ${hits.map(h=>`${h.id}（${h.name}）`).join(', ')}`:'見つかりませんでした';
-}
-async function resetTeacherPassword(){
-  const id=document.getElementById('rstTargetId').value.trim(), code=document.getElementById('rstCode').value.trim(), np=document.getElementById('rstNewPass').value;
-  const t=authState.teachers[id]; if(!t||np.length<4){ document.getElementById('authMsg').textContent='対象IDと新パスワードを確認してね'; return; }
-  const codeObj=authState.resetCodes.find(c=>!c.used&&c.role==='teacher'&&c.targetId===id&&c.code===code&&Date.now()<c.expiresAt);
-  const masterOk=t.isAdmin&&code===(t.recoveryCode||'michi-master');
-  if(!codeObj&&!masterOk){ document.getElementById('authMsg').textContent='再設定コードが一致しません'; return; }
-  if(codeObj) codeObj.used=true;
-  const salt=randomSalt(); t.salt=salt; t.hash=await hashPass(np,salt);
-  authState.resetLogs.unshift({time:new Date().toLocaleString('ja-JP'),role:'teacher',targetId:id,by:codeObj?'仮リセットコード':'管理人再設定コード'});
-  saveAuth(); document.getElementById('authMsg').textContent=`${id} のパスワードをリセットしました`; switchAuthTab('login');
-}
-function renderMenu(){
-  const t=currentTeacher(); if(!t) return;
-  document.getElementById('menuGreeting').textContent=`ようこそ、${t.name} さん`;
-  document.getElementById('menuRoomBadge').textContent=`合言葉: ${t.room||'未設定'}`;
-  document.getElementById('menuApprovalInfo').textContent=t.isAdmin?'権限: 管理人（教員承認＝全員承認扱い）':`権限: 一般教員（${isTeacherApproved(t)?'承認済':'承認待ち'}）`;
-}
+function lookupTeacherId(){ const room=document.getElementById('rstRoom').value.trim(), name=document.getElementById('rstDisplayName').value.trim(); const hits=Object.values(authState.teachers).filter(t=>(!room||t.room===room)&&(!name||t.name===name)); document.getElementById('rstIdResult').textContent=hits.length?`一致候補ID: ${hits.map(h=>`${h.id}（${h.name}）`).join(', ')}`:'見つかりませんでした'; }
+async function resetTeacherPassword(){ const id=document.getElementById('rstTargetId').value.trim(), code=document.getElementById('rstCode').value.trim(), np=document.getElementById('rstNewPass').value; const t=authState.teachers[id]; if(!t||np.length<4){ document.getElementById('authMsg').textContent='対象IDと新パスワードを確認してね'; return; } const codeObj=authState.resetCodes.find(c=>!c.used&&c.role==='teacher'&&c.targetId===id&&c.code===code&&Date.now()<c.expiresAt); const masterOk=t.isAdmin&&code===(t.recoveryCode||'michi-master'); if(!codeObj&&!masterOk){ document.getElementById('authMsg').textContent='再設定コードが一致しません'; return; } if(codeObj) codeObj.used=true; const salt=randomSalt(); t.salt=salt; t.hash=await hashPass(np,salt); authState.resetLogs.unshift({time:new Date().toLocaleString('ja-JP'),role:'teacher',targetId:id,by:codeObj?'仮リセットコード':'管理人再設定コード'}); saveAuth(); document.getElementById('authMsg').textContent=`${id} のパスワードをリセットしました`; switchAuthTab('login'); }
+
+function renderMenu(){ const t=currentTeacher(); if(!t) return; document.getElementById('menuGreeting').textContent=`ようこそ、${t.name} さん`; document.getElementById('menuRoomBadge').textContent=`合言葉: ${t.room||'未設定'}`; document.getElementById('menuApprovalInfo').textContent=t.isAdmin?'権限: 管理人（承認・登録取り消し権限あり）':`権限: 一般教員（${isTeacherApproved(t)?'承認済':'承認待ち'}・取り消しは管理人のみ）`; }
+
 function renderAdminScreen(){
-  const t=currentTeacher();
+  const me=currentTeacher();
+  const isAdmin=!!(me&&me.isAdmin);
   const pending=Object.values(authState.teachers).filter(x=>!isTeacherApproved(x));
-  document.getElementById('pendingTeacherList').innerHTML=pending.length?pending.map(x=>`<div class="note-item row" style="justify-content:space-between;"><div><strong>${x.name}</strong> (${x.id})</div><button class="btn btn-green" ${t&&t.isAdmin?'':'disabled'} onclick="approveTeacherAsAdmin('${x.id}')">管理人承認</button></div>`).join(''):'<div class="status">承認待ちなし</div>';
+  document.getElementById('pendingTeacherList').innerHTML=pending.length?pending.map(x=>`<div class="note-item row" style="justify-content:space-between;"><div><strong>${x.name}</strong> (${x.id})</div><button class="btn btn-green" ${isAdmin?'':'disabled'} onclick="approveTeacherAsAdmin('${x.id}')">管理人承認</button></div>`).join(''):'<div class="status">承認待ちなし</div>';
+
+  const tList=Object.values(authState.teachers);
+  document.getElementById('teacherRevokeList').innerHTML=tList.length?tList.map(x=>{
+    const isSelf=me&&me.id===x.id;
+    return `<div class="note-item row" style="justify-content:space-between;"><div><strong>${x.name}</strong> (${x.id}) ${x.isAdmin?'<span class="badge-ok">管理人</span>':''}</div><button class="btn btn-red" ${(isAdmin&&!isSelf)?'':'disabled'} onclick="revokeTeacherRegistration('${x.id}')">${isSelf?'自分':'登録取消'}</button></div>`;
+  }).join(''):'<div class="status">登録教員なし</div>';
+
+  const sNames=Array.from(new Set([...Object.keys(data.students), ...Object.keys(authState.students||{})]));
+  document.getElementById('studentRevokeList').innerHTML=sNames.length?sNames.map(name=>{
+    const acc=authState.students&&authState.students[name];
+    const targetId=acc&&acc.id?acc.id:name;
+    return `<div class="note-item row" style="justify-content:space-between;"><div><strong>${name}</strong> <span class="status">(${targetId})</span></div><button class="btn btn-red" ${isAdmin?'':'disabled'} onclick="revokeStudentRegistration('${name.replace(/'/g,"\\'")}')">登録取消</button></div>`;
+  }).join(''):'<div class="status">登録生徒なし</div>';
+
   document.getElementById('issuedResetList').innerHTML=authState.resetCodes.slice(0,10).map(c=>`<div class="code-pill">${c.role}:${c.targetId} → <strong>${c.code}</strong> (${c.used?'使用済':'有効'})</div>`).join('');
-  document.getElementById('resetAuditList').innerHTML=authState.resetLogs.slice(0,10).map(l=>`<div class="note-item">${l.time} / ${l.role}:${l.targetId} (${l.by})</div>`).join('')||'<div class="status">履歴なし</div>';
-}
-function approveTeacherAsAdmin(targetId){
-  const me=currentTeacher(); if(!me||!me.isAdmin){ alert('管理人のみ承認できます'); return; }
-  const target=authState.teachers[targetId]; if(!target) return;
-  const allIds=Object.keys(authState.teachers);
-  target.approved=true; target.approvals=Array.from(new Set([...(target.approvals||[]),me.id,...allIds]));
-  saveAuth(); renderAdminScreen(); broadcastData({type:'teacher_approved',targetId,approvals:target.approvals},`教員承認:${target.name}`);
-}
-function issueResetCode(){
-  const me=currentTeacher(); if(!me||!me.isAdmin){ alert('管理人のみ発行できます'); return; }
-  const role=document.getElementById('resetRoleSelect').value, targetId=document.getElementById('resetTargetIdInput').value.trim();
-  if(!targetId) return;
-  const entry={code:String(Math.floor(100000+Math.random()*900000)),role,targetId,expiresAt:Date.now()+86400000,used:false};
-  authState.resetCodes.unshift(entry); saveAuth(); renderAdminScreen(); broadcastData({type:'reset_code_issued',entry},`再設定コード:${targetId}`);
+  document.getElementById('revokeAuditList').innerHTML=(authState.revokeLogs||[]).slice(0,10).map(l=>`<div class="note-item">🚫 ${l.time} / ${l.role}:${l.targetName} (${l.targetId}) 承認:${l.approvedBy}</div>`).join('')||'<div class="status">登録取り消し履歴なし</div>';
+  document.getElementById('resetAuditList').innerHTML=authState.resetLogs.slice(0,10).map(l=>`<div class="note-item">${l.time} / ${l.role}:${l.targetId} (${l.by})</div>`).join('')||'<div class="status">リセット履歴なし</div>';
 }
 
-function renderRosterSelectors(){
-  const sNames=Object.keys(data.students);
-  const sSel=document.getElementById('studentSelect'), hwSel=document.getElementById('hwTargetSelect');
-  if(sSel){ sSel.innerHTML=''; sNames.forEach(n=>{ const o=document.createElement('option');o.value=n;o.textContent=n;if(n===data.cur)o.selected=true;sSel.appendChild(o); }); }
-  if(hwSel){ hwSel.innerHTML='<option value="ALL">全員へ配信</option>'; sNames.forEach(n=>{ const o2=document.createElement('option');o2.value=n;o2.textContent=`${n} 宛`;hwSel.appendChild(o2); }); }
+function revokeTeacherRegistration(targetId){
+  const me=currentTeacher();
+  if(!me||!me.isAdmin){ alert('管理人が承認した場合のみ登録を取り消せます'); return; }
+  if(me.id===targetId){ alert('自分自身の管理人登録は取り消せません'); return; }
+  const target=authState.teachers[targetId];
+  if(!target) return;
+  if(!confirm(`管理人承認として、教員「${target.name} (${target.id})」の登録を取り消しますか？`)) return;
+  delete authState.teachers[targetId];
+  authState.revokeLogs.unshift({time:new Date().toLocaleString('ja-JP'),role:'teacher',targetId,targetName:target.name,approvedBy:me.name});
+  saveAuth();
+  renderAdminScreen();
+  broadcastData({type:'roster_revoke',role:'teacher',targetId,targetName:target.name},`教員登録取消:${target.name}`);
+  broadcastRosterSync();
 }
-function renderDMView(){
-  const tList=Object.values(authState.teachers);
-  const sNames=Object.keys(data.students);
-  document.getElementById('dmRosterCount').textContent=`💬 DM（先生${tList.length}・生徒${sNames.length}）`;
-  document.getElementById('dmTeacherChips').innerHTML=tList.map(t=>`<button class="dm-chip ${data.dmTarget.role==='teacher'&&data.dmTarget.name===t.name?'active':''}" onclick="selectDmTarget('teacher','${t.name.replace(/'/g,"\\'")}')">${t.name}</button>`).join('');
-  document.getElementById('dmStudentChips').innerHTML=sNames.map(n=>`<button class="dm-chip ${data.dmTarget.role==='student'&&data.dmTarget.name===n?'active':''}" onclick="selectDmTarget('student','${n.replace(/'/g,"\\'")}')">${n}</button>`).join('');
-  renderDM();
+
+function revokeStudentRegistration(studentName){
+  const me=currentTeacher();
+  if(!me||!me.isAdmin){ alert('管理人が承認した場合のみ登録を取り消せます'); return; }
+  if(!confirm(`管理人承認として、生徒「${studentName}」の登録を取り消しますか？`)) return;
+  const acc=authState.students&&authState.students[studentName];
+  const targetId=acc&&acc.id?acc.id:studentName;
+  delete data.students[studentName];
+  if(authState.students) delete authState.students[studentName];
+  const remaining=Object.keys(data.students);
+  if(data.cur===studentName){ data.cur=remaining[0]||''; }
+  if(data.dmTarget.role==='student'&&data.dmTarget.name===studentName){ data.dmTarget={role:'student',name:remaining[0]||''}; }
+  authState.revokeLogs.unshift({time:new Date().toLocaleString('ja-JP'),role:'student',targetId,targetName:studentName,approvedBy:me.name});
+  saveAuth(); saveData();
+  renderAdminScreen(); renderRosterSelectors();
+  broadcastData({type:'roster_revoke',role:'student',targetId,targetName:studentName},`生徒登録取消:${studentName}`);
+  broadcastRosterSync();
 }
+
+function approveTeacherAsAdmin(targetId){ const me=currentTeacher(); if(!me||!me.isAdmin){ alert('管理人のみ承認できます'); return; } const target=authState.teachers[targetId]; if(!target) return; const allIds=Object.keys(authState.teachers); target.approved=true; target.approvals=Array.from(new Set([...(target.approvals||[]),me.id,...allIds])); saveAuth(); renderAdminScreen(); broadcastData({type:'teacher_approved',targetId,approvals:target.approvals},`教員承認:${target.name}`); }
+function issueResetCode(){ const me=currentTeacher(); if(!me||!me.isAdmin){ alert('管理人のみ発行できます'); return; } const role=document.getElementById('resetRoleSelect').value, targetId=document.getElementById('resetTargetIdInput').value.trim(); if(!targetId) return; const entry={code:String(Math.floor(100000+Math.random()*900000)),role,targetId,expiresAt:Date.now()+86400000,used:false}; authState.resetCodes.unshift(entry); saveAuth(); renderAdminScreen(); broadcastData({type:'reset_code_issued',entry},`再設定コード:${targetId}`); }
+
+function renderRosterSelectors(){ const sNames=Object.keys(data.students); const sSel=document.getElementById('studentSelect'), hwSel=document.getElementById('hwTargetSelect'); if(sSel){ sSel.innerHTML=''; sNames.forEach(n=>{ const o=document.createElement('option');o.value=n;o.textContent=n;if(n===data.cur)o.selected=true;sSel.appendChild(o); }); } if(hwSel){ hwSel.innerHTML='<option value="ALL">全員へ配信</option>'; sNames.forEach(n=>{ const o2=document.createElement('option');o2.value=n;o2.textContent=`${n} 宛`;hwSel.appendChild(o2); }); } }
+function renderDMView(){ const tList=Object.values(authState.teachers); const sNames=Object.keys(data.students); document.getElementById('dmRosterCount').textContent=`💬 DM（先生${tList.length}・生徒${sNames.length}）`; document.getElementById('dmTeacherChips').innerHTML=tList.map(t=>`<button class="dm-chip ${data.dmTarget.role==='teacher'&&data.dmTarget.name===t.name?'active':''}" onclick="selectDmTarget('teacher','${t.name.replace(/'/g,"\\'")}')">${t.name}</button>`).join(''); document.getElementById('dmStudentChips').innerHTML=sNames.map(n=>`<button class="dm-chip ${data.dmTarget.role==='student'&&data.dmTarget.name===n?'active':''}" onclick="selectDmTarget('student','${n.replace(/'/g,"\\'")}')">${n}</button>`).join(''); renderDM(); }
 function selectDmTarget(role,name){ data.dmTarget={role,name}; saveData(); renderDMView(); }
 function switchStudent(){ data.cur=document.getElementById('studentSelect').value; saveData(); renderNotes(); }
 function addStudent(){ const n=prompt('生徒名（例：生徒C）:'); if(!n||!n.trim()) return; data.students[n.trim()]=data.students[n.trim()]||{memos:[],boards:[]}; data.cur=n.trim(); saveData(); renderRosterSelectors(); renderNotes(); broadcastRosterSync(); }
 function addMemo(){ const i=document.getElementById('memoInput'); if(!i.value.trim()) return; data.students[data.cur].memos.push(i.value.trim()); i.value=''; saveData(); renderNotes(); }
 function renderNotes(){ const q=(document.getElementById('filterInput').value||'').toLowerCase(); const rec=data.students[data.cur]||{memos:[],boards:[]}; document.getElementById('memoList').innerHTML=(rec.memos||[]).filter(m=>!q||m.toLowerCase().includes(q)).slice().reverse().map(m=>`<div class="note-item">・${m}</div>`).join('')||'<div class="status">メモなし</div>'; document.getElementById('boardList').innerHTML=(rec.boards||[]).slice().reverse().map(b=>`<div class="note-item"><div class="status">${b.date}</div><img class="note-img" src="${b.img}"></div>`).join(''); }
-
-function renderDM(){
-  const me=currentTeacher(); if(!me) return;
-  const target=data.dmTarget;
-  document.getElementById('dmActiveTargetLabel').textContent=`${me.name} ⇄ ${target.name}`;
-  const msgs=data.dmThreads[dmKey('teacher',me.name,target.role,target.name)]||[];
-  const box=document.getElementById('dmList');
-  box.innerHTML=msgs.length?msgs.map(m=>`<div class="dm-msg ${m.fromRole==='teacher'&&m.fromName===me.name?'dm-me':'dm-other'}"><div><strong>${m.fromName}</strong> <span class="status">${m.time}</span></div><div>${m.text}</div></div>`).join(''):'<div class="status">まだDMはありません</div>';
-  box.scrollTop=box.scrollHeight;
-}
-function sendDM(){
-  const me=currentTeacher(); if(!me) return;
-  const inp=document.getElementById('dmInput'); const text=inp.value.trim(); if(!text) return;
-  const target=data.dmTarget;
-  const msg={fromRole:'teacher',fromName:me.name,toRole:target.role,toName:target.name,text,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})};
-  const k=dmKey('teacher',me.name,target.role,target.name);
-  data.dmThreads[k]=data.dmThreads[k]||[]; data.dmThreads[k].push(msg);
-  inp.value=''; saveData(); renderDM(); broadcastData({type:'dm',msg},`DM→${target.name}`);
-}
-
-function createHomework(){
-  const me=currentTeacher(); if(!me) return;
-  const target=document.getElementById('hwTargetSelect').value, title=document.getElementById('hwTitleInput').value.trim(), desc=document.getElementById('hwDescInput').value.trim();
-  if(!title) return;
-  const hw={id:`hw_${Date.now()}`,teacherName:me.name,target,title,desc,createdAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),submissions:{}};
-  data.homeworks.unshift(hw);
-  document.getElementById('hwTitleInput').value=''; document.getElementById('hwDescInput').value='';
-  saveData(); renderHomeworkTeacher(); broadcastData({type:'homework_create',homework:hw},`課題:${title}`);
-}
-function saveGrade(hwId,studentName){
-  const me=currentTeacher(); if(!me) return;
-  const hw=data.homeworks.find(h=>h.id===hwId); if(!hw||!hw.submissions[studentName]) return;
-  hw.submissions[studentName].grade={score:document.getElementById(`sc_${hwId}_${studentName}`)?.value.trim()||'',rank:document.getElementById(`rk_${hwId}_${studentName}`)?.value||'○',comment:document.getElementById(`cm_${hwId}_${studentName}`)?.value.trim()||'',gradedBy:me.name,gradedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};
-  saveData(); renderHomeworkTeacher(); broadcastData({type:'homework_grade',hwId,studentName,grade:hw.submissions[studentName].grade},`採点:${studentName}`);
-}
-function renderHomeworkTeacher(){
-  const box=document.getElementById('teacherHwList');
-  if(!data.homeworks.length){ box.innerHTML='<div class="status">課題なし</div>'; return; }
-  box.innerHTML=data.homeworks.map(hw=>{
-    const targets=hw.target==='ALL'?Object.keys(data.students):[hw.target];
-    return `<div class="note-item"><div><strong>${hw.title}</strong> <span class="status">(${hw.target})</span></div>${targets.map(st=>{
-      const sub=hw.submissions&&hw.submissions[st], g=sub&&sub.grade;
-      return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px;margin-top:4px;"><div class="row" style="justify-content:space-between;"><strong>${st}</strong><span class="${sub?'badge-ok':'badge-wait'}">${sub?(g?`採点済(${g.rank})`:'提出済'):'未提出'}</span></div>${sub?`<div class="status">${sub.text||'（ノート画像）'}</div>${sub.img?`<img class="note-img" src="${sub.img}">`:''}`:''}<div class="row" style="margin-top:4px;"><input id="sc_${hw.id}_${st}" value="${g?g.score:''}" placeholder="点数" style="margin:0;"><select id="rk_${hw.id}_${st}" style="margin:0;">${['◎','○','△','×'].map(r=>`<option value="${r}" ${g&&g.rank===r?'selected':''}>${r}</option>`).join('')}</select></div><div class="row" style="margin-top:4px;"><input id="cm_${hw.id}_${st}" value="${g?g.comment:''}" placeholder="コメント" style="margin:0;"><button class="btn btn-green" onclick="saveGrade('${hw.id}','${st}')">採点保存</button></div></div>`;
-    }).join('')}</div>`;
-  }).join('');
-}
+function renderDM(){ const me=currentTeacher(); if(!me) return; const target=data.dmTarget; document.getElementById('dmActiveTargetLabel').textContent=`${me.name} ⇄ ${target.name}`; const msgs=data.dmThreads[dmKey('teacher',me.name,target.role,target.name)]||[]; const box=document.getElementById('dmList'); box.innerHTML=msgs.length?msgs.map(m=>`<div class="dm-msg ${m.fromRole==='teacher'&&m.fromName===me.name?'dm-me':'dm-other'}"><div><strong>${m.fromName}</strong> <span class="status">${m.time}</span></div><div>${m.text}</div></div>`).join(''):'<div class="status">まだDMはありません</div>'; box.scrollTop=box.scrollHeight; }
+function sendDM(){ const me=currentTeacher(); if(!me) return; const inp=document.getElementById('dmInput'); const text=inp.value.trim(); if(!text) return; const target=data.dmTarget; const msg={fromRole:'teacher',fromName:me.name,toRole:target.role,toName:target.name,text,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}; const k=dmKey('teacher',me.name,target.role,target.name); data.dmThreads[k]=data.dmThreads[k]||[]; data.dmThreads[k].push(msg); inp.value=''; saveData(); renderDM(); broadcastData({type:'dm',msg},`DM→${target.name}`); }
+function createHomework(){ const me=currentTeacher(); if(!me) return; const target=document.getElementById('hwTargetSelect').value, title=document.getElementById('hwTitleInput').value.trim(), desc=document.getElementById('hwDescInput').value.trim(); if(!title) return; const hw={id:`hw_${Date.now()}`,teacherName:me.name,target,title,desc,createdAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),submissions:{}}; data.homeworks.unshift(hw); document.getElementById('hwTitleInput').value=''; document.getElementById('hwDescInput').value=''; saveData(); renderHomeworkTeacher(); broadcastData({type:'homework_create',homework:hw},`課題:${title}`); }
+function saveGrade(hwId,studentName){ const me=currentTeacher(); if(!me) return; const hw=data.homeworks.find(h=>h.id===hwId); if(!hw||!hw.submissions[studentName]) return; hw.submissions[studentName].grade={score:document.getElementById(`sc_${hwId}_${studentName}`)?.value.trim()||'',rank:document.getElementById(`rk_${hwId}_${studentName}`)?.value||'○',comment:document.getElementById(`cm_${hwId}_${studentName}`)?.value.trim()||'',gradedBy:me.name,gradedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}; saveData(); renderHomeworkTeacher(); broadcastData({type:'homework_grade',hwId,studentName,grade:hw.submissions[studentName].grade},`採点:${studentName}`); }
+function renderHomeworkTeacher(){ const box=document.getElementById('teacherHwList'); if(!data.homeworks.length){ box.innerHTML='<div class="status">課題なし</div>'; return; } box.innerHTML=data.homeworks.map(hw=>{ const targets=hw.target==='ALL'?Object.keys(data.students):[hw.target]; return `<div class="note-item"><div><strong>${hw.title}</strong> <span class="status">(${hw.target})</span></div>${targets.map(st=>{ const sub=hw.submissions&&hw.submissions[st], g=sub&&sub.grade; return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px;margin-top:4px;"><div class="row" style="justify-content:space-between;"><strong>${st}</strong><span class="${sub?'badge-ok':'badge-wait'}">${sub?(g?`採点済(${g.rank})`:'提出済'):'未提出'}</span></div>${sub?`<div class="status">${sub.text||'（ノート画像）'}</div>${sub.img?`<img class="note-img" src="${sub.img}">`:''}`:''}<div class="row" style="margin-top:4px;"><input id="sc_${hw.id}_${st}" value="${g?g.score:''}" placeholder="点数" style="margin:0;"><select id="rk_${hw.id}_${st}" style="margin:0;">${['◎','○','△','×'].map(r=>`<option value="${r}" ${g&&g.rank===r?'selected':''}>${r}</option>`).join('')}</select></div><div class="row" style="margin-top:4px;"><input id="cm_${hw.id}_${st}" value="${g?g.comment:''}" placeholder="コメント" style="margin:0;"><button class="btn btn-green" onclick="saveGrade('${hw.id}','${st}')">採点保存</button></div></div>`; }).join('')}</div>`; }).join(''); }
 
 /* ノート・手ぶれ補正・Undo・PDF */
 const NOTE_W=1200,NOTE_H=1680,ROWS=30,TOP_MARGIN=150,ROW_H=46,PEN_SIZES={thin:3,med:5.5,thick:10},MAX_UNDO=25;
 const boardCanvas=document.getElementById('boardCanvas'),zoomLayer=document.getElementById('zoomLayer'),boardStage=document.getElementById('boardStage'),laserDot=document.getElementById('laserDot');
-boardCanvas.width=NOTE_W; boardCanvas.height=NOTE_H;
+boardCanvas.width=NOTE_W;boardCanvas.height=NOTE_H;
 function createPage(){const s=document.createElement('canvas');s.width=NOTE_W;s.height=NOTE_H;return{stroke:s,undoStack:[],problemText:'',problemImg:null};}
 function pushUndo(p){const snap=document.createElement('canvas');snap.width=NOTE_W;snap.height=NOTE_H;snap.getContext('2d').drawImage(p.stroke,0,0);p.undoStack.push(snap);if(p.undoStack.length>MAX_UNDO)p.undoStack.shift();}
 function undoStroke(){const p=pages[pageIdx];if(!p.undoStack.length)return;const prev=p.undoStack.pop();const c=p.stroke.getContext('2d');c.clearRect(0,0,NOTE_W,NOTE_H);c.drawImage(prev,0,0);renderBoard();}
@@ -600,57 +495,22 @@ function importShare(){try{const p=JSON.parse(document.getElementById('shareBox'
 /* PeerJS 同期 */
 let peer=null,localAudioStream=null,isMuted=false;
 const dataConns=new Map();
-function broadcastRosterSync(){
-  const teacherNames=Object.values(authState.teachers).map(t=>t.name);
-  const studentNames=Object.keys(data.students);
-  const payload={type:'sync_state',teachers:teacherNames,students:studentNames,homeworks:data.homeworks,dmThreads:data.dmThreads,resetCodes:authState.resetCodes};
-  let sent=0;
-  dataConns.forEach(c=>{ if(c&&c.open){ c.send(payload); flushOutbox(c,'再送'); sent++; } });
-  pushSyncLog('名簿同期',`先生${teacherNames.length}人・生徒${studentNames.length}人を${sent}接続へ送信`);
-}
+function broadcastRosterSync(){ const teacherNames=Object.values(authState.teachers).map(t=>t.name); const studentNames=Object.keys(data.students); const payload={type:'sync_state',teachers:teacherNames,students:studentNames,homeworks:data.homeworks,dmThreads:data.dmThreads,resetCodes:authState.resetCodes}; let sent=0; dataConns.forEach(c=>{ if(c&&c.open){ c.send(payload); flushOutbox(c,'再送'); sent++; } }); pushSyncLog('名簿同期',`先生${teacherNames.length}人・生徒${studentNames.length}人を${sent}接続へ送信`); }
 function handleIncomingSync(payload){
   if(!payload||!payload.type) return;
   if(payload.type==='register_student'&&payload.studentName){
     data.students[payload.studentName]=data.students[payload.studentName]||{memos:[],boards:[]};
     if(payload.account) authState.students[payload.studentName]=payload.account;
-    saveAuth(); saveData(); renderRosterSelectors();
-    pushSyncLog('受信',`生徒登録:${payload.studentName}`);
-    broadcastRosterSync();
+    saveAuth(); saveData(); renderRosterSelectors(); pushSyncLog('受信',`生徒登録:${payload.studentName}`); broadcastRosterSync();
   }else if(payload.type==='dm'&&payload.msg){
-    const m=payload.msg; const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName);
-    data.dmThreads[k]=data.dmThreads[k]||[]; data.dmThreads[k].push(m);
-    saveData(); renderDM();
-    pushSyncLog('受信',`DM from ${m.fromName}`);
+    const m=payload.msg; const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName); data.dmThreads[k]=data.dmThreads[k]||[]; data.dmThreads[k].push(m); saveData(); renderDM(); pushSyncLog('受信',`DM from ${m.fromName}`);
   }else if(payload.type==='homework_submit'){
-    const hw=data.homeworks.find(h=>h.id===payload.hwId);
-    if(hw){ hw.submissions[payload.studentName]=payload.submission; saveData(); renderHomeworkTeacher(); pushSyncLog('受信',`課題提出:${payload.studentName}`); }
+    const hw=data.homeworks.find(h=>h.id===payload.hwId); if(hw){ hw.submissions[payload.studentName]=payload.submission; saveData(); renderHomeworkTeacher(); pushSyncLog('受信',`課題提出:${payload.studentName}`); }
   }else if(payload.type==='sync_request'){
-    pushSyncLog('受信','同期リクエスト');
-    broadcastRosterSync();
+    pushSyncLog('受信','同期リクエスト'); broadcastRosterSync();
   }
 }
-async function openTeacherVoiceRoom(){
-  const room=document.getElementById('roomIdInput').value.trim(); if(!room){alert('合言葉を入力してね');return;}
-  if(peer) peer.destroy();
-  try{
-    localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-    peer=new Peer(`michi-teacher-${room}`);
-    peer.on('open',()=>{
-      document.getElementById('callStatus').textContent=`🟡 待機中（合言葉: ${room}）`;
-      document.getElementById('syncBadge').textContent='同期オン';
-      pushSyncLog('接続',`待機開始:${room}`);
-    });
-    peer.on('connection',conn=>{
-      dataConns.set(conn.peer,conn);
-      conn.on('open',()=>{ pushSyncLog('接続',`生徒DC接続:${conn.peer}`); flushOutbox(conn,'再送'); broadcastRosterSync(); });
-      conn.on('data',handleIncomingSync);
-      conn.on('close',()=>{ dataConns.delete(conn.peer); pushSyncLog('切断',conn.peer); });
-    });
-    peer.on('call',call=>{ call.answer(localAudioStream); call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; document.getElementById('callStatus').textContent='🟢 通話中！'; }); });
-    peer.on('error',err=>pushSyncLog('エラー',err.type));
-    document.getElementById('muteBtn').style.display='inline-block';
-  }catch(e){ document.getElementById('callStatus').textContent=`マイク失敗: ${e.message||e}`; pushSyncLog('エラー',e.message||e); }
-}
+async function openTeacherVoiceRoom(){ const room=document.getElementById('roomIdInput').value.trim(); if(!room){alert('合言葉を入力してね');return;} if(peer) peer.destroy(); try{ localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}); peer=new Peer(`michi-teacher-${room}`); peer.on('open',()=>{ document.getElementById('callStatus').textContent=`🟡 待機中（合言葉: ${room}）`; document.getElementById('syncBadge').textContent='同期オン'; pushSyncLog('接続',`待機開始:${room}`); }); peer.on('connection',conn=>{ dataConns.set(conn.peer,conn); conn.on('open',()=>{ pushSyncLog('接続',`生徒DC接続:${conn.peer}`); flushOutbox(conn,'再送'); broadcastRosterSync(); }); conn.on('data',handleIncomingSync); conn.on('close',()=>{ dataConns.delete(conn.peer); pushSyncLog('切断',conn.peer); }); }); peer.on('call',call=>{ call.answer(localAudioStream); call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; document.getElementById('callStatus').textContent='🟢 通話中！'; }); }); peer.on('error',err=>pushSyncLog('エラー',err.type)); document.getElementById('muteBtn').style.display='inline-block'; }catch(e){ document.getElementById('callStatus').textContent=`マイク失敗: ${e.message||e}`; pushSyncLog('エラー',e.message||e); } }
 function toggleMute(){if(!localAudioStream)return;isMuted=!isMuted;localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);document.getElementById('muteBtn').textContent=isMuted?'音声ON':'消音';}
 
 loadAll();
