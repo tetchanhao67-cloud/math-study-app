@@ -12,17 +12,16 @@
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: #e2e8f0; color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
   header { background: var(--primary); color: #fff; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; flex-shrink: 0; gap: 6px; }
   header button { background: rgba(255,255,255,0.18); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; white-space: nowrap; cursor: pointer; }
-  .screen { display: none; flex: 1; overflow-y: auto; padding: 12px; min-height: 0; }
-  .screen.active { display: flex; flex-direction: column; gap: 10px; }
-  .auth-wrap { max-width: 480px; width: 100%; margin: 12px auto; }
-  .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .screen { display: none; flex: 1; overflow-y: auto; padding: 10px; min-height: 0; flex-direction: column; gap: 10px; }
+  .screen.active { display: flex; }
+  #boardScreen { padding: 6px; overflow: hidden; gap: 6px; }
+  .auth-wrap { max-width: 460px; width: 100%; margin: 12px auto; }
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
   .menu-tile { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; text-align: left; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-  .menu-tile h3 { margin: 0 0 4px; font-size: 15px; }
-  .menu-tile p { margin: 0; font-size: 12px; color: var(--muted); }
-  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 330px; gap: 6px; padding: 6px; overflow: hidden; min-height: 0; }
-  @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; overflow-y: auto; height: auto; } body { overflow: auto; height: auto; } }
-  .stage-card { background: var(--card); border-radius: 12px; padding: 7px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 4px 14px rgba(15,23,42,0.1); min-height: 68dvh; height: 100%; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .menu-tile h3 { margin: 0 0 4px; font-size: 14px; }
+  .menu-tile p { margin: 0; font-size: 11.5px; color: var(--muted); }
+  .stage-card { background: var(--card); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 4px 14px rgba(15,23,42,0.1); flex: 1; min-height: 0; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; flex-shrink: 0; }
   .btn { border: none; border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: bold; background: var(--primary); color: #fff; cursor: pointer; }
   .btn-blue { background: var(--accent); }
   .btn-green { background: #16a34a; }
@@ -31,45 +30,41 @@
   .btn-sub { background: #e2e8f0; color: var(--text); }
   .btn.active { outline: 2px solid #0f172a; box-shadow: inset 0 0 0 2px #fff; }
   .fs-dock .btn.active { outline: 2px solid #facc15; box-shadow: inset 0 0 0 1px #0f172a; }
-  .board-stage { position: relative; flex: 1; min-height: 58dvh; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
+  .board-stage { position: relative; flex: 1; min-height: 0; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
   .board-zoom-layer { transform-origin: center center; will-change: transform; box-shadow: 0 8px 24px rgba(15,23,42,0.18); background: #fff; }
   canvas#boardCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
   .laser-dot { position: fixed; width: 22px; height: 22px; border-radius: 999px; background: rgba(239,68,68,0.85); border: 3px solid #fff; box-shadow: 0 0 16px rgba(239,68,68,0.95); pointer-events: none; transform: translate(-50%, -50%); z-index: 2500; display: none; }
-  .pip-cam { position: absolute; right: 10px; bottom: 10px; width: 120px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; opacity: 0.92; display: none; }
+  .pip-cam { position: absolute; right: 10px; bottom: 10px; width: 112px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; opacity: 0.92; display: none; }
   .pip-cam.show { display: block; }
   .pip-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .fs-dock { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2000; display: none; flex-wrap: wrap; gap: 5px; align-items: center; background: rgba(15,23,42,0.92); padding: 6px 8px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.35); max-width: 96vw; }
   .fs-sep { color: rgba(255,255,255,0.45); font-size: 12px; padding: 0 2px; }
   body.board-fullscreen .fs-dock { display: flex; }
-  body.board-fullscreen header, body.board-fullscreen .toolbar, body.board-fullscreen .side-col { display: none !important; }
-  body.board-fullscreen .workspace { display: block; padding: 0; height: 100dvh; width: 100vw; }
-  body.board-fullscreen .stage-card { padding: 0; border-radius: 0; height: 100dvh; min-height: 100dvh; }
-  body.board-fullscreen .board-stage { height: 100dvh; min-height: 100dvh; border: none; border-radius: 0; }
-  .side-col { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
-  .side-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .side-panel { display: none; flex-direction: column; gap: 8px; }
-  .side-panel.active { display: flex; }
-  .card { background: var(--card); border-radius: 12px; padding: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-  .card-title { font-size: 12px; font-weight: bold; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-  input, textarea, select { width: 100%; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; margin-bottom: 5px; }
-  textarea { min-height: 54px; font-family: monospace; font-size: 11px; }
-  .row { display: flex; gap: 5px; align-items: center; }
-  .note-item { border-bottom: 1px solid #e2e8f0; padding: 6px 0; font-size: 12px; }
+  body.board-fullscreen header, body.board-fullscreen .toolbar { display: none !important; }
+  body.board-fullscreen #boardScreen { padding: 0; height: 100dvh; width: 100vw; }
+  body.board-fullscreen .stage-card { padding: 0; border-radius: 0; height: 100dvh; }
+  body.board-fullscreen .board-stage { border: none; border-radius: 0; }
+  .card { background: var(--card); border-radius: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .card-title { font-size: 13px; font-weight: bold; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  input, textarea, select { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; margin-bottom: 6px; }
+  textarea { min-height: 64px; font-family: monospace; font-size: 12px; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .note-item { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 12.5px; }
   .note-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 4px; }
-  .dm-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
-  .dm-chip { border: 1px solid var(--border); background: #f8fafc; color: var(--text); border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: bold; cursor: pointer; }
+  .dm-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .dm-chip { border: 1px solid var(--border); background: #f8fafc; color: var(--text); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: bold; cursor: pointer; }
   .dm-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .dm-box { max-height: 170px; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px; }
-  .dm-msg { padding: 5px 8px; border-radius: 8px; font-size: 11.5px; max-width: 90%; word-break: break-word; }
+  .dm-box { max-height: 42dvh; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .dm-msg { padding: 6px 9px; border-radius: 8px; font-size: 12.5px; max-width: 88%; word-break: break-word; }
   .dm-me { background: #dbeafe; align-self: flex-end; }
   .dm-other { background: #e2e8f0; align-self: flex-start; }
-  .log-box { max-height: 120px; overflow-y: auto; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 6px; font-family: monospace; font-size: 10.5px; }
+  .log-box { max-height: 150px; overflow-y: auto; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 8px; font-family: monospace; font-size: 11px; }
   .log-row { padding: 2px 0; border-bottom: 1px solid rgba(148,163,184,0.2); }
-  .badge-ok { background: #dcfce7; color: #166534; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: bold; }
-  .badge-wait { background: #fef9c3; color: #854d0e; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: bold; }
-  .status { font-size: 11px; color: var(--muted); }
+  .badge-ok { background: #dcfce7; color: #166534; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: bold; }
+  .badge-wait { background: #fef9c3; color: #854d0e; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: bold; }
+  .status { font-size: 11.5px; color: var(--muted); }
   .code-pill { background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 8px; padding: 6px 8px; font-family: monospace; font-size: 12px; margin-top: 4px; }
-  @media print { .no-print, .fs-dock, .laser-dot { display: none !important; } .workspace { display: block; } }
+  @media print { .no-print, .fs-dock, .laser-dot { display: none !important; } }
 </style>
 </head>
 <body>
@@ -94,16 +89,17 @@
 </div>
 
 <header class="no-print">
-  <span>🎓 ミチ塾【先生用】</span>
   <div class="row">
-    <span id="headerAuthLabel" style="font-size:11px; background:rgba(255,255,255,0.16); padding:3px 8px; border-radius:999px;">未ログイン</span>
-    <span id="syncBadge" style="font-size:11px; background:rgba(255,255,255,0.16); padding:3px 8px; border-radius:999px;">同期オフ</span>
-    <button id="menuBtn" style="display:none;" onclick="openScreen('menuScreen')">メニュー</button>
+    <button id="menuBtn" style="display:none;" onclick="openScreen('menuScreen')">◀ メニュー</button>
+    <span id="headerTitle">🎓 ミチ塾【先生用】</span>
+  </div>
+  <div class="row">
+    <span id="syncBadge" style="font-size:11px; background:rgba(255,255,255,0.16); padding:3px 7px; border-radius:999px;">同期オフ</span>
     <button id="logoutBtn" style="display:none;" onclick="logoutTeacher()">ログアウト</button>
-    <button id="printBtn" style="display:none;" onclick="window.print()">🖨️ 印刷/PDF</button>
   </div>
 </header>
 
+<!-- 認証画面 -->
 <section id="authScreen" class="screen active">
   <div class="auth-wrap">
     <div class="card">
@@ -112,7 +108,6 @@
         <button class="btn btn-sub" id="authTabRegister" style="flex:1;" onclick="switchAuthTab('register')">初回新規登録</button>
         <button class="btn btn-sub" id="authTabReset" style="flex:1;" onclick="switchAuthTab('reset')">ID/パスリセット</button>
       </div>
-
       <div id="authPaneLogin">
         <div class="card-title"><span>教員ログイン</span></div>
         <input id="loginId" placeholder="ユーザー名（ID・例：sensei_a）">
@@ -120,7 +115,6 @@
         <input id="loginRoom" placeholder="合言葉（例：michi123）">
         <button class="btn btn-blue" style="width:100%;" onclick="loginTeacher()">ログイン</button>
       </div>
-
       <div id="authPaneRegister" style="display:none;">
         <div class="card-title"><span>教員新規登録（管理人承認制）</span></div>
         <input id="regId" placeholder="ユーザー名（ID・例：sensei_b）">
@@ -133,7 +127,6 @@
         </label>
         <button class="btn btn-green" style="width:100%;" onclick="registerTeacher()">登録申請する</button>
       </div>
-
       <div id="authPaneReset" style="display:none;">
         <div class="card-title"><span>ID確認・パスワードリセット</span></div>
         <input id="rstRoom" placeholder="登録済みの合言葉">
@@ -150,35 +143,162 @@
   </div>
 </section>
 
+<!-- メニュー画面 -->
 <section id="menuScreen" class="screen">
   <div class="card">
     <div class="card-title">
       <span id="menuGreeting">先生メニュー</span>
       <span id="menuRoomBadge" class="badge-ok">合言葉: 未設定</span>
     </div>
-    <div class="status" id="menuApprovalInfo">承認状態を確認中</div>
+    <div class="status" id="menuApprovalInfo" style="margin-bottom:8px;">承認状態を確認中</div>
+    <div class="row">
+      <input id="roomIdInput" placeholder="合言葉（例：michi123）" style="margin:0;">
+      <button class="btn btn-green" style="white-space:nowrap;" onclick="openTeacherVoiceRoom()">待機開始</button>
+      <button class="btn btn-sub" id="muteBtn" style="display:none; white-space:nowrap;" onclick="toggleMute()">消音</button>
+    </div>
+    <div class="status" id="callStatus" style="margin-top:5px;">合言葉を入れて「待機開始」すると通話＋DM/課題/名簿同期</div>
+    <audio id="remoteAudio" autoplay playsinline></audio>
   </div>
 
   <div class="menu-grid">
-    <button class="menu-tile" onclick="openBoardWorkspace()">
-      <h3>📓 ノート型授業ボードへ</h3>
-      <p>7mm・30行ノート、カメラ反映、手ぶれ補正、右パネルで課題/採点/DM</p>
+    <button class="menu-tile" onclick="openScreen('boardScreen')">
+      <h3>📓 授業ボード</h3>
+      <p>ノート・カメラ・ペン・全画面専用</p>
     </button>
-    <button class="menu-tile" onclick="openBoardWorkspace('hw')">
-      <h3>📝 課題作成・採点（先生専用）</h3>
-      <p>課題の配信、生徒の提出物確認、点数・◎○△×・コメント保存</p>
+    <button class="menu-tile" onclick="openScreen('hwScreen')">
+      <h3>📝 課題作成・採点</h3>
+      <p>配信・提出物確認・採点専用</p>
     </button>
-    <button class="menu-tile" onclick="openBoardWorkspace('dm')">
-      <h3>💬 DM一覧（登録人数ぶん）</h3>
-      <p>登録されている先生・生徒ごとに1対1でメッセージ送受信</p>
+    <button class="menu-tile" onclick="openScreen('dmScreen')">
+      <h3>💬 DM一覧</h3>
+      <p>先生・生徒ごとの個別メッセージ</p>
+    </button>
+    <button class="menu-tile" onclick="openScreen('probScreen')">
+      <h3>📄 問題取込</h3>
+      <p>テキスト・写真・PDFをノートへ</p>
+    </button>
+    <button class="menu-tile" onclick="openScreen('rosterScreen')">
+      <h3>👤 登録・共有・同期ログ</h3>
+      <p>生徒管理・共有コード・同期ログ</p>
     </button>
     <button class="menu-tile" onclick="openScreen('adminScreen')">
-      <h3>🛡️ 承認・登録・リセット管理</h3>
-      <p>教員承認（管理人承認＝全員承認扱い）、生徒登録、仮リセットコード発行</p>
+      <h3>🛡️ 承認・リセット管理</h3>
+      <p>教員承認・仮リセットコード発行</p>
     </button>
   </div>
 </section>
 
+<!-- 授業ボード専用画面 -->
+<section id="boardScreen" class="screen">
+  <section class="stage-card">
+    <div class="toolbar no-print">
+      <button class="btn btn-blue active" id="tab-camera" onclick="switchViewMode('camera')">📷 カメラ</button>
+      <button class="btn btn-sub" id="tab-whiteboard" onclick="switchViewMode('whiteboard')">📓 ノート</button>
+      <button class="btn btn-green" onclick="startBoardCamera()">カメラ起動</button>
+      <button class="btn btn-red" onclick="stopBoardCamera()">停止</button>
+      <button class="btn btn-warn" onclick="captureCameraAsProblem()">📥 問題取込</button>
+      <button class="btn btn-sub" onclick="saveBoardSnapshot()">💾 保存</button>
+      <button class="btn btn-sub" onclick="toggleFullscreenBoard()">⛶ 全画面</button>
+      <button class="btn btn-sub" onclick="window.print()">🖨️ 印刷</button>
+    </div>
+    <div class="toolbar no-print">
+      <button class="btn btn-sub" onclick="prevPage()">◀</button>
+      <span class="status" id="pageIndicator" style="font-weight:bold; color:#0f172a;">1/1</span>
+      <button class="btn btn-sub" onclick="nextPage()">▶</button>
+      <button class="btn btn-blue" onclick="addNewPage()">＋新頁</button>
+      <button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
+      <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button>
+      <button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button>
+      <button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button>
+      <button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消ゴム</button>
+      <button class="btn btn-warn" id="pen-pointer" onclick="setPen('pointer')">👉</button>
+      <button class="btn btn-sub" id="size-thin" onclick="setPenSize('thin')">細</button>
+      <button class="btn btn-sub active" id="size-med" onclick="setPenSize('med')">中</button>
+      <button class="btn btn-sub" id="size-thick" onclick="setPenSize('thick')">太</button>
+      <button class="btn btn-sub" id="stabilizeToggle" onclick="toggleStabilize()">補正:ON</button>
+      <button class="btn btn-sub" onclick="clearCurrentPageStrokes()">消去</button>
+      <button class="btn btn-sub" onclick="adjustZoom(-0.2)">－</button>
+      <button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button>
+      <button class="btn btn-sub" onclick="adjustZoom(0.2)">＋</button>
+    </div>
+    <div class="board-stage" id="boardStage">
+      <div class="board-zoom-layer" id="zoomLayer"><canvas id="boardCanvas"></canvas></div>
+      <div class="pip-cam no-print" id="pipCam"><video id="camVideo" autoplay playsinline muted></video></div>
+    </div>
+  </section>
+</section>
+
+<!-- 課題作成・採点専用画面 -->
+<section id="hwScreen" class="screen">
+  <div class="card">
+    <div class="card-title"><span>📝 課題作成・配信</span></div>
+    <div class="row"><select id="hwTargetSelect"></select><input id="hwTitleInput" placeholder="課題タイトル"></div>
+    <textarea id="hwDescInput" placeholder="課題内容・提出条件"></textarea>
+    <button class="btn btn-blue" style="width:100%;" onclick="createHomework()">課題を作成して配信</button>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>📋 提出一覧・採点（先生専用）</span></div>
+    <div id="teacherHwList"></div>
+  </div>
+</section>
+
+<!-- DM専用画面 -->
+<section id="dmScreen" class="screen">
+  <div class="card">
+    <div class="card-title"><span id="dmRosterCount">💬 DM</span></div>
+    <div class="status">登録先生</div>
+    <div class="dm-chips" id="dmTeacherChips"></div>
+    <div class="status">登録生徒</div>
+    <div class="dm-chips" id="dmStudentChips"></div>
+    <div class="status" id="dmActiveTargetLabel" style="font-weight:bold; color:#0f172a; margin-bottom:6px;">相手未選択</div>
+    <div class="dm-box" id="dmList"></div>
+    <div class="row"><input id="dmInput" placeholder="DMメッセージ" style="margin:0;"><button class="btn btn-blue" style="white-space:nowrap;" onclick="sendDM()">送信</button></div>
+  </div>
+</section>
+
+<!-- 問題取込専用画面 -->
+<section id="probScreen" class="screen">
+  <div class="card">
+    <div class="card-title"><span>📄 問題取込（ノートに反映）</span></div>
+    <textarea id="problemTextInput" placeholder="問題文を入力"></textarea>
+    <div class="row">
+      <button class="btn btn-blue" style="flex:1;" onclick="applyTextProblem()">テキスト貼付</button>
+      <button class="btn btn-sub" style="flex:1;" onclick="clearProblem()">消去</button>
+    </div>
+    <div class="status" style="margin-top:8px;">画像ファイル</div>
+    <input type="file" id="problemImgFile" accept="image/*" onchange="loadProblemFile(event)">
+    <div class="status">PDFファイル（1ページ目）</div>
+    <input type="file" id="problemPdfFile" accept="application/pdf,.pdf" onchange="loadProblemFile(event)">
+    <div class="status" id="problemLoadStatus" style="margin-top:4px; font-weight:bold;">未取込</div>
+    <button class="btn btn-green" style="width:100%; margin-top:8px;" onclick="openScreen('boardScreen')">📓 ノートで確認する</button>
+  </div>
+</section>
+
+<!-- 登録・共有・同期ログ専用画面 -->
+<section id="rosterScreen" class="screen">
+  <div class="card">
+    <div class="card-title"><span>👤 生徒登録・メモ</span><button class="btn btn-sub" onclick="addStudent()">＋生徒</button></div>
+    <div class="row"><select id="studentSelect" onchange="switchStudent()"></select><input id="filterInput" placeholder="検索" oninput="renderNotes()"></div>
+    <div class="row"><input id="memoInput" placeholder="指導メモ" style="margin:0;"><button class="btn" style="white-space:nowrap;" onclick="addMemo()">追加</button></div>
+    <div id="memoList"></div>
+    <div id="boardList"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>🤝 共有コード</span></div>
+    <div class="row"><button class="btn" style="flex:1;" onclick="genShare(false)">この生徒</button><button class="btn btn-sub" style="flex:1;" onclick="genShare(true)">全データ</button></div>
+    <textarea id="shareBox" placeholder="共有コード"></textarea>
+    <div class="row"><button class="btn btn-sub" style="flex:1;" onclick="copyShare()">コピー</button><button class="btn btn-warn" style="flex:1;" onclick="importShare()">合体</button></div>
+  </div>
+  <div class="card">
+    <div class="card-title">
+      <span>📡 同期ログ</span>
+      <button class="btn btn-sub" style="padding:3px 7px; font-size:11px;" onclick="broadcastRosterSync()">今すぐ同期</button>
+    </div>
+    <div id="syncLogBox" class="log-box"></div>
+  </div>
+</section>
+
+<!-- 承認・リセット管理専用画面 -->
 <section id="adminScreen" class="screen">
   <div class="card">
     <div class="card-title"><span>🛡️ 教員承認待ち（管理人承認＝教員全員承認扱い）</span></div>
@@ -192,7 +312,7 @@
         <option value="teacher">教員</option>
       </select>
       <input id="resetTargetIdInput" placeholder="対象ID（例：seito_a）" style="flex:1.2;">
-      <button class="btn btn-warn" onclick="issueResetCode()">発行</button>
+      <button class="btn btn-warn" style="white-space:nowrap;" onclick="issueResetCode()">発行</button>
     </div>
     <div id="issuedResetList"></div>
   </div>
@@ -202,147 +322,14 @@
   </div>
 </section>
 
-<section id="boardScreen" class="screen" style="padding:0; overflow:hidden;">
-  <div class="workspace">
-    <section class="stage-card">
-      <div class="toolbar no-print">
-        <button class="btn btn-blue active" id="tab-camera" onclick="switchViewMode('camera')">📷 カメラ反映</button>
-        <button class="btn btn-sub" id="tab-whiteboard" onclick="switchViewMode('whiteboard')">📓 ノート(7mm・30行)</button>
-        <button class="btn btn-green" onclick="startBoardCamera()">カメラ起動</button>
-        <button class="btn btn-red" onclick="stopBoardCamera()">カメラ停止</button>
-        <button class="btn btn-warn" onclick="captureCameraAsProblem()">📥 カメラを問題取込</button>
-        <button class="btn btn-sub" onclick="saveBoardSnapshot()">💾 保存</button>
-        <button class="btn btn-sub" onclick="toggleFullscreenBoard()">⛶ 全画面</button>
-      </div>
-      <div class="toolbar no-print">
-        <button class="btn btn-sub" onclick="prevPage()">◀ 前頁</button>
-        <span class="status" id="pageIndicator" style="font-weight:bold; color:#0f172a;">1 / 1 頁</span>
-        <button class="btn btn-sub" onclick="nextPage()">次頁 ▶</button>
-        <button class="btn btn-blue" onclick="addNewPage()">＋新頁</button>
-        <button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
-        <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button>
-        <button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button>
-        <button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button>
-        <button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消しゴム</button>
-        <button class="btn btn-warn" id="pen-pointer" onclick="setPen('pointer')">👉 ポインター</button>
-        <button class="btn btn-sub" id="size-thin" onclick="setPenSize('thin')">細</button>
-        <button class="btn btn-sub active" id="size-med" onclick="setPenSize('med')">中</button>
-        <button class="btn btn-sub" id="size-thick" onclick="setPenSize('thick')">太</button>
-        <button class="btn btn-sub" id="stabilizeToggle" onclick="toggleStabilize()">手ぶれ補正: ON</button>
-        <button class="btn btn-sub" onclick="clearCurrentPageStrokes()">頁消去</button>
-        <button class="btn btn-sub" onclick="adjustZoom(-0.2)">－</button>
-        <button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button>
-        <button class="btn btn-sub" onclick="adjustZoom(0.2)">＋</button>
-      </div>
-      <div class="board-stage" id="boardStage">
-        <div class="board-zoom-layer" id="zoomLayer"><canvas id="boardCanvas"></canvas></div>
-        <div class="pip-cam no-print" id="pipCam"><video id="camVideo" autoplay playsinline muted></video></div>
-      </div>
-    </section>
-
-    <aside class="side-col no-print">
-      <div class="card" style="padding:6px;">
-        <div class="row" style="margin-bottom:4px;">
-          <input id="roomIdInput" placeholder="合言葉（例：michi123）" style="margin:0;">
-          <button class="btn btn-green" onclick="openTeacherVoiceRoom()">待機</button>
-          <button class="btn btn-sub" id="muteBtn" style="display:none;" onclick="toggleMute()">消音</button>
-        </div>
-        <div class="status" id="callStatus">合言葉で「待機」すると通話＋DM/課題同期</div>
-        <audio id="remoteAudio" autoplay playsinline></audio>
-      </div>
-
-      <div class="side-tabs">
-        <button class="btn btn-blue active" id="stab-hw" onclick="switchSideTab('hw')">📝 課題/採点</button>
-        <button class="btn btn-sub" id="stab-dm" onclick="switchSideTab('dm')">💬 DM</button>
-        <button class="btn btn-sub" id="stab-prob" onclick="switchSideTab('prob')">📄 問題</button>
-        <button class="btn btn-sub" id="stab-memo" onclick="switchSideTab('memo')">👤 登録/共有</button>
-      </div>
-
-      <div class="side-panel active" id="spanel-hw">
-        <div class="card">
-          <div class="card-title"><span>📝 課題作成・配信</span></div>
-          <div class="row"><select id="hwTargetSelect"></select><input id="hwTitleInput" placeholder="課題タイトル"></div>
-          <textarea id="hwDescInput" placeholder="課題内容・提出条件"></textarea>
-          <button class="btn btn-blue" style="width:100%;" onclick="createHomework()">課題を作成して配信</button>
-        </div>
-        <div class="card">
-          <div class="card-title"><span>📋 提出一覧・採点（先生専用）</span></div>
-          <div id="teacherHwList"></div>
-        </div>
-      </div>
-
-      <div class="side-panel" id="spanel-dm">
-        <div class="card">
-          <div class="card-title"><span id="dmRosterCount">💬 DM</span></div>
-          <div class="status">登録先生</div>
-          <div class="dm-chips" id="dmTeacherChips"></div>
-          <div class="status">登録生徒</div>
-          <div class="dm-chips" id="dmStudentChips"></div>
-          <div class="status" id="dmActiveTargetLabel" style="font-weight:bold; color:#0f172a;">相手未選択</div>
-          <div class="dm-box" id="dmList"></div>
-          <div class="row"><input id="dmInput" placeholder="DMメッセージ" style="margin:0;"><button class="btn btn-blue" onclick="sendDM()">送信</button></div>
-        </div>
-      </div>
-
-      <div class="side-panel" id="spanel-prob">
-        <div class="card">
-          <div class="card-title"><span>📄 問題取込</span></div>
-          <textarea id="problemTextInput" placeholder="問題文を入力"></textarea>
-          <div class="row"><button class="btn btn-blue" style="flex:1;" onclick="applyTextProblem()">テキスト貼付</button><button class="btn btn-sub" style="flex:1;" onclick="clearProblem()">消去</button></div>
-          <input type="file" id="problemImgFile" accept="image/*" onchange="loadProblemFile(event)">
-          <input type="file" id="problemPdfFile" accept="application/pdf,.pdf" onchange="loadProblemFile(event)">
-          <div class="status" id="problemLoadStatus">未取込</div>
-        </div>
-      </div>
-
-      <div class="side-panel" id="spanel-memo">
-        <div class="card">
-          <div class="card-title"><span>👤 生徒登録・メモ</span><button class="btn btn-sub" onclick="addStudent()">＋生徒</button></div>
-          <div class="row"><select id="studentSelect" onchange="switchStudent()"></select><input id="filterInput" placeholder="検索" oninput="renderNotes()"></div>
-          <div class="row"><input id="memoInput" placeholder="指導メモ" style="margin:0;"><button class="btn" onclick="addMemo()">追加</button></div>
-          <div id="memoList"></div>
-          <div id="boardList"></div>
-        </div>
-        <div class="card">
-          <div class="card-title"><span>🤝 共有コード</span></div>
-          <div class="row"><button class="btn" style="flex:1;" onclick="genShare(false)">この生徒</button><button class="btn btn-sub" style="flex:1;" onclick="genShare(true)">全データ</button></div>
-          <textarea id="shareBox" placeholder="共有コード"></textarea>
-          <div class="row"><button class="btn btn-sub" style="flex:1;" onclick="copyShare()">コピー</button><button class="btn btn-warn" style="flex:1;" onclick="importShare()">合体</button></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>📡 同期ログ</span>
-          <button class="btn btn-sub" style="padding:3px 7px; font-size:11px;" onclick="broadcastRosterSync()">今すぐ同期</button>
-        </div>
-        <div id="syncLogBox" class="log-box"></div>
-      </div>
-    </aside>
-  </div>
-</section>
-
 <script>
 if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
 
 const AUTH_KEY = "michi_auth_v1";
 const DATA_KEY = "michi_teacher_data_v1";
 
-let authState = {
-  sessionTeacherId: null,
-  teachers: {},
-  students: {},
-  resetCodes: [],
-  resetLogs: []
-};
-
-let data = {
-  cur: "生徒A",
-  students: { "生徒A": { memos: [], boards: [] }, "生徒B": { memos: [], boards: [] } },
-  dmTarget: { role: "student", name: "生徒A" },
-  homeworks: [],
-  dmThreads: {}
-};
+let authState = { sessionTeacherId: null, teachers: {}, students: {}, resetCodes: [], resetLogs: [] };
+let data = { cur: "生徒A", students: { "生徒A": { memos: [], boards: [] }, "生徒B": { memos: [], boards: [] } }, dmTarget: { role: "student", name: "生徒A" }, homeworks: [], dmThreads: {} };
 
 const syncLogs = [];
 const pendingOutbox = [];
@@ -358,11 +345,6 @@ function renderSyncLogs(){
   box.innerHTML = syncLogs.length
     ? syncLogs.map(l=>`<div class="log-row"><span>[${l.time}]</span> <strong>${l.level}</strong> ${l.text}</div>`).join('')
     : '<div class="status">同期ログはまだありません</div>';
-}
-function mergeRoster(targetTeachers, targetStudents, incomingTeachers=[], incomingStudents=[]){
-  const tSet = new Set(targetTeachers); incomingTeachers.forEach(t=>{if(t)tSet.add(t);});
-  const sSet = new Set(targetStudents); incomingStudents.forEach(s=>{if(s)sSet.add(s);});
-  return { teachers: Array.from(tSet), students: Array.from(sSet) };
 }
 function flushOutbox(conn, labelPrefix='再送'){
   if(!conn||!conn.open||!pendingOutbox.length) return;
@@ -390,7 +372,7 @@ function loadAll(){
   const curT=currentTeacher();
   if(curT){
     document.getElementById('roomIdInput').value=curT.room||'';
-    updateHeaderAuth(); openScreen('menuScreen'); renderMenu();
+    updateHeaderAuth(); openScreen('menuScreen');
   }else{
     openScreen('authScreen');
   }
@@ -400,16 +382,35 @@ function saveAuth(){ try{ localStorage.setItem(AUTH_KEY, JSON.stringify(authStat
 function saveData(){ try{ localStorage.setItem(DATA_KEY, JSON.stringify(data)); }catch(e){} }
 function currentTeacher(){ return authState.sessionTeacherId?authState.teachers[authState.sessionTeacherId]:null; }
 
+const SCREEN_TITLES = {
+  authScreen: '🎓 ミチ塾【先生用】',
+  menuScreen: '🎓 ミチ塾 メニュー',
+  boardScreen: '📓 授業ボード',
+  hwScreen: '📝 課題作成・採点',
+  dmScreen: '💬 DM一覧',
+  probScreen: '📄 問題取込',
+  rosterScreen: '👤 登録・共有・ログ',
+  adminScreen: '🛡️ 承認・リセット管理'
+};
 function openScreen(id){
-  ['authScreen','menuScreen','adminScreen','boardScreen'].forEach(s=>document.getElementById(s).classList.toggle('active',s===id));
+  document.body.classList.remove('board-fullscreen');
+  document.getElementById('laserDot').style.display='none';
+  Object.keys(SCREEN_TITLES).forEach(s=>document.getElementById(s).classList.toggle('active',s===id));
+  document.getElementById('headerTitle').textContent = SCREEN_TITLES[id] || 'ミチ塾';
+  const isLoggedIn = !!currentTeacher();
+  document.getElementById('menuBtn').style.display = (isLoggedIn && id !== 'menuScreen') ? 'inline-block' : 'none';
+  document.getElementById('logoutBtn').style.display = isLoggedIn ? 'inline-block' : 'none';
+
   if(id==='menuScreen') renderMenu();
   if(id==='adminScreen') renderAdminScreen();
-  if(id==='boardScreen'){ renderAllSide(); renderSyncLogs(); setTimeout(applyTransform,50); }
+  if(id==='hwScreen'){ renderRosterSelectors(); renderHomeworkTeacher(); }
+  if(id==='dmScreen') renderDMView();
+  if(id==='rosterScreen'){ renderRosterSelectors(); renderNotes(); renderSyncLogs(); }
+  if(id==='boardScreen'){ setTimeout(applyTransform,50); renderBoard(); }
 }
 function updateHeaderAuth(){
   const t=currentTeacher();
-  document.getElementById('headerAuthLabel').textContent=t?`${t.name} (${t.id})${t.isAdmin?'・管理人':''}`:'未ログイン';
-  ['menuBtn','logoutBtn','printBtn'].forEach(id=>document.getElementById(id).style.display=t?'inline-block':'none');
+  document.getElementById('logoutBtn').style.display=t?'inline-block':'none';
 }
 function switchAuthTab(tab){ ['login','register','reset'].forEach(k=>{ document.getElementById(`authTab${k[0].toUpperCase()+k.slice(1)}`).className=k===tab?'btn btn-blue active':'btn btn-sub'; document.getElementById(`authPane${k[0].toUpperCase()+k.slice(1)}`).style.display=k===tab?'block':'none'; }); }
 function isTeacherApproved(t){
@@ -485,23 +486,23 @@ function issueResetCode(){
   authState.resetCodes.unshift(entry); saveAuth(); renderAdminScreen(); broadcastData({type:'reset_code_issued',entry},`再設定コード:${targetId}`);
 }
 
-function openBoardWorkspace(tab){ openScreen('boardScreen'); if(tab) switchSideTab(tab); }
-function switchSideTab(tab){ ['hw','dm','prob','memo'].forEach(k=>{ document.getElementById(`stab-${k}`).className=k===tab?'btn btn-blue active':'btn btn-sub'; document.getElementById(`spanel-${k}`).classList.toggle('active',k===tab); }); }
-
-function renderAllSide(){
+function renderRosterSelectors(){
+  const sNames=Object.keys(data.students);
+  const sSel=document.getElementById('studentSelect'), hwSel=document.getElementById('hwTargetSelect');
+  if(sSel){ sSel.innerHTML=''; sNames.forEach(n=>{ const o=document.createElement('option');o.value=n;o.textContent=n;if(n===data.cur)o.selected=true;sSel.appendChild(o); }); }
+  if(hwSel){ hwSel.innerHTML='<option value="ALL">全員へ配信</option>'; sNames.forEach(n=>{ const o2=document.createElement('option');o2.value=n;o2.textContent=`${n} 宛`;hwSel.appendChild(o2); }); }
+}
+function renderDMView(){
   const tList=Object.values(authState.teachers);
   const sNames=Object.keys(data.students);
   document.getElementById('dmRosterCount').textContent=`💬 DM（先生${tList.length}・生徒${sNames.length}）`;
   document.getElementById('dmTeacherChips').innerHTML=tList.map(t=>`<button class="dm-chip ${data.dmTarget.role==='teacher'&&data.dmTarget.name===t.name?'active':''}" onclick="selectDmTarget('teacher','${t.name.replace(/'/g,"\\'")}')">${t.name}</button>`).join('');
   document.getElementById('dmStudentChips').innerHTML=sNames.map(n=>`<button class="dm-chip ${data.dmTarget.role==='student'&&data.dmTarget.name===n?'active':''}" onclick="selectDmTarget('student','${n.replace(/'/g,"\\'")}')">${n}</button>`).join('');
-  const sSel=document.getElementById('studentSelect'), hwSel=document.getElementById('hwTargetSelect');
-  sSel.innerHTML=''; hwSel.innerHTML='<option value="ALL">全員へ配信</option>';
-  sNames.forEach(n=>{ const o=document.createElement('option');o.value=n;o.textContent=n;if(n===data.cur)o.selected=true;sSel.appendChild(o); const o2=document.createElement('option');o2.value=n;o2.textContent=`${n} 宛`;hwSel.appendChild(o2); });
-  renderNotes(); renderHomeworkTeacher(); renderDM();
+  renderDM();
 }
-function selectDmTarget(role,name){ data.dmTarget={role,name}; saveData(); renderAllSide(); }
+function selectDmTarget(role,name){ data.dmTarget={role,name}; saveData(); renderDMView(); }
 function switchStudent(){ data.cur=document.getElementById('studentSelect').value; saveData(); renderNotes(); }
-function addStudent(){ const n=prompt('生徒名（例：生徒C）:'); if(!n||!n.trim()) return; data.students[n.trim()]=data.students[n.trim()]||{memos:[],boards:[]}; data.cur=n.trim(); saveData(); renderAllSide(); broadcastRosterSync(); }
+function addStudent(){ const n=prompt('生徒名（例：生徒C）:'); if(!n||!n.trim()) return; data.students[n.trim()]=data.students[n.trim()]||{memos:[],boards:[]}; data.cur=n.trim(); saveData(); renderRosterSelectors(); renderNotes(); broadcastRosterSync(); }
 function addMemo(){ const i=document.getElementById('memoInput'); if(!i.value.trim()) return; data.students[data.cur].memos.push(i.value.trim()); i.value=''; saveData(); renderNotes(); }
 function renderNotes(){ const q=(document.getElementById('filterInput').value||'').toLowerCase(); const rec=data.students[data.cur]||{memos:[],boards:[]}; document.getElementById('memoList').innerHTML=(rec.memos||[]).filter(m=>!q||m.toLowerCase().includes(q)).slice().reverse().map(m=>`<div class="note-item">・${m}</div>`).join('')||'<div class="status">メモなし</div>'; document.getElementById('boardList').innerHTML=(rec.boards||[]).slice().reverse().map(b=>`<div class="note-item"><div class="status">${b.date}</div><img class="note-img" src="${b.img}"></div>`).join(''); }
 
@@ -560,14 +561,14 @@ function pushUndo(p){const snap=document.createElement('canvas');snap.width=NOTE
 function undoStroke(){const p=pages[pageIdx];if(!p.undoStack.length)return;const prev=p.undoStack.pop();const c=p.stroke.getContext('2d');c.clearRect(0,0,NOTE_W,NOTE_H);c.drawImage(prev,0,0);renderBoard();}
 let pages=[createPage()],pageIdx=0,viewMode='whiteboard',activePen='#0f172a',penSizeKey='med',stabilizeOn=true,zoomScale=1.0,panX=0,panY=0,camStream=null,rafId=null,drawing=false,lastPt=null,smoothPt=null,strokeMoved=false,isStartingCam=false,laserHideTimer=null;
 const activePointers=new Map();let pinchStartDist=0,pinchStartZoom=1.0,pinchStartCenter=null,pinchStartPan={x:0,y:0};
-function fitCanvasSize(){const r=boardStage.getBoundingClientRect(),ratio=NOTE_W/NOTE_H;let w=r.width-16,h=w/ratio;if(h>r.height-16){h=r.height-16;w=h*ratio;}zoomLayer.style.width=`${Math.max(240,w)}px`;zoomLayer.style.height=`${Math.max(320,h)}px`;}
+function fitCanvasSize(){const r=boardStage.getBoundingClientRect(),ratio=NOTE_W/NOTE_H;let w=r.width-12,h=w/ratio;if(h>r.height-12){h=r.height-12;w=h*ratio;}zoomLayer.style.width=`${Math.max(220,w)}px`;zoomLayer.style.height=`${Math.max(300,h)}px`;}
 function applyTransform(){fitCanvasSize();zoomScale=Math.max(0.6,Math.min(2.6,Number(zoomScale.toFixed(2))));zoomLayer.style.transform=`translate(${panX}px,${panY}px) scale(${zoomScale})`;document.getElementById('zoomLabel').textContent=`${Math.round(zoomScale*100)}%`;}
 function adjustZoom(d){zoomScale+=d;applyTransform();}
 function resetView(){zoomScale=1.0;panX=0;panY=0;applyTransform();}
 boardStage.addEventListener('wheel',e=>{e.preventDefault();adjustZoom(e.deltaY<0?0.15:-0.15);},{passive:false});
 window.addEventListener('resize',applyTransform);
-function toggleStabilize(){stabilizeOn=!stabilizeOn;document.getElementById('stabilizeToggle').textContent=`手ぶれ補正: ${stabilizeOn?'ON':'OFF'}`;}
-function updatePageUI(){document.getElementById('pageIndicator').textContent=`${pageIdx+1} / ${pages.length} 頁`;document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`;}
+function toggleStabilize(){stabilizeOn=!stabilizeOn;document.getElementById('stabilizeToggle').textContent=`補正:${stabilizeOn?'ON':'OFF'}`;}
+function updatePageUI(){document.getElementById('pageIndicator').textContent=`${pageIdx+1}/${pages.length}`;document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`;}
 function addNewPage(){pages.push(createPage());pageIdx=pages.length-1;updatePageUI();renderBoard();}
 function prevPage(){if(pageIdx>0){pageIdx--;updatePageUI();renderBoard();}}
 function nextPage(){if(pageIdx<pages.length-1){pageIdx++;updatePageUI();renderBoard();}}
@@ -576,7 +577,7 @@ function drawNotePaper(ctx,pNum){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,NOTE_W
 function renderBoard(){const ctx=boardCanvas.getContext('2d'),p=pages[pageIdx];drawNotePaper(ctx,pageIdx+1);if(p.problemImg){const iw=NOTE_W-180,ih=Math.min(420,(p.problemImg.height/p.problemImg.width)*iw);ctx.drawImage(p.problemImg,130,76,iw,ih);}if(p.problemText){ctx.fillStyle='#0f172a';ctx.font='bold 28px "Hiragino Sans",sans-serif';p.problemText.split('\n').slice(0,4).forEach((ln,i)=>ctx.fillText(`【問】${ln}`,130,118+i*42));}ctx.drawImage(p.stroke,0,0);}
 function applyTextProblem(){pages[pageIdx].problemText=document.getElementById('problemTextInput').value.trim();document.getElementById('problemLoadStatus').textContent='テキスト取込済';renderBoard();}
 function clearProblem(){pages[pageIdx].problemText='';pages[pageIdx].problemImg=null;document.getElementById('problemLoadStatus').textContent='未取込';renderBoard();}
-async function loadProblemFile(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){if(!window.pdfjsLib)return;const buf=await f.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;const pg=await pdf.getPage(1);const vp=pg.getViewport({scale:1.6});const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height;await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;const img=new Image();img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');renderBoard();};img.src=tmp.toDataURL('image/jpeg',0.88);return;}const img=new Image();img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');renderBoard();};img.src=URL.createObjectURL(f);}
+async function loadProblemFile(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){if(!window.pdfjsLib)return;const buf=await f.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;const pg=await pdf.getPage(1);const vp=pg.getViewport({scale:1.6});const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height;await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;const img=new Image();img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');document.getElementById('problemLoadStatus').textContent='PDF取込済';renderBoard();};img.src=tmp.toDataURL('image/jpeg',0.88);return;}const img=new Image();img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');document.getElementById('problemLoadStatus').textContent='画像取込済';renderBoard();};img.src=URL.createObjectURL(f);}
 function captureCameraAsProblem(){const v=document.getElementById('camVideo');if(!camStream||v.readyState<2){alert('先にカメラを起動してね');return;}const tmp=document.createElement('canvas');tmp.width=v.videoWidth||1280;tmp.height=v.videoHeight||720;tmp.getContext('2d').drawImage(v,0,0);const img=new Image();img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');renderBoard();};img.src=tmp.toDataURL('image/jpeg',0.85);}
 function showLaser(x,y){clearTimeout(laserHideTimer);laserDot.style.left=`${x}px`;laserDot.style.top=`${y}px`;laserDot.style.display='block';laserHideTimer=setTimeout(()=>laserDot.style.display='none',1200);}
 function getPoint(e){const r=boardCanvas.getBoundingClientRect();return{x:((e.clientX-r.left)/Math.max(1,r.width))*NOTE_W,y:((e.clientY-r.top)/Math.max(1,r.height))*NOTE_H};}
@@ -594,7 +595,7 @@ function loopCameraBoard(){const v=document.getElementById('camVideo');if(!camSt
 function saveBoardSnapshot(){if(viewMode==='whiteboard')renderBoard();const now=new Date();data.students[data.cur].boards.push({date:`${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} P.${pageIdx+1}`,img:boardCanvas.toDataURL('image/jpeg',0.72)});saveData();renderNotes();alert('保存しました！');}
 function genShare(all){document.getElementById('shareBox').value=JSON.stringify(all?{type:'all',teachers:authState.teachers,students:data.students,homeworks:data.homeworks,dmThreads:data.dmThreads,resetCodes:authState.resetCodes}:{type:'one',name:data.cur,rec:data.students[data.cur]});}
 function copyShare(){const b=document.getElementById('shareBox');b.select();document.execCommand('copy');alert('コピーしました！');}
-function importShare(){try{const p=JSON.parse(document.getElementById('shareBox').value);if(p.teachers)Object.assign(authState.teachers,p.teachers);if(p.resetCodes)authState.resetCodes=p.resetCodes;if(p.homeworks)data.homeworks=p.homeworks;if(p.dmThreads)Object.assign(data.dmThreads,p.dmThreads);if(p.type==='one'){data.students[p.name]=p.rec;}else if(p.type==='all'&&p.students){Object.assign(data.students,p.students);}saveAuth();saveData();renderAllSide();alert('合体しました！');}catch(e){alert('コード形式が正しくありません');}}
+function importShare(){try{const p=JSON.parse(document.getElementById('shareBox').value);if(p.teachers)Object.assign(authState.teachers,p.teachers);if(p.resetCodes)authState.resetCodes=p.resetCodes;if(p.homeworks)data.homeworks=p.homeworks;if(p.dmThreads)Object.assign(data.dmThreads,p.dmThreads);if(p.type==='one'){data.students[p.name]=p.rec;}else if(p.type==='all'&&p.students){Object.assign(data.students,p.students);}saveAuth();saveData();renderRosterSelectors();renderNotes();alert('合体しました！');}catch(e){alert('コード形式が正しくありません');}}
 
 /* PeerJS 同期 */
 let peer=null,localAudioStream=null,isMuted=false;
@@ -607,12 +608,12 @@ function broadcastRosterSync(){
   dataConns.forEach(c=>{ if(c&&c.open){ c.send(payload); flushOutbox(c,'再送'); sent++; } });
   pushSyncLog('名簿同期',`先生${teacherNames.length}人・生徒${studentNames.length}人を${sent}接続へ送信`);
 }
-function handleIncomingSync(payload, conn){
+function handleIncomingSync(payload){
   if(!payload||!payload.type) return;
   if(payload.type==='register_student'&&payload.studentName){
     data.students[payload.studentName]=data.students[payload.studentName]||{memos:[],boards:[]};
     if(payload.account) authState.students[payload.studentName]=payload.account;
-    saveAuth(); saveData(); renderAllSide();
+    saveAuth(); saveData(); renderRosterSelectors();
     pushSyncLog('受信',`生徒登録:${payload.studentName}`);
     broadcastRosterSync();
   }else if(payload.type==='dm'&&payload.msg){
@@ -642,7 +643,7 @@ async function openTeacherVoiceRoom(){
     peer.on('connection',conn=>{
       dataConns.set(conn.peer,conn);
       conn.on('open',()=>{ pushSyncLog('接続',`生徒DC接続:${conn.peer}`); flushOutbox(conn,'再送'); broadcastRosterSync(); });
-      conn.on('data',p=>handleIncomingSync(p,conn));
+      conn.on('data',handleIncomingSync);
       conn.on('close',()=>{ dataConns.delete(conn.peer); pushSyncLog('切断',conn.peer); });
     });
     peer.on('call',call=>{ call.answer(localAudioStream); call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; document.getElementById('callStatus').textContent='🟢 通話中！'; }); });
