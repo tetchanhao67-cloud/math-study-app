@@ -21,7 +21,7 @@
   .btn-sub { background: #e2e8f0; color: var(--text); }
   input, select, textarea { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; width: 100%; }
   textarea { min-height: 70px; font-family: monospace; font-size: 11px; }
-  .row { display: flex; gap: 6px; align-items: center; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .cam-wrap { width: 100%; background: #0f172a; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; aspect-ratio: 4/3; margin-top: 8px; }
   video#camVideo { width: 100%; height: 100%; object-fit: cover; display: block; }
   .ocr-board {
@@ -46,7 +46,7 @@
   <div class="card no-print">
     <div class="card-title"><span>📞 リアルタイム・ボイスチャット（生徒の通話を待つ）</span></div>
     <div class="row">
-      <input id="roomIdInput" placeholder="合言葉（例：michi123）">
+      <input id="roomIdInput" style="flex:1; min-width:140px;" placeholder="合言葉（例：michi123）">
       <button class="btn btn-green" onclick="openTeacherVoiceRoom()">待機開始</button>
       <button class="btn btn-sub" id="muteBtn" style="display:none;" onclick="toggleMute()">ミュート</button>
     </div>
@@ -56,18 +56,19 @@
 
   <div class="card no-print">
     <div class="card-title">
-      <span>📷 文字＋色 同時読み取りホワイトボード</span>
+      <span>📷 影除去＋リアルタイムOCRホワイトボード</span>
       <div class="row">
-        <button class="btn btn-sub" onclick="startCam()">カメラ起動</button>
-        <button class="btn" onclick="scanBoardOcrAndColor()">🔍 読取＆反映</button>
-        <button class="btn btn-green" onclick="saveOcrToStudent()">📌 メモ保存</button>
+        <button class="btn btn-green" onclick="startCam()">カメラ起動</button>
+        <button class="btn btn-sub" onclick="stopCamAndLoop()">停止</button>
+        <button class="btn" onclick="realtimeOcrTick(true)">今すぐ再判別</button>
+        <button class="btn btn-warn" onclick="saveOcrToStudent()">📌 メモ保存</button>
       </div>
     </div>
     <div class="cam-wrap"><video id="camVideo" autoplay playsinline muted></video></div>
     <canvas id="ocrWorkCanvas" style="display:none;"></canvas>
-    <div id="ocrStatus" style="font-size:11px; color:var(--muted); margin-top:6px;">待機中</div>
+    <div id="ocrStatus" style="font-size:11px; color:var(--muted); margin-top:6px;">待機中（起動すると自動でリアルタイム判別します）</div>
     <div id="ocrBoard" class="ocr-board">
-      <div style="color:#94a3b8; font-size:13px;">ここに読み取った文字と色がホワイトボード風に表示されます。</div>
+      <div style="color:#94a3b8; font-size:13px;">カメラを起動すると、影を除いた文字と色をリアルタイムでここに表示します。</div>
     </div>
   </div>
 
@@ -77,15 +78,15 @@
       <button class="btn btn-sub no-print" onclick="addStudent()">＋新規生徒</button>
     </div>
     <div class="row no-print">
-      <select id="studentSelect" onchange="switchStudent()"></select>
-      <input id="filterInput" placeholder="検索（A先生、符号など）" oninput="renderNotes()">
+      <select id="studentSelect" style="flex:1; min-width:120px;" onchange="switchStudent()"></select>
+      <input id="filterInput" style="flex:1; min-width:140px;" placeholder="検索（A先生、符号など）" oninput="renderNotes()">
     </div>
   </div>
 
   <div class="card">
     <div class="card-title"><span>📝 指導・引き継ぎメモ（OCR保存もここに反映）</span></div>
     <div class="row no-print" style="margin-bottom:8px;">
-      <input id="memoInput" placeholder="例：[A先生→B先生] 符号ミス注意">
+      <input id="memoInput" style="flex:1; min-width:160px;" placeholder="例：[A先生→B先生] 符号ミス注意">
       <button class="btn" onclick="addMemo()">追加</button>
     </div>
     <div id="memoList"></div>
@@ -130,79 +131,197 @@ function importShare(){
   }catch(e){ alert('コード形式が正しくありません'); }
 }
 
-/* OCR＋色同時読み取り */
-let camStream=null, ocrWorker=null, lastOcrText='';
-async function startCam(){
-  const v=document.getElementById('camVideo');
-  try{
-    if(camStream) camStream.getTracks().forEach(t=>t.stop());
-    camStream=await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
-    v.srcObject=camStream; await v.play();
-  }catch(e){ alert(`カメラ起動失敗: ${e.name||e.message}`); }
+/* 影除去＋リアルタイムOCR＆色同時読み取り */
+let camStream = null, liveLoopTimer = null, isScanning = false, ocrWorker = null, lastFrameSig = '', lastOcrText = '';
+
+function computeFrameSignature(ctx, w, h){
+  const sample = ctx.getImageData(0, 0, w, h).data;
+  let sum = 0, hash = 0, count = 0;
+  for(let i = 0; i < sample.length; i += 64){
+    const lum = (sample[i] + sample[i + 1] + sample[i + 2]) / 3;
+    sum += lum;
+    hash = ((hash << 5) - hash + (lum >> 4)) | 0;
+    count++;
+  }
+  return `${Math.round(sum / Math.max(1, count))}:${hash}`;
 }
-function detectRegionColor(ctx, x0, y0, x1, y1){
-  const w=Math.max(1,x1-x0), h=Math.max(1,y1-y0);
-  const img=ctx.getImageData(x0,y0,w,h).data;
-  let rSum=0,gSum=0,bSum=0,cnt=0;
-  for(let i=0;i<img.length;i+=4){ const r=img[i],g=img[i+1],b=img[i+2]; if((r+g+b)/3<190){ rSum+=r;gSum+=g;bSum+=b;cnt++; } }
+
+function buildShadowRemovedCanvas(video, targetCanvas){
+  const w = Math.min(640, video.videoWidth);
+  const h = Math.max(1, Math.round((video.videoHeight / video.videoWidth) * w));
+  targetCanvas.width = w;
+  targetCanvas.height = h;
+
+  const ctx = targetCanvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0, w, h);
+
+  const bgCanvas = document.createElement('canvas');
+  bgCanvas.width = Math.max(16, Math.floor(w / 16));
+  bgCanvas.height = Math.max(16, Math.floor(h / 16));
+  const bgCtx = bgCanvas.getContext('2d', { willReadFrequently: true });
+  bgCtx.drawImage(targetCanvas, 0, 0, bgCanvas.width, bgCanvas.height);
+
+  const bgFull = document.createElement('canvas');
+  bgFull.width = w;
+  bgFull.height = h;
+  const bgFullCtx = bgFull.getContext('2d', { willReadFrequently: true });
+  bgFullCtx.filter = 'blur(12px)';
+  bgFullCtx.drawImage(bgCanvas, 0, 0, w, h);
+
+  const fg = ctx.getImageData(0, 0, w, h);
+  const bg = bgFullCtx.getImageData(0, 0, w, h);
+  const d = fg.data, b = bg.data;
+
+  for(let i = 0; i < d.length; i += 4){
+    const brBg = (b[i] + b[i + 1] + b[i + 2]) / 3 || 1;
+    const gain = Math.min(2.2, Math.max(0.8, 235 / brBg));
+    let r = Math.min(255, d[i] * gain);
+    let g = Math.min(255, d[i + 1] * gain);
+    let bl = Math.min(255, d[i + 2] * gain);
+
+    const lum = (r + g + bl) / 3;
+    const sat = Math.max(r, g, bl) - Math.min(r, g, bl);
+    if(lum > 195 && sat < 42){ r = g = bl = 255; }
+    d[i] = r; d[i + 1] = g; d[i + 2] = bl;
+  }
+  ctx.putImageData(fg, 0, 0);
+  return { ctx, w, h };
+}
+
+function detectInkColorNoShadow(ctx, x0, y0, x1, y1){
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  const data = ctx.getImageData(x0, y0, w, h).data;
+  let rSum = 0, gSum = 0, bSum = 0, cnt = 0;
+  for(let i = 0; i < data.length; i += 4){
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+    const lum = (r + g + b) / 3;
+    if(lum < 175 || sat > 38){ rSum += r; gSum += g; bSum += b; cnt++; }
+  }
   if(!cnt) return '#0f172a';
-  const r=rSum/cnt,g=gSum/cnt,b=bSum/cnt;
-  if(r-g>35&&r-b>35) return '#dc2626';
-  if(b-r>30&&b-g>15) return '#2563eb';
-  if(g-r>25&&g-b>15) return '#16a34a';
+  const r = rSum / cnt, g = gSum / cnt, b = bSum / cnt;
+  if(r - g > 35 && r - b > 35) return '#dc2626';
+  if(b - r > 30 && b - g > 15) return '#2563eb';
+  if(g - r > 25 && g - b > 15) return '#16a34a';
   return '#0f172a';
 }
-async function scanBoardOcrAndColor(){
-  const v=document.getElementById('camVideo'), c=document.getElementById('ocrWorkCanvas'), st=document.getElementById('ocrStatus');
-  if(!camStream||!v.videoWidth){ alert('先にカメラを起動してね'); return; }
-  st.textContent='OCR＆色判定中...';
+
+async function realtimeOcrTick(force = false){
+  const video = document.getElementById('camVideo');
+  const canvas = document.getElementById('ocrWorkCanvas');
+  const statusEl = document.getElementById('ocrStatus');
+  if(!camStream || !video || video.readyState < 2 || isScanning) return;
+
+  const { ctx, w, h } = buildShadowRemovedCanvas(video, canvas);
+  const sig = computeFrameSignature(ctx, w, h);
+  if(!force && sig === lastFrameSig) return;
+  lastFrameSig = sig;
+
+  isScanning = true;
+  if(statusEl) statusEl.textContent = 'LIVE判別中...';
   try{
-    c.width=v.videoWidth; c.height=v.videoHeight;
-    const ctx=c.getContext('2d',{willReadFrequently:true});
-    ctx.drawImage(v,0,0,c.width,c.height);
-    if(!ocrWorker) ocrWorker=await Tesseract.createWorker('eng+jpn');
-    const res=await ocrWorker.recognize(c);
-    const lines=res.data.lines||[];
-    lastOcrText=(res.data.text||'').trim();
-    const board=document.getElementById('ocrBoard');
-    if(!lines.length){ board.innerHTML='<div style="color:#64748b;font-size:13px;">文字を検出できませんでした。</div>'; st.textContent='未検出'; return; }
-    board.innerHTML=lines.map(line=>{
-      const words=(line.words||[]).filter(w=>w.text&&w.text.trim());
-      const html=words.map(w=>{
-        const b=w.bbox, color=detectRegionColor(ctx,b.x0,b.y0,b.x1,b.y1);
-        const safe=w.text.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
+    if(!ocrWorker){
+      ocrWorker = await Tesseract.createWorker('eng+jpn');
+      await ocrWorker.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT });
+    }
+    const res = await ocrWorker.recognize(canvas);
+    const lines = (res.data.lines || [])
+      .map(line => ({
+        confidence: line.confidence ?? 0,
+        words: (line.words || []).filter(w => {
+          const t = (w.text || '').replace(/[^\w\u3040-\u30FF\u4E00-\u9FFF+\-=×÷√^().,]/g, '').trim();
+          return t.length > 0 && (w.confidence ?? 0) >= 65;
+        })
+      }))
+      .filter(l => l.words.length > 0 && l.confidence >= 62);
+
+    const board = document.getElementById('ocrBoard');
+    if(!lines.length){
+      lastOcrText = '';
+      board.innerHTML = '<div style="color:#64748b;font-size:13px;">文字なし（影除去済み・リアルタイム待機中）</div>';
+      if(statusEl) statusEl.textContent = 'LIVE待機中（変化を監視中）';
+      return;
+    }
+    lastOcrText = lines.map(l => l.words.map(w => w.text.trim()).join(' ')).join('\n');
+    board.innerHTML = lines.map(line => {
+      const html = line.words.map(w => {
+        const b = w.bbox;
+        const color = detectInkColorNoShadow(ctx, Math.max(0, b.x0), Math.max(0, b.y0), Math.min(w, b.x1), Math.min(h, b.y1));
+        const safe = w.text.trim().replace(/[&<>]/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[ch]));
         return `<span class="ocr-token" style="color:${color};">${safe}</span>`;
       }).join('');
-      return `<div class="ocr-line">${html||line.text}</div>`;
+      return `<div class="ocr-line">${html}</div>`;
     }).join('');
-    st.textContent='読み取り完了';
-  }catch(e){ st.textContent=`エラー: ${e.message||e}`; }
+    if(statusEl) statusEl.textContent = 'LIVE更新済';
+  }catch(e){
+    if(statusEl) statusEl.textContent = '再試行待ち';
+  }finally{
+    isScanning = false;
+  }
 }
+
+function startRealtimeOcrLoop(){
+  stopRealtimeOcrLoop();
+  realtimeOcrTick(true);
+  liveLoopTimer = setInterval(() => realtimeOcrTick(false), 1400);
+}
+function stopRealtimeOcrLoop(){
+  if(liveLoopTimer){ clearInterval(liveLoopTimer); liveLoopTimer = null; }
+}
+
+async function startCam(){
+  const v = document.getElementById('camVideo');
+  try{
+    if(camStream) camStream.getTracks().forEach(t => t.stop());
+    camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
+    v.srcObject = camStream;
+    await v.play();
+    lastFrameSig = '';
+    startRealtimeOcrLoop();
+  }catch(e){
+    alert(`カメラ起動失敗: ${e.name || e.message}`);
+  }
+}
+function stopCamAndLoop(){
+  stopRealtimeOcrLoop();
+  if(camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  document.getElementById('ocrStatus').textContent = '停止中';
+}
+
 function saveOcrToStudent(){
-  if(!lastOcrText){ alert('先に「読取＆反映」を押してね'); return; }
-  const now=new Date();
-  const stamp=`${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  if(!lastOcrText){ alert('まだ読み取った文字がありません'); return; }
+  const now = new Date();
+  const stamp = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
   data.students[data.cur].memos.push(`[OCR ${stamp}] ${lastOcrText.replace(/\s+/g,' ')}`);
   save(); renderNotes(); alert('指導メモに保存しました！');
 }
 
 /* 内蔵ボイスチャット */
-let peer=null, localAudioStream=null, activeCall=null, isMuted=false;
+let peer = null, localAudioStream = null, activeCall = null, isMuted = false;
 async function openTeacherVoiceRoom(){
-  const room=document.getElementById('roomIdInput').value.trim();
+  const room = document.getElementById('roomIdInput').value.trim();
   if(!room){ alert('合言葉を入力してね'); return; }
-  const st=document.getElementById('callStatus');
+  const st = document.getElementById('callStatus');
   if(peer) peer.destroy();
   try{
-    localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-    peer=new Peer(`michi-teacher-${room}`);
-    peer.on('open',()=>{ st.textContent=`🟡 待機中（合言葉: ${room}）`; });
-    peer.on('call',call=>{ call.answer(localAudioStream); activeCall=call; call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; st.textContent='🟢 生徒と通話中！'; }); });
-    peer.on('error',err=>{ st.textContent=`エラー: ${err.type}`; });
-    document.getElementById('muteBtn').style.display='inline-block';
-  }catch(e){ st.textContent=`マイク起動失敗: ${e.name||e.message}`; }
+    localAudioStream = await navigator.mediaDevices.getUserMedia({ audio:true, video:false });
+    peer = new Peer(`michi-teacher-${room}`);
+    peer.on('open', () => { st.textContent = `🟡 待機中（合言葉: ${room}）`; });
+    peer.on('call', call => {
+      call.answer(localAudioStream);
+      activeCall = call;
+      call.on('stream', rs => { document.getElementById('remoteAudio').srcObject = rs; st.textContent = '🟢 生徒と通話中！'; });
+    });
+    peer.on('error', err => { st.textContent = `エラー: ${err.type}`; });
+    document.getElementById('muteBtn').style.display = 'inline-block';
+  }catch(e){ st.textContent = `マイク起動失敗: ${e.name || e.message}`; }
 }
-function toggleMute(){ if(!localAudioStream) return; isMuted=!isMuted; localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); document.getElementById('muteBtn').textContent=isMuted?'ミュート解除':'ミュート'; }
+function toggleMute(){
+  if(!localAudioStream) return;
+  isMuted = !isMuted;
+  localAudioStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+  document.getElementById('muteBtn').textContent = isMuted ? 'ミュート解除' : 'ミュート';
+}
 
 load();
 </script>
