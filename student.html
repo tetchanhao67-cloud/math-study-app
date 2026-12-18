@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ミチ塾 計算ドリル＆カメラ通話【生徒用】</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   :root {
     --primary: #16a34a; --bg: #f8fafc; --card: #fff; --text: #1e293b;
@@ -51,18 +52,21 @@
   .step-actions { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
   .alpha-tray { background: #e2e8f0; padding: 4px 5px 0 5px; display: flex; gap: 3px; overflow-x: auto; flex-shrink: 0; }
   .alpha-tray button { flex: 1 0 auto; min-width: 26px; padding: 6px 4px; font-size: 13px; font-weight: bold; border: none; border-radius: 6px; background: #f8fafc; color: var(--text); box-shadow: 0 1px 1px rgba(0,0,0,0.12); }
-  .alpha-tray button:active { background: #cbd5e1; }
   .keypad { background: #cbd5e1; padding: 5px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; flex-shrink: 0; }
   .keypad button { padding: 8px 0; font-size: 16px; font-weight: bold; border: none; border-radius: 7px; background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.15); }
-  .keypad button:active { background: #e2e8f0; transform: scale(0.98); }
   .keypad button.fn { background: #e2e8f0; font-size: 12px; }
   .keypad button.del { background: #fecaca; color: #991b1b; font-size: 12px; }
   .keypad button.submit { background: var(--primary); color: #fff; grid-column: span 2; font-size: 14px; }
-  .cam-wrap { position: relative; width: 100%; background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; aspect-ratio: 4/3; }
-  canvas#wbCanvas { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .filter-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
-  .filter-btn { padding: 7px 4px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 11px; font-weight: bold; }
-  .filter-btn.active { background: #0f172a; color: #fff; }
+  .cam-wrap { position: relative; width: 100%; background: #0f172a; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; aspect-ratio: 4/3; }
+  video#camVideo { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ocr-board {
+    position: relative; width: 100%; min-height: 240px; background: #ffffff;
+    border: 2px solid #cbd5e1; border-radius: 12px; padding: 12px;
+    background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+    background-size: 18px 18px; overflow: auto;
+  }
+  .ocr-line { margin-bottom: 8px; line-height: 1.5; font-weight: bold; font-size: 17px; word-break: break-word; }
+  .ocr-token { display: inline-block; margin-right: 6px; padding: 1px 4px; border-radius: 4px; }
   .call-bar { display: flex; gap: 6px; align-items: center; }
   .call-status { font-size: 11px; color: var(--muted); margin-top: 6px; }
 </style>
@@ -85,32 +89,16 @@
     </div>
 
     <div class="level-card elem" onclick="startDrill('小学校')">
-      <div>
-        <h3>小学校（小1〜小6 学年別）</h3>
-        <p>たしひき・九九・あまりあり・小数・分数・単位・割合・速さ</p>
-      </div>
-      <span>▶</span>
+      <div><h3>小学校（小1〜小6 学年別）</h3><p>たしひき・九九・あまりあり・小数・分数・単位・割合・速さ</p></div><span>▶</span>
     </div>
     <div class="level-card jhs" onclick="startDrill('中学校')">
-      <div>
-        <h3>中学校（中1〜中3）</h3>
-        <p>正負の数(+2=2対応)・文字式・方程式・展開・因数分解・平方根</p>
-      </div>
-      <span>▶</span>
+      <div><h3>中学校（中1〜中3）</h3><p>正負の数(+2=2対応)・文字式・方程式・展開・因数分解・平方根</p></div><span>▶</span>
     </div>
     <div class="level-card hs" onclick="startDrill('高校')">
-      <div>
-        <h3>高校（数I・数II・数III・数A・数B・数C）</h3>
-        <p>場合の数・数列・微積分・極限・三角関数・ベクトル・複素数・行列</p>
-      </div>
-      <span>▶</span>
+      <div><h3>高校（数I・数II・数III・数A・数B・数C）</h3><p>場合の数・数列・微積分・極限・三角関数・ベクトル・複素数・行列</p></div><span>▶</span>
     </div>
-    <div class="level-card cam" onclick="openLiveCamera()">
-      <div>
-        <h3>📷 リアルタイムデジタルノートカメラ</h3>
-        <p>ボードの文字と色をそのまま残してリアルタイムノート化</p>
-      </div>
-      <span>▶</span>
+    <div class="level-card cam" onclick="openOcrCamera()">
+      <div><h3>📷 文字＋色 同時読み取りボード</h3><p>カメラの文字と色を同時認識してホワイトボード画面に表示</p></div><span>▶</span>
     </div>
   </div>
 </div>
@@ -128,14 +116,9 @@
   </div>
   <div class="scroll-body">
     <div class="card">
-      <div class="top-row">
-        <span class="unit-badge" id="unitBadge">単元</span>
-        <span class="hint-note" id="scoreDisplay">0 / 0</span>
-      </div>
+      <div class="top-row"><span class="unit-badge" id="unitBadge">単元</span><span class="hint-note" id="scoreDisplay">0 / 0</span></div>
       <div class="question-text" id="questionText">読み込み中...</div>
-      <div class="answer-box">
-        <span id="userInputDisplay"><span class="answer-placeholder">下のキーで答えを入力</span></span>
-      </div>
+      <div class="answer-box"><span id="userInputDisplay"><span class="answer-placeholder">下のキーで答えを入力</span></span></div>
     </div>
     <div class="result-area" id="resultArea">
       <strong id="resultTitle"></strong>
@@ -144,7 +127,7 @@
       <div class="step-actions" id="stepActions"></div>
     </div>
   </div>
-  <div class="alpha-tray" aria-label="数学アルファベットキー">
+  <div class="alpha-tray">
     <button onclick="pressKey('a')">a</button><button onclick="pressKey('b')">b</button><button onclick="pressKey('c')">c</button>
     <button onclick="pressKey('d')">d</button><button onclick="pressKey('e')">e</button><button onclick="pressKey('f')">f</button>
     <button onclick="pressKey('g')">g</button><button onclick="pressKey('h')">h</button><button onclick="pressKey('i')">i</button>
@@ -164,27 +147,35 @@
   </div>
 </div>
 
-<!-- 3. リアルタイムデジタルノートカメラ画面 -->
+<!-- 3. OCR＋色同時読み取りホワイトボード画面 -->
 <div id="cameraScreen" class="screen">
   <header>
-    <button onclick="stopLiveCameraAndHome()">◀ メニュー</button>
-    <span>リアルタイムデジタルノート</span>
-    <span style="font-size:11px;">LIVE</span>
+    <button onclick="stopOcrCameraAndHome()">◀ メニュー</button>
+    <span>文字＋色 同時読み取り</span>
+    <span id="ocrStatusBadge" style="font-size:11px;">待機</span>
   </header>
   <div class="scroll-body">
     <div class="card">
-      <div class="filter-bar">
-        <button class="filter-btn active" id="flt-all" onclick="setFilter('all')">デジタルノート</button>
-        <button class="filter-btn" id="flt-black" onclick="setFilter('black')">黒のみ</button>
-        <button class="filter-btn" id="flt-red" onclick="setFilter('red')">赤強調</button>
-        <button class="filter-btn" id="flt-blue" onclick="setFilter('blue')">青強調</button>
+      <div class="card-title">
+        <span>1. カメラ映像</span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" style="padding:6px 10px; font-size:12px;" onclick="scanBoardOcrAndColor()">🔍 読み取り反映</button>
+          <button class="btn-sub btn" style="padding:6px 10px; font-size:12px;" id="autoScanBtn" onclick="toggleAutoScan()">自動: OFF</button>
+        </div>
       </div>
       <div class="cam-wrap">
-        <video id="hiddenVideo" autoplay playsinline muted style="display:none;"></video>
-        <canvas id="wbCanvas"></canvas>
+        <video id="camVideo" autoplay playsinline muted></video>
       </div>
-      <div style="margin-top:8px; font-size:11px; color:var(--muted);">
-        ※ボードの文字と色をそのまま残し、背景だけを白くしてリアルタイム表示します。
+      <canvas id="ocrWorkCanvas" style="display:none;"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>2. ホワイトボード再現画面（文字＋色）</span>
+        <button class="btn-sub btn" style="padding:5px 9px; font-size:11px;" onclick="clearOcrBoard()">クリア</button>
+      </div>
+      <div id="ocrBoard" class="ocr-board">
+        <div style="color:#94a3b8; font-size:13px;">「読み取り反映」を押すと、写った文字と色を同時判定してホワイトボードに表示します。</div>
       </div>
     </div>
   </div>
@@ -197,315 +188,163 @@ const gcd = (a, b) => b === 0 ? Math.abs(a) : gcd(b, a % b);
 const lcm = (a, b) => (Math.abs(a) * Math.abs(b)) / gcd(a, b);
 const formatNum = n => Number(n.toFixed(6)).toString();
 const sup = n => n === 2 ? "²" : n === 3 ? "³" : `^${n}`;
-
 function perm(n, r) { let res = 1; for (let i = 0; i < r; i++) res *= (n - i); return res; }
 function comb(n, r) { return perm(n, r) / perm(r, r); }
-
-function simplifyFraction(num, den) {
-  if (num === 0) return "0";
-  const sign = den < 0 ? -1 : 1;
-  const n = num * sign, d = Math.abs(den), g = gcd(n, d);
-  return (d / g) === 1 ? `${n / g}` : `${n / g}/${d / g}`;
-}
-function fmtTermX(coef, isFirst = false) {
-  if (coef === 0) return "";
-  const abs = Math.abs(coef), mag = abs === 1 ? "x" : `${abs}x`;
-  if (isFirst) return coef < 0 ? `-${mag}` : mag;
-  return coef < 0 ? ` - ${mag}` : ` + ${mag}`;
-}
-function fmtTermY(coef, isFirst = false) {
-  if (coef === 0) return "";
-  const abs = Math.abs(coef), mag = abs === 1 ? "y" : `${abs}y`;
-  if (isFirst) return coef < 0 ? `-${mag}` : mag;
-  return coef < 0 ? ` - ${mag}` : ` + ${mag}`;
-}
-function fmtConst(c, isFirst = false) {
-  if (c === 0) return isFirst ? "0" : "";
-  if (isFirst) return c < 0 ? `-${Math.abs(c)}` : `${c}`;
-  return c < 0 ? ` - ${Math.abs(c)}` : ` + ${c}`;
-}
+function simplifyFraction(num, den) { if (num === 0) return "0"; const s = den < 0 ? -1 : 1, n = num*s, d = Math.abs(den), g = gcd(n, d); return (d/g)===1 ? `${n/g}` : `${n/g}/${d/g}`; }
+function fmtTermX(c, f=false){ if(!c) return ""; const m=Math.abs(c)===1?"x":`${Math.abs(c)}x`; return f?(c<0?`-${m}`:m):(c<0?` - ${m}`:` + ${m}`); }
+function fmtTermY(c, f=false){ if(!c) return ""; const m=Math.abs(c)===1?"y":`${Math.abs(c)}y`; return f?(c<0?`-${m}`:m):(c<0?` - ${m}`:` + ${m}`); }
+function fmtConst(c, f=false){ if(!c) return f?"0":""; return f?(c<0?`-${Math.abs(c)}`:`${c}`):(c<0?` - ${Math.abs(c)}`:` + ${c}`); }
 
 const CURRICULUM = {
   "小学校": {
-    "【小1】1〜2けたのたし算・ひき算": () => {
-      if (rand(0, 1) === 0) { const a = rand(6, 25), b = rand(4, 19); return { q: `${a} + ${b}`, a: `${a + b}`, steps: [`${a} + ${b} を計算します`, `答えは ${a + b} です`] }; }
-      let a = rand(12, 30), b = rand(3, 15); if (a < b) [a, b] = [b, a];
-      return { q: `${a} - ${b}`, a: `${a - b}`, steps: `${a} から ${b} をひきます\n答えは ${a - b} です` };
-    },
-    "【小2】九九・かけ算と長さ・かさ": () => {
-      if (rand(0, 1) === 0) { const a = rand(2, 9), b = rand(2, 9); return { q: `${a} × ${b}`, a: `${a * b}`, steps: `九九の ${a} の段を使います\n${a} × ${b} = ${a * b}` }; }
-      const m = rand(1, 8), cm = rand(10, 90);
-      return { q: `${m}m ${cm}cm = □ cm`, a: `${m * 100 + cm}`, steps: `1m = 100cm なので ${m * 100 + cm}cm` };
-    },
-    "【小3】わり算(あまりあり)と□の式": () => {
-      if (rand(0, 1) === 0) {
-        const div = rand(3, 9), quo = rand(4, 15), rem = rand(1, div - 1), total = div * quo + rem;
-        return { q: `${total} ÷ ${div}`, a: `${quo}あまり${rem}`, alt: [`${quo}余り${rem}`], steps: `${div}×${quo}=${div*quo}、あまり${rem}` };
-      }
-      const x = rand(8, 45), b = rand(12, 40);
-      return { q: `□ + ${b} = ${x + b}`, a: `${x}`, steps: `□ = ${x}` };
-    },
-    "【小4】四則混合・小数の加減": () => {
-      if (rand(0, 1) === 0) { const a = rand(10, 40), b = rand(3, 8), c = rand(2, 7); return { q: `${a} + ${b} × ${c}`, a: `${a + b * c}`, steps: `かけ算を先に計算：${a + b * c}` }; }
-      const a = rand(15, 85) / 10, b = rand(11, 55) / 10;
-      return { q: `${a.toFixed(1)} + ${b.toFixed(1)}`, a: formatNum(a + b), steps: `小数点をそろえて ${formatNum(a + b)}` };
-    },
-    "【小5】小数の乗除・異分母分数・割合": () => {
-      const mode = rand(0, 2);
-      if (mode === 0) { const a = rand(12, 48) / 10, b = rand(2, 8); return { q: `${a.toFixed(1)} × ${b}`, a: formatNum(a * b), steps: `答えは ${formatNum(a * b)}` }; }
-      if (mode === 1) {
-        const d1 = rand(2, 6), d2 = rand(2, 6), n1 = rand(1, d1 - 1), n2 = rand(1, d2 - 1), l = lcm(d1, d2);
-        return { q: `${n1}/${d1} + ${n2}/${d2}`, a: simplifyFraction(n1*(l/d1)+n2*(l/d2), l), steps: `${l} に通分して約分` };
-      }
-      const base = [100, 200, 400, 500][rand(0, 3)], pct = [10, 20, 25, 30, 50, 75][rand(0, 5)];
-      return { q: `${base}円の ${pct}% は何円？`, a: formatNum((base * pct) / 100), steps: `${base} × ${(pct/100).toFixed(2)} = ${formatNum((base*pct)/100)}` };
-    },
-    "【小6】分数のかけ算・わり算・速さ": () => {
-      if (rand(0, 1) === 0) {
-        const d1 = rand(2, 6), n1 = rand(1, d1 + 1), d2 = rand(2, 6), n2 = rand(1, d2 + 1);
-        return { q: `${n1}/${d1} ÷ ${n2}/${d2}`, a: simplifyFraction(n1*d2, d1*n2), steps: `逆数を掛けて約分` };
-      }
-      const speed = rand(40, 80), time = rand(2, 5);
-      return { q: `時速${speed}kmで${time}時間進む道のりは何km？`, a: `${speed * time}`, steps: `${speed} × ${time} = ${speed * time}km` };
-    }
+    "【小1】1〜2けたのたし算・ひき算": () => { const a=rand(6,25), b=rand(4,19); return { q:`${a} + ${b}`, a:`${a+b}`, steps:`${a}+${b}=${a+b}` }; },
+    "【小2】九九・かけ算と長さ・かさ": () => { const a=rand(2,9), b=rand(2,9); return { q:`${a} × ${b}`, a:`${a*b}`, steps:`${a}×${b}=${a*b}` }; },
+    "【小3】わり算(あまりあり)と□の式": () => { const d=rand(3,9), q=rand(4,15), r=rand(1,d-1); return { q:`${d*q+r} ÷ ${d}`, a:`${q}あまり${r}`, alt:[`${q}余り${r}`], steps:`${q}あまり${r}` }; },
+    "【小4】四則混合・小数の加減": () => { const a=rand(15,85)/10, b=rand(11,55)/10; return { q:`${a.toFixed(1)} + ${b.toFixed(1)}`, a:formatNum(a+b), steps:`${formatNum(a+b)}` }; },
+    "【小5】小数の乗除・異分母分数・割合": () => { const d1=rand(2,6), d2=rand(2,6), n1=rand(1,d1-1), n2=rand(1,d2-1), l=lcm(d1,d2); return { q:`${n1}/${d1} + ${n2}/${d2}`, a:simplifyFraction(n1*(l/d1)+n2*(l/d2), l), steps:`${l}に通分` }; },
+    "【小6】分数のかけ算・わり算・速さ": () => { const s=rand(40,80), t=rand(2,5); return { q:`時速${s}kmで${t}時間`, a:`${s*t}`, steps:`${s*t}km` }; }
   },
   "中学校": {
-    "【中1】正負の数の加減 (+2=2両対応)": () => {
-      const a = randNonZero(-12, 12), b = randNonZero(-12, 12), isAdd = rand(0, 1) === 0;
-      const ans = isAdd ? a + b : a - b;
-      return { q: `${a} ${isAdd?"+":"-"} ${b<0?`(${b})`:b}`, a: `${ans}`, allowPlusSign: true, steps: `答えは ${ans}（+${ans} でも正解）` };
-    },
-    "【中1】正負の数の乗除・累乗": () => {
-      const base = randNonZero(-5, 5), exp = rand(2, 3), coeff = randNonZero(-4, 4), ans = coeff * (base ** exp);
-      return { q: `${coeff} × (${base})${sup(exp)}`, a: `${ans}`, allowPlusSign: true, steps: `累乗を先に計算して ${ans}` };
-    },
-    "【中1】文字式の計算": () => {
-      const a = randNonZero(-6,6), b = randNonZero(-8,8), c = randNonZero(-6,6), d = randNonZero(-8,8);
-      const ans = `${fmtTermX(a+c, true)}${fmtConst(b+d, (a+c)===0)}`;
-      return { q: `(${fmtTermX(a,true)}${fmtConst(b,false)}) + (${fmtTermX(c,true)}${fmtConst(d,false)})`, a: ans, steps: `同類項をまとめて ${ans}` };
-    },
-    "【中1】一次方程式": () => {
-      const x = randNonZero(-9,9), a = rand(2,7), b = randNonZero(-12,12), c = a*x+b;
-      return { q: `${a===1?"":a}x${fmtConst(b,false)} = ${c}`, a: `${x}`, alt: [`x=${x}`], allowPlusSign: true, steps: `x = ${x}` };
-    },
-    "【中2】連立方程式": () => {
-      const x = randNonZero(-6,6), y = randNonZero(-6,6), a1 = rand(1,4), b1 = randNonZero(-4,4), a2 = rand(1,4), b2 = randNonZero(-4,4);
-      if (a1*b2 === a2*b1) return CURRICULUM["中学校"]["【中2】連立方程式"]();
-      return { q: `${fmtTermX(a1,true)}${fmtTermY(b1,false)} = ${a1*x+b1*y} / ${fmtTermX(a2,true)}${fmtTermY(b2,false)} = ${a2*x+b2*y}`, a: `${x},${y}`, steps: `x=${x}, y=${y}` };
-    },
-    "【中3】式の展開": () => {
-      const p = randNonZero(-7,7), q = randNonZero(-7,7);
-      if (p === q) { const ans = `x²${fmtTermX(2*p,false)}${fmtConst(p*p,false)}`; return { q: `(x${fmtConst(p,false)})²`, a: ans, steps: ans }; }
-      const ans = `x²${fmtTermX(p+q,false)}${fmtConst(p*q,false)}`;
-      return { q: `(x${fmtConst(p,false)})(x${fmtConst(q,false)})`, a: ans, steps: ans };
-    },
-    "【中3】因数分解": () => {
-      const p = randNonZero(-7,7), q = randNonZero(-7,7), expr = `x²${fmtTermX(p+q,false)}${fmtConst(p*q,false)}`;
-      if (p === q) { const ans = `(x${fmtConst(p,false)})²`; return { q: expr, a: ans, steps: ans }; }
-      const f1 = `(x${fmtConst(p,false)})`, f2 = `(x${fmtConst(q,false)})`;
-      return { q: expr, a: `${f1}${f2}`, alt: [`${f2}${f1}`], steps: `${f1}${f2}` };
-    },
-    "【中3】平方根の計算": () => {
-      const k = [2,3,5,6][rand(0,3)], m = rand(2,5), n = rand(2,5);
-      if (m === n) return CURRICULUM["中学校"]["【中3】平方根の計算"]();
-      return { q: `√${m*m*k} + √${n*n*k}`, a: `${m+n}√${k}`, steps: `${m}√${k} + ${n}√${k} = ${m+n}√${k}` };
-    },
-    "【中3】二次方程式": () => {
-      const r1 = randNonZero(-6,6), r2 = randNonZero(-6,6);
-      if (r1 === r2) return CURRICULUM["中学校"]["【中3】二次方程式"]();
-      return { q: `x²${fmtTermX(-(r1+r2),false)}${fmtConst(r1*r2,false)} = 0`, a: `${r1},${r2}`, alt: [`${r2},${r1}`], steps: `x = ${r1}, ${r2}` };
-    }
+    "【中1】正負の数の加減 (+2=2両対応)": () => { const a=randNonZero(-12,12), b=randNonZero(-12,12); return { q:`${a} + (${b})`, a:`${a+b}`, allowPlusSign:true, steps:`${a+b}` }; },
+    "【中1】正負の数の乗除・累乗": () => { const base=randNonZero(-5,5), exp=rand(2,3), c=randNonZero(-4,4); return { q:`${c}×(${base})${sup(exp)}`, a:`${c*(base**exp)}`, allowPlusSign:true, steps:`${c*(base**exp)}` }; },
+    "【中1】文字式の計算": () => { const a=randNonZero(-6,6), b=randNonZero(-8,8), c=randNonZero(-6,6), d=randNonZero(-8,8); return { q:`(${fmtTermX(a,true)}${fmtConst(b,false)})+(${fmtTermX(c,true)}${fmtConst(d,false)})`, a:`${fmtTermX(a+c,true)}${fmtConst(b+d,(a+c)===0)}`, steps:`同類項をまとめる` }; },
+    "【中1】一次方程式": () => { const x=randNonZero(-9,9), a=rand(2,7), b=randNonZero(-12,12); return { q:`${a}x${fmtConst(b,false)}=${a*x+b}`, a:`${x}`, alt:[`x=${x}`], allowPlusSign:true, steps:`x=${x}` }; },
+    "【中2】連立方程式": () => { const x=randNonZero(-6,6), y=randNonZero(-6,6), a1=rand(1,4), b1=randNonZero(-4,4), a2=rand(1,4), b2=randNonZero(-4,4); if(a1*b2===a2*b1) return CURRICULUM["中学校"]["【中2】連立方程式"](); return { q:`${fmtTermX(a1,true)}${fmtTermY(b1,false)}=${a1*x+b1*y} / ${fmtTermX(a2,true)}${fmtTermY(b2,false)}=${a2*x+b2*y}`, a:`${x},${y}`, steps:`x=${x}, y=${y}` }; },
+    "【中3】式の展開": () => { const p=randNonZero(-7,7), q=randNonZero(-7,7); return { q:`(x${fmtConst(p,false)})(x${fmtConst(q,false)})`, a:`x²${fmtTermX(p+q,false)}${fmtConst(p*q,false)}`, steps:`展開` }; },
+    "【中3】因数分解": () => { const p=randNonZero(-7,7), q=randNonZero(-7,7); return { q:`x²${fmtTermX(p+q,false)}${fmtConst(p*q,false)}`, a:`(x${fmtConst(p,false)})(x${fmtConst(q,false)})`, steps:`因数分解` }; },
+    "【中3】平方根の計算": () => { const k=[2,3,5,6][rand(0,3)], m=rand(2,5), n=rand(2,5); return { q:`√${m*m*k}+√${n*n*k}`, a:`${m+n}√${k}`, steps:`${m+n}√${k}` }; },
+    "【中3】二次方程式": () => { const r1=randNonZero(-6,6), r2=randNonZero(-6,6); if(r1===r2) return CURRICULUM["中学校"]["【中3】二次方程式"](); return { q:`x²${fmtTermX(-(r1+r2),false)}${fmtConst(r1*r2,false)}=0`, a:`${r1},${r2}`, alt:[`${r2},${r1}`], steps:`x=${r1},${r2}` }; }
   },
   "高校": {
-    "【数I】たすき掛け因数分解": () => {
-      const a = rand(2,4), c = rand(1,3), b = randNonZero(-5,5), d = randNonZero(-5,5);
-      if (gcd(a,b)!==1 || gcd(c,d)!==1) return CURRICULUM["高校"]["【数I】たすき掛け因数分解"]();
-      const f1 = `(${a}x${fmtConst(b,false)})`, f2 = `(${c===1?"":c}x${fmtConst(d,false)})`;
-      return { q: `${a*c}x²${fmtTermX(a*d+b*c,false)}${fmtConst(b*d,false)}`, a: `${f1}${f2}`, alt: [`${f2}${f1}`], steps: `${f1}${f2}` };
-    },
-    "【数I】平方根の有理化・計算": () => { const k = [2,3,5][rand(0,2)], m = rand(2,5); return { q: `${m*k} / √${k}`, a: `${m}√${k}`, steps: `${m}√${k}` }; },
-    "【数A】順列・組合せ (P / C)": () => { const n = rand(4,7), r = rand(2,3); return rand(0,1)===0 ? { q: `${n}P${r}`, a: `${perm(n,r)}`, steps: `${perm(n,r)}` } : { q: `${n}C${r}`, a: `${comb(n,r)}`, steps: `${comb(n,r)}` }; },
-    "【数A】確率の計算": () => { const total = rand(6,10), hit = rand(1,total-1); return { q: `${total}個のうち当たり${hit}個を1個引く確率`, a: simplifyFraction(hit,total), steps: `${hit}/${total}` }; },
-    "【数A】最大公約数・最小公倍数": () => {
-      const g = rand(3,8), p = rand(2,5), q = rand(2,5);
-      if (gcd(p,q)!==1) return CURRICULUM["高校"]["【数A】最大公約数・最小公倍数"]();
-      return rand(0,1)===0 ? { q: `${g*p} と ${g*q} の最大公約数`, a: `${g}`, steps: `${g}` } : { q: `${g*p} と ${g*q} の最小公倍数`, a: `${g*p*q}`, steps: `${g*p*q}` };
-    },
-    "【数II】3次式の展開": () => { const p = randNonZero(-4,4); const ans = `x³${fmtConst(3*p,false)}x²${fmtConst(3*p*p,false)}x${fmtConst(p**3,false)}`; return { q: `(x${fmtConst(p,false)})³`, a: ans, steps: ans }; },
-    "【数II】複素数の計算": () => {
-      const a = randNonZero(-6,6), b = randNonZero(-6,6), c = randNonZero(-6,6), d = randNonZero(-6,6), re = a+c, im = b+d;
-      return { q: `(${a}${b>0?"+":"-"}${Math.abs(b)}i) + (${c}${d>0?"+":"-"}${Math.abs(d)}i)`, a: `${re}${im>0?"+":"-"}${Math.abs(im)}i`, steps: `${re}${im>0?"+":"-"}${Math.abs(im)}i` };
-    },
-    "【数II】指数・対数の計算": () => {
-      const base = [2,3,5][rand(0,2)], m = rand(2,3), n = rand(2,3);
-      return rand(0,1)===0 ? { q: `${base}${sup(m)} × ${base}${sup(n)}`, a: `${base**(m+n)}`, steps: `${base**(m+n)}` } : { q: `log_${base}(${base**m}) + log_${base}(${base**n})`, a: `${m+n}`, steps: `${m+n}` };
-    },
-    "【数II】導関数・定積分": () => { const a = rand(1,4), b = randNonZero(-7,7); return { q: `(${a}x³${fmtTermX(b,false)})'`, a: `${3*a}x²${fmtConst(b,false)}`, steps: `${3*a}x²${fmtConst(b,false)}` }; },
-    "【数B】等差数列の一般項・和": () => { const a1 = rand(2,10), d = rand(2,6), n = rand(4,7); return { q: `初項${a1}、公差${d}の等差数列の第${n}項`, a: `${a1+(n-1)*d}`, steps: `${a1+(n-1)*d}` }; },
-    "【数B】等比数列・Σ計算": () => { const n = rand(3,6); return { q: `Σ[k=1→${n}] k`, a: `${(n*(n+1))/2}`, steps: `${(n*(n+1))/2}` }; },
-    "【数III】数列・関数の極限": () => { const a = rand(2,9), b = rand(2,9); return { q: `lim[n→∞] (${a}n + 1) / (${b}n - 3)`, a: simplifyFraction(a,b), steps: simplifyFraction(a,b) }; },
-    "【数III】指数・三角関数の微分": () => { const k = rand(2,5); return { q: `(e^(${k}x))'`, a: `${k}e^(${k}x)`, steps: `${k}e^(${k}x)` }; },
-    "【数III】基本の不定積分": () => { const k = rand(2,6); return { q: `∫ e^(${k}x) dx`, a: `(1/${k})e^(${k}x)+C`, steps: `(1/${k})e^(${k}x)+C` }; },
-    "【数C】ベクトルの内積": () => { const x1=randNonZero(-5,5), y1=randNonZero(-5,5), x2=randNonZero(-5,5), y2=randNonZero(-5,5); return { q: `a=(${x1},${y1}), b=(${x2},${y2}) の内積 a・b`, a: `${x1*x2+y1*y2}`, allowPlusSign: true, steps: `${x1*x2+y1*y2}` }; },
-    "【数C】複素数平面の絶対値・共役": () => { const a=randNonZero(-5,5), b=randNonZero(-5,5); return { q: `z = ${a}${b>0?"+":"-"}${Math.abs(b)}i の共役複素数 z̄`, a: `${a}${b>0?"-":"+"}${Math.abs(b)}i`, steps: `${a}${b>0?"-":"+"}${Math.abs(b)}i` }; },
-    "【数C】行列の和・実数倍": () => { const a=randNonZero(-5,5), b=randNonZero(-5,5), c=randNonZero(-5,5), d=randNonZero(-5,5); return { q: `[${a}, ${b}] + [${c}, ${d}]`, a: `[${a+c},${b+d}]`, alt: [`${a+c},${b+d}`], steps: `[${a+c},${b+d}]` }; }
+    "【数I】たすき掛け因数分解": () => { const a=rand(2,4), c=rand(1,3), b=randNonZero(-5,5), d=randNonZero(-5,5); if(gcd(a,b)!==1||gcd(c,d)!==1) return CURRICULUM["高校"]["【数I】たすき掛け因数分解"](); return { q:`${a*c}x²${fmtTermX(a*d+b*c,false)}${fmtConst(b*d,false)}`, a:`(${a}x${fmtConst(b,false)})(${c===1?"":c}x${fmtConst(d,false)})`, steps:`たすき掛け` }; },
+    "【数I】平方根の有理化・計算": () => { const k=[2,3,5][rand(0,2)], m=rand(2,5); return { q:`${m*k}/√${k}`, a:`${m}√${k}`, steps:`有理化` }; },
+    "【数A】順列・組合せ (P / C)": () => { const n=rand(4,7), r=rand(2,3); return { q:`${n}C${r}`, a:`${comb(n,r)}`, steps:`${comb(n,r)}` }; },
+    "【数A】確率の計算": () => { const t=rand(6,10), h=rand(1,t-1); return { q:`${t}個中${h}個`, a:simplifyFraction(h,t), steps:`${h}/${t}` }; },
+    "【数A】最大公約数・最小公倍数": () => { const g=rand(3,8), p=rand(2,5), q=rand(2,5); return { q:`${g*p}と${g*q}の最大公約数`, a:`${g}`, steps:`${g}` }; },
+    "【数II】3次式の展開": () => { const p=randNonZero(-4,4); return { q:`(x${fmtConst(p,false)})³`, a:`x³${fmtConst(3*p,false)}x²${fmtConst(3*p*p,false)}x${fmtConst(p**3,false)}`, steps:`展開` }; },
+    "【数II】複素数の計算": () => { const a=randNonZero(-6,6), b=randNonZero(-6,6), c=randNonZero(-6,6), d=randNonZero(-6,6); return { q:`(${a}${b>=0?'+':''}${b}i)+(${c}${d>=0?'+':''}${d}i)`, a:`${a+c}${b+d>=0?'+':''}${b+d}i`, steps:`実部・虚部` }; },
+    "【数II】指数・対数の計算": () => { const base=[2,3,5][rand(0,2)], m=rand(2,3), n=rand(2,3); return { q:`${base}${sup(m)}×${base}${sup(n)}`, a:`${base**(m+n)}`, steps:`指数法則` }; },
+    "【数II】導関数・定積分": () => { const a=rand(1,4), b=randNonZero(-7,7); return { q:`(${a}x³${fmtTermX(b,false)})'`, a:`${3*a}x²${fmtConst(b,false)}`, steps:`微分` }; },
+    "【数B】等差数列の一般項・和": () => { const a1=rand(2,10), d=rand(2,6), n=rand(4,7); return { q:`初項${a1},公差${d}の第${n}項`, a:`${a1+(n-1)*d}`, steps:`一般項` }; },
+    "【数B】等比数列・Σ計算": () => { const n=rand(3,6); return { q:`Σ[k=1→${n}] k`, a:`${n*(n+1)/2}`, steps:`Σ公式` }; },
+    "【数III】数列・関数の極限": () => { const a=rand(2,9), b=rand(2,9); return { q:`lim (${a}n+1)/(${b}n-3)`, a:simplifyFraction(a,b), steps:`極限` }; },
+    "【数III】指数・三角関数の微分": () => { const k=rand(2,5); return { q:`(e^(${k}x))'`, a:`${k}e^(${k}x)`, steps:`合成関数` }; },
+    "【数III】基本の不定積分": () => { const k=rand(2,6); return { q:`∫e^(${k}x)dx`, a:`(1/${k})e^(${k}x)+C`, steps:`不定積分` }; },
+    "【数C】ベクトルの内積": () => { const x1=randNonZero(-5,5), y1=randNonZero(-5,5), x2=randNonZero(-5,5), y2=randNonZero(-5,5); return { q:`(${x1},${y1})・(${x2},${y2})`, a:`${x1*x2+y1*y2}`, allowPlusSign:true, steps:`内積` }; },
+    "【数C】複素数平面の絶対値・共役": () => { const a=randNonZero(-5,5), b=randNonZero(-5,5); return { q:`z=${a}${b>=0?'+':''}${b}iの共役`, a:`${a}${-b>=0?'+':''}${-b}i`, steps:`共役` }; },
+    "【数C】行列の和・実数倍": () => { const a=randNonZero(-5,5), b=randNonZero(-5,5), c=randNonZero(-5,5), d=randNonZero(-5,5); return { q:`[${a},${b}]+[${c},${d}]`, a:`[${a+c},${b+d}]`, steps:`成分和` }; }
   }
 };
 
-function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
-function goHome() { showScreen('homeScreen'); }
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function goHome(){ showScreen('homeScreen'); }
 
-let curQ = null, uIn = '', done = false, okCnt = 0, allCnt = 0, revealedStepCount = 0;
-function startDrill(lv) {
-  const lSel = document.getElementById('levelSelect'); lSel.innerHTML = '';
-  Object.keys(CURRICULUM).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = `${k}（${Object.keys(CURRICULUM[k]).length}単元）`; lSel.appendChild(o); });
-  lSel.value = lv; okCnt = 0; allCnt = 0; document.getElementById('scoreDisplay').textContent = '0 / 0';
-  updateUnits(); showScreen('drillScreen');
-}
-function updateUnits() {
-  const lv = document.getElementById('levelSelect').value;
-  document.body.className = lv === '小学校' ? 'theme-elem' : lv === '中学校' ? 'theme-jhs' : 'theme-hs';
-  document.getElementById('drillTitle').textContent = `${lv} 計算`;
-  const uSel = document.getElementById('unitSelect'); uSel.innerHTML = '';
-  Object.keys(CURRICULUM[lv]).forEach(u => { const o = document.createElement('option'); o.value = u; o.textContent = u; uSel.appendChild(o); });
-  nextQuestion();
-}
-function getStepLines(qObj) { return Array.isArray(qObj.steps) ? qObj.steps : String(qObj.steps).split('\n'); }
-function nextQuestion() {
-  const lv = document.getElementById('levelSelect').value, u = document.getElementById('unitSelect').value;
-  curQ = CURRICULUM[lv][u](); uIn = ''; done = false; revealedStepCount = 0;
-  document.getElementById('unitBadge').textContent = `${lv} ＞ ${u}`;
-  document.getElementById('questionText').textContent = curQ.q;
-  renderInput();
-  const r = document.getElementById('resultArea'); r.style.display = 'none'; r.className = 'result-area';
-  document.getElementById('stepActions').innerHTML = '';
-  document.getElementById('actionBtn').textContent = '答え合わせ';
-}
-function renderInput() { document.getElementById('userInputDisplay').innerHTML = uIn ? uIn : '<span class="answer-placeholder">下のキーで答えを入力</span>'; }
-function pressKey(c) { if (!done) { uIn += c; renderInput(); } }
-function backspace() { if (!done) { uIn = uIn.slice(0, -1); renderInput(); } }
-function clearInput() { if (!done) { uIn = ''; renderInput(); } }
-function normalize(str, allowLeadingPlus = false) {
-  let s = str.replace(/\s+/g,'').replace(/，/g,',').replace(/－|−|—/g,'-').replace(/余り/g,'あまり').replace(/\^2/g,'²').replace(/\^3/g,'³');
-  if (allowLeadingPlus && s.startsWith('+')) s = s.slice(1);
-  return s;
-}
-function renderStepActions(showAll) {
-  const lines = getStepLines(curQ), act = document.getElementById('stepActions');
-  let html = '';
-  if (!showAll && revealedStepCount < lines.length) html += `<button class="btn-sub" style="padding:6px 10px; font-size:12px; border-radius:7px; border:none;" onclick="revealNextStep()">次の途中式 (${revealedStepCount}/${lines.length})</button>`;
-  html += `<button class="btn-warn" style="padding:6px 10px; font-size:12px; border-radius:7px; border:none;" onclick="nextQuestion()">↻ 類題をもう1問</button>`;
-  act.innerHTML = html;
-}
-function handleAction() {
-  if (done) { nextQuestion(); return; }
-  if (!uIn) return;
-  done = true; allCnt++;
-  const allowPlus = !!curQ.allowPlusSign;
-  const isOk = [curQ.a, ...(curQ.alt || [])].map(ans => normalize(ans, allowPlus)).includes(normalize(uIn, allowPlus));
-  if (isOk) okCnt++;
-  document.getElementById('scoreDisplay').textContent = `${okCnt} / ${allCnt}`;
-  const lines = getStepLines(curQ); revealedStepCount = lines.length;
-  const r = document.getElementById('resultArea'); r.style.display = 'block'; r.className = `result-area ${isOk?'result-correct':'result-wrong'}`;
-  document.getElementById('resultTitle').textContent = isOk ? '⭕ 正解！' : '❌ ざんねん、不正解…';
-  document.getElementById('correctAnswerText').textContent = `答え： ${curQ.a}`;
-  document.getElementById('stepsText').textContent = `【途中式・解説】\n${lines.join('\n')}`;
-  renderStepActions(true);
-  document.getElementById('actionBtn').textContent = '次の問題へ';
-}
-function toggleSteps() {
-  if (done || !curQ) return;
-  const lines = getStepLines(curQ); if (revealedStepCount === 0) revealedStepCount = 1;
-  const r = document.getElementById('resultArea'); r.style.display = 'block'; r.className = 'result-area result-hint';
-  document.getElementById('resultTitle').textContent = '💡 途中式'; document.getElementById('correctAnswerText').textContent = '';
-  document.getElementById('stepsText').textContent = lines.slice(0, revealedStepCount).join('\n');
-  renderStepActions(false);
-}
-function revealNextStep() {
-  const lines = getStepLines(curQ); if (revealedStepCount < lines.length) revealedStepCount++;
-  document.getElementById('stepsText').textContent = lines.slice(0, revealedStepCount).join('\n');
-  renderStepActions(false);
-}
-function speakCurrentQ() {
-  if (!('speechSynthesis' in window) || !curQ) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(curQ.q.replace(/²/g,'の2乗').replace(/³/g,'の3乗').replace(/√/g,'ルート').replace(/×/g,'かける').replace(/÷/g,'わる').replace(/π/g,'パイ'));
-  u.lang = 'ja-JP'; window.speechSynthesis.speak(u);
-}
+let curQ=null, uIn='', done=false, okCnt=0, allCnt=0, revealedStepCount=0;
+function startDrill(lv){ const l=document.getElementById('levelSelect'); l.innerHTML=''; Object.keys(CURRICULUM).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=`${k}（${Object.keys(CURRICULUM[k]).length}単元）`;l.appendChild(o);}); l.value=lv; okCnt=0; allCnt=0; document.getElementById('scoreDisplay').textContent='0 / 0'; updateUnits(); showScreen('drillScreen'); }
+function updateUnits(){ const lv=document.getElementById('levelSelect').value; document.body.className=lv==='小学校'?'theme-elem':lv==='中学校'?'theme-jhs':'theme-hs'; document.getElementById('drillTitle').textContent=`${lv} 計算`; const u=document.getElementById('unitSelect'); u.innerHTML=''; Object.keys(CURRICULUM[lv]).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;u.appendChild(o);}); nextQuestion(); }
+function getStepLines(q){ return Array.isArray(q.steps)?q.steps:String(q.steps).split('\n'); }
+function nextQuestion(){ const lv=document.getElementById('levelSelect').value, u=document.getElementById('unitSelect').value; curQ=CURRICULUM[lv][u](); uIn=''; done=false; revealedStepCount=0; document.getElementById('unitBadge').textContent=`${lv} ＞ ${u}`; document.getElementById('questionText').textContent=curQ.q; renderInput(); const r=document.getElementById('resultArea'); r.style.display='none'; r.className='result-area'; document.getElementById('stepActions').innerHTML=''; document.getElementById('actionBtn').textContent='答え合わせ'; }
+function renderInput(){ document.getElementById('userInputDisplay').innerHTML=uIn?uIn:'<span class="answer-placeholder">下のキーで答えを入力</span>'; }
+function pressKey(c){ if(!done){ uIn+=c; renderInput(); } }
+function backspace(){ if(!done){ uIn=uIn.slice(0,-1); renderInput(); } }
+function clearInput(){ if(!done){ uIn=''; renderInput(); } }
+function normalize(s,p=false){ let x=s.replace(/\s+/g,'').replace(/，/g,',').replace(/－|−|—/g,'-').replace(/余り/g,'あまり').replace(/\^2/g,'²').replace(/\^3/g,'³'); if(p&&x.startsWith('+')) x=x.slice(1); return x; }
+function renderStepActions(all){ const lines=getStepLines(curQ), a=document.getElementById('stepActions'); let h=''; if(!all&&revealedStepCount<lines.length) h+=`<button class="btn-sub" style="padding:6px 10px;font-size:12px;border-radius:7px;border:none;" onclick="revealNextStep()">次の途中式 (${revealedStepCount}/${lines.length})</button>`; h+=`<button class="btn-warn" style="padding:6px 10px;font-size:12px;border-radius:7px;border:none;" onclick="nextQuestion()">↻ 類題をもう1問</button>`; a.innerHTML=h; }
+function handleAction(){ if(done){nextQuestion();return;} if(!uIn) return; done=true; allCnt++; const p=!!curQ.allowPlusSign; const ok=[curQ.a,...(curQ.alt||[])].map(v=>normalize(v,p)).includes(normalize(uIn,p)); if(ok) okCnt++; document.getElementById('scoreDisplay').textContent=`${okCnt} / ${allCnt}`; const lines=getStepLines(curQ); revealedStepCount=lines.length; const r=document.getElementById('resultArea'); r.style.display='block'; r.className=`result-area ${ok?'result-correct':'result-wrong'}`; document.getElementById('resultTitle').textContent=ok?'⭕ 正解！':'❌ ざんねん、不正解…'; document.getElementById('correctAnswerText').textContent=`答え： ${curQ.a}`; document.getElementById('stepsText').textContent=`【途中式・解説】\n${lines.join('\n')}`; renderStepActions(true); document.getElementById('actionBtn').textContent='次の問題へ'; }
+function toggleSteps(){ if(done||!curQ) return; const lines=getStepLines(curQ); if(revealedStepCount===0) revealedStepCount=1; const r=document.getElementById('resultArea'); r.style.display='block'; r.className='result-area result-hint'; document.getElementById('resultTitle').textContent='💡 途中式'; document.getElementById('correctAnswerText').textContent=''; document.getElementById('stepsText').textContent=lines.slice(0,revealedStepCount).join('\n'); renderStepActions(false); }
+function revealNextStep(){ const lines=getStepLines(curQ); if(revealedStepCount<lines.length) revealedStepCount++; document.getElementById('stepsText').textContent=lines.slice(0,revealedStepCount).join('\n'); renderStepActions(false); }
+function speakCurrentQ(){ if(!('speechSynthesis' in window)||!curQ) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(curQ.q); u.lang='ja-JP'; speechSynthesis.speak(u); }
 
-/* リアルタイムデジタルノートカメラ */
-let camStream = null, rafId = null, curFilter = 'all';
-function setFilter(m) { curFilter = m; document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active')); document.getElementById(`flt-${m}`).classList.add('active'); }
-async function openLiveCamera() {
+/* OCR＋色同時読み取りホワイトボード */
+let camStream=null, autoTimer=null, isScanning=false, ocrWorker=null;
+async function openOcrCamera(){
   showScreen('cameraScreen');
-  const video = document.getElementById('hiddenVideo');
-  try {
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-    video.srcObject = camStream; await video.play(); renderLiveFrame();
-  } catch (e) { alert(`カメラを起動できませんでした: ${e.name || e.message}`); }
+  const v=document.getElementById('camVideo');
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
+    v.srcObject=camStream; await v.play();
+  }catch(e){ alert(`カメラ起動失敗: ${e.name||e.message}`); }
 }
-function renderLiveFrame() {
-  const video = document.getElementById('hiddenVideo'), canvas = document.getElementById('wbCanvas');
-  if (!camStream || video.readyState < 2) { rafId = requestAnimationFrame(renderLiveFrame); return; }
-  if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) { canvas.width = video.videoWidth; canvas.height = video.videoHeight; }
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  const img = ctx.getImageData(0, 0, canvas.width, canvas.height), d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], g = d[i+1], b = d[i+2], br = (r + g + b) / 3;
-    const sat = Math.max(r, g, b) - Math.min(r, g, b);
-    const isRed = (r - g > 35) && (r - b > 35);
-    const isBlue = (b - r > 30) && (b - g > 15);
-    const isDark = br < 145 && sat < 45;
-    if (curFilter === 'all') {
-      if (br > 175 && sat < 32) { d[i] = d[i+1] = d[i+2] = 255; }
-      else {
-        d[i]   = Math.max(0, Math.min(255, (r - 128) * 1.35 + 110));
-        d[i+1] = Math.max(0, Math.min(255, (g - 128) * 1.35 + 110));
-        d[i+2] = Math.max(0, Math.min(255, (b - 128) * 1.35 + 110));
-      }
-    } else if (curFilter === 'black') {
-      if (isDark) { d[i]=15; d[i+1]=23; d[i+2]=42; } else { d[i]=d[i+1]=d[i+2]=255; }
-    } else if (curFilter === 'red') {
-      if (isRed) { d[i]=225; d[i+1]=20; d[i+2]=20; } else if (isDark||isBlue) { d[i]=d[i+1]=d[i+2]=210; } else { d[i]=d[i+1]=d[i+2]=255; }
-    } else if (curFilter === 'blue') {
-      if (isBlue) { d[i]=20; d[i+1]=85; d[i+2]=235; } else if (isDark||isRed) { d[i]=d[i+1]=d[i+2]=210; } else { d[i]=d[i+1]=d[i+2]=255; }
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  rafId = requestAnimationFrame(renderLiveFrame);
-}
-function stopLiveCameraAndHome() {
-  if (rafId) cancelAnimationFrame(rafId);
-  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+function stopOcrCameraAndHome(){
+  if(autoTimer){ clearInterval(autoTimer); autoTimer=null; }
+  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
   goHome();
+}
+function toggleAutoScan(){
+  const btn=document.getElementById('autoScanBtn');
+  if(autoTimer){ clearInterval(autoTimer); autoTimer=null; btn.textContent='自動: OFF'; }
+  else{ autoTimer=setInterval(()=>scanBoardOcrAndColor(), 3500); btn.textContent='自動: ON'; scanBoardOcrAndColor(); }
+}
+function detectRegionColor(ctx, x0, y0, x1, y1){
+  const w=Math.max(1, x1-x0), h=Math.max(1, y1-y0);
+  const img=ctx.getImageData(x0, y0, w, h).data;
+  let rSum=0, gSum=0, bSum=0, cnt=0;
+  for(let i=0; i<img.length; i+=4){
+    const r=img[i], g=img[i+1], b=img[i+2], br=(r+g+b)/3;
+    if(br<190){ rSum+=r; gSum+=g; bSum+=b; cnt++; }
+  }
+  if(!cnt) return '#0f172a';
+  const r=rSum/cnt, g=gSum/cnt, b=bSum/cnt;
+  if(r-g>35 && r-b>35) return '#dc2626';
+  if(b-r>30 && b-g>15) return '#2563eb';
+  if(g-r>25 && g-b>15) return '#16a34a';
+  return '#0f172a';
+}
+async function scanBoardOcrAndColor(){
+  const v=document.getElementById('camVideo'), c=document.getElementById('ocrWorkCanvas'), badge=document.getElementById('ocrStatusBadge');
+  if(!camStream || !v.videoWidth || isScanning) return;
+  isScanning=true; badge.textContent='読取中...';
+  try{
+    c.width=v.videoWidth; c.height=v.videoHeight;
+    const ctx=c.getContext('2d', { willReadFrequently:true });
+    ctx.drawImage(v, 0, 0, c.width, c.height);
+    if(!ocrWorker){ ocrWorker=await Tesseract.createWorker('eng+jpn'); }
+    const res=await ocrWorker.recognize(c);
+    const lines=res.data.lines || [];
+    const board=document.getElementById('ocrBoard');
+    if(!lines.length){
+      board.innerHTML='<div style="color:#64748b;font-size:13px;">文字を検出できませんでした。明るくして再試行してください。</div>';
+    }else{
+      board.innerHTML=lines.map(line=>{
+        const words=(line.words||[]).filter(w=>w.text && w.text.trim());
+        const htmlWords=words.map(w=>{
+          const b=w.bbox;
+          const color=detectRegionColor(ctx, b.x0, b.y0, b.x1, b.y1);
+          const safe=w.text.replace(/[&<>]/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
+          return `<span class="ocr-token" style="color:${color};">${safe}</span>`;
+        }).join('');
+        return `<div class="ocr-line">${htmlWords || line.text}</div>`;
+      }).join('');
+    }
+    badge.textContent='完了';
+  }catch(e){
+    badge.textContent='エラー';
+    document.getElementById('ocrBoard').innerHTML=`<div style="color:#dc2626;font-size:12px;">OCR失敗: ${e.message||e}</div>`;
+  }finally{
+    isScanning=false;
+  }
+}
+function clearOcrBoard(){
+  document.getElementById('ocrBoard').innerHTML='<div style="color:#94a3b8;font-size:13px;">クリアしました。</div>';
 }
 
 /* 内蔵ボイスチャット（PeerJS） */
-let peer = null, localAudioStream = null, activeCall = null, isMuted = false;
-async function joinVoiceRoom() {
-  const room = document.getElementById('roomIdInput').value.trim();
-  if (!room) { alert('先生と同じ合言葉を入力してね'); return; }
-  const st = document.getElementById('callStatus');
-  if (activeCall) activeCall.close(); if (peer) peer.destroy();
-  try {
-    localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-    peer = new Peer(`michi-student-${room}-${Math.floor(Math.random()*999)}`);
-    peer.on('open', () => { st.textContent = '先生に接続中...'; const call = peer.call(`michi-teacher-${room}`, localAudioStream); setupCall(call); });
-    peer.on('error', err => { st.textContent = `接続待機/エラー: ${err.type}`; });
-    document.getElementById('muteBtn').style.display = 'inline-block';
-  } catch (e) { st.textContent = `マイク起動失敗: ${e.name || e.message}`; }
+let peer=null, localAudioStream=null, activeCall=null, isMuted=false;
+async function joinVoiceRoom(){
+  const room=document.getElementById('roomIdInput').value.trim();
+  if(!room){ alert('先生と同じ合言葉を入力してね'); return; }
+  const st=document.getElementById('callStatus');
+  if(activeCall) activeCall.close(); if(peer) peer.destroy();
+  try{
+    localAudioStream=await navigator.mediaDevices.getUserMedia({ audio:true, video:false });
+    peer=new Peer(`michi-student-${room}-${Math.floor(Math.random()*999)}`);
+    peer.on('open',()=>{ st.textContent='先生に接続中...'; const call=peer.call(`michi-teacher-${room}`, localAudioStream); setupCall(call); });
+    peer.on('error',err=>{ st.textContent=`接続待機/エラー: ${err.type}`; });
+    document.getElementById('muteBtn').style.display='inline-block';
+  }catch(e){ st.textContent=`マイク起動失敗: ${e.name||e.message}`; }
 }
-function setupCall(call) {
-  activeCall = call;
-  call.on('stream', remoteStream => { document.getElementById('remoteAudio').srcObject = remoteStream; document.getElementById('callStatus').textContent = '🟢 先生と通話中！'; });
-  call.on('close', () => { document.getElementById('callStatus').textContent = '通話が終了しました'; });
-}
-function toggleMute() {
-  if (!localAudioStream) return; isMuted = !isMuted;
-  localAudioStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
-  document.getElementById('muteBtn').textContent = isMuted ? 'ミュート解除' : 'ミュート';
-}
+function setupCall(call){ activeCall=call; call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; document.getElementById('callStatus').textContent='🟢 先生と通話中！'; }); call.on('close',()=>{ document.getElementById('callStatus').textContent='通話が終了しました'; }); }
+function toggleMute(){ if(!localAudioStream) return; isMuted=!isMuted; localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); document.getElementById('muteBtn').textContent=isMuted?'ミュート解除':'ミュート'; }
 </script>
 </body>
 </html>
