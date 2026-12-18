@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ミチ塾 ノート型授業ボード【先生用】</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   :root { --primary: #1e293b; --accent: #2563eb; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; }
   * { box-sizing: border-box; touch-action: manipulation; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: #e2e8f0; color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
   header { background: var(--primary); color: #fff; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; flex-shrink: 0; gap: 6px; }
   header button { background: rgba(255,255,255,0.18); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; white-space: nowrap; }
-  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 268px; gap: 6px; padding: 6px; overflow: hidden; min-height: 0; }
+  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 272px; gap: 6px; padding: 6px; overflow: hidden; min-height: 0; }
   @media (max-width: 920px) { .workspace { grid-template-columns: 1fr; overflow-y: auto; height: auto; } body { overflow: auto; height: auto; } }
   .stage-card { background: var(--card); border-radius: 12px; padding: 7px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 4px 14px rgba(15,23,42,0.1); min-height: 68dvh; height: 100%; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
@@ -54,6 +55,7 @@
 
 <div class="fs-dock" id="fsDock">
   <button class="btn btn-red" onclick="toggleFullscreenBoard()">✕ 全画面解除</button>
+  <button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
   <button class="btn" id="fs-pen-black" onclick="setPen('#0f172a')">黒</button>
   <button class="btn btn-red" id="fs-pen-red" onclick="setPen('#dc2626')">赤</button>
   <button class="btn btn-blue" id="fs-pen-blue" onclick="setPen('#2563eb')">青</button>
@@ -95,6 +97,7 @@
       <span class="status" id="pageIndicator" style="font-weight:bold; color:#0f172a;">1 / 1 頁</span>
       <button class="btn btn-sub" onclick="nextPage()">次頁 ▶</button>
       <button class="btn btn-blue" onclick="addNewPage()">＋新頁</button>
+      <button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
       <span class="status">|</span>
       <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button>
       <button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button>
@@ -105,6 +108,7 @@
       <button class="btn btn-sub" id="size-thin" onclick="setPenSize('thin')">細</button>
       <button class="btn btn-sub active" id="size-med" onclick="setPenSize('med')">中</button>
       <button class="btn btn-sub" id="size-thick" onclick="setPenSize('thick')">太</button>
+      <button class="btn btn-sub" id="stabilizeToggle" onclick="toggleStabilize()">手ぶれ補正: ON</button>
       <button class="btn btn-sub" onclick="clearCurrentPageStrokes()">頁消去</button>
       <button class="btn btn-sub" onclick="adjustZoom(-0.2)">－</button>
       <button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button>
@@ -123,15 +127,21 @@
 
   <aside class="side-col">
     <div class="card no-print">
-      <div class="card-title"><span>📄 問題読み込み（河野塾風）</span></div>
+      <div class="card-title"><span>📄 問題取込（写真・ファイル・PDF）</span></div>
       <textarea id="problemTextInput" placeholder="問題文を入力（例：次の2次方程式を解け：x² - 5x + 6 = 0）"></textarea>
       <div class="row" style="margin-top:5px;">
         <button class="btn btn-blue" style="flex:1;" onclick="applyTextProblem()">テキスト貼付</button>
         <button class="btn btn-sub" style="flex:1;" onclick="clearProblem()">問題消去</button>
       </div>
-      <div class="row" style="margin-top:5px;">
-        <input type="file" id="problemImgFile" accept="image/*" onchange="loadProblemImage(event)">
+      <div style="margin-top:6px;">
+        <label class="status" style="display:block; margin-bottom:2px;">写真・画像ファイル（JPG/PNG/WebP）</label>
+        <input type="file" id="problemImgFile" accept="image/*" onchange="loadProblemFile(event)">
       </div>
+      <div style="margin-top:6px;">
+        <label class="status" style="display:block; margin-bottom:2px;">PDFファイル（1ページ目を取込）</label>
+        <input type="file" id="problemPdfFile" accept="application/pdf,.pdf" onchange="loadProblemFile(event)">
+      </div>
+      <div class="status" id="problemLoadStatus" style="margin-top:4px;">未取込</div>
     </div>
 
     <div class="card no-print">
@@ -178,7 +188,11 @@
 </div>
 
 <script>
-const KEY = "michi_teacher_note_v3";
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+const KEY = "michi_teacher_note_v4";
 let data = { cur: "ゲスト", students: { "ゲスト": { memos: [], boards: [] } } };
 function load(){ try{ const r=localStorage.getItem(KEY); if(r) data=JSON.parse(r); }catch(e){} renderSelect(); renderNotes(); }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} }
@@ -195,13 +209,34 @@ function renderNotes(){
 
 const NOTE_W = 1200, NOTE_H = 1680, ROWS = 30, TOP_MARGIN = 150, ROW_H = 46;
 const PEN_SIZES = { thin: 3, med: 5.5, thick: 10 };
+const MAX_UNDO = 25;
 const boardCanvas = document.getElementById('boardCanvas'), zoomLayer = document.getElementById('zoomLayer'), boardStage = document.getElementById('boardStage'), laserDot = document.getElementById('laserDot');
 boardCanvas.width = NOTE_W; boardCanvas.height = NOTE_H;
 
-function createPage(){ const stroke = document.createElement('canvas'); stroke.width = NOTE_W; stroke.height = NOTE_H; return { stroke, problemText: '', problemImg: null }; }
+function createPage(){
+  const stroke = document.createElement('canvas'); stroke.width = NOTE_W; stroke.height = NOTE_H;
+  return { stroke, undoStack: [], problemText: '', problemImg: null };
+}
+function pushUndo(page){
+  const snap = document.createElement('canvas'); snap.width = NOTE_W; snap.height = NOTE_H;
+  snap.getContext('2d').drawImage(page.stroke, 0, 0);
+  page.undoStack.push(snap);
+  if (page.undoStack.length > MAX_UNDO) page.undoStack.shift();
+}
+function undoStroke(){
+  const page = pages[pageIdx];
+  if (!page.undoStack.length) return;
+  const prev = page.undoStack.pop();
+  const ctx = page.stroke.getContext('2d');
+  ctx.clearRect(0, 0, NOTE_W, NOTE_H);
+  ctx.drawImage(prev, 0, 0);
+  renderBoard();
+}
+
 let pages = [createPage()], pageIdx = 0;
-let viewMode = 'whiteboard', activePen = '#0f172a', penSizeKey = 'med', zoomScale = 1.0, panX = 0, panY = 0;
-let camStream = null, rafId = null, drawing = false, lastPt = null, isStartingCam = false, laserHideTimer = null;
+let viewMode = 'whiteboard', activePen = '#0f172a', penSizeKey = 'med', stabilizeOn = true;
+let zoomScale = 1.0, panX = 0, panY = 0;
+let camStream = null, rafId = null, drawing = false, lastPt = null, smoothPt = null, strokeMoved = false, isStartingCam = false, laserHideTimer = null;
 const activePointers = new Map();
 let pinchStartDist = 0, pinchStartZoom = 1.0, pinchStartCenter = null, pinchStartPan = { x: 0, y: 0 };
 
@@ -222,6 +257,10 @@ function resetView(){ zoomScale = 1.0; panX = 0; panY = 0; applyTransform(); }
 boardStage.addEventListener('wheel', e => { e.preventDefault(); adjustZoom(e.deltaY < 0 ? 0.15 : -0.15); }, { passive: false });
 window.addEventListener('resize', applyTransform);
 
+function toggleStabilize(){
+  stabilizeOn = !stabilizeOn;
+  document.getElementById('stabilizeToggle').textContent = `手ぶれ補正: ${stabilizeOn ? 'ON' : 'OFF'}`;
+}
 function updatePageUI(){
   document.getElementById('pageIndicator').textContent = `${pageIdx + 1} / ${pages.length} 頁`;
   document.getElementById('fsPageIndicator').textContent = `${pageIdx + 1}/${pages.length}`;
@@ -229,7 +268,12 @@ function updatePageUI(){
 function addNewPage(){ pages.push(createPage()); pageIdx = pages.length - 1; updatePageUI(); renderBoard(); }
 function prevPage(){ if (pageIdx > 0) { pageIdx--; updatePageUI(); renderBoard(); } }
 function nextPage(){ if (pageIdx < pages.length - 1) { pageIdx++; updatePageUI(); renderBoard(); } }
-function clearCurrentPageStrokes(){ pages[pageIdx].stroke.getContext('2d').clearRect(0, 0, NOTE_W, NOTE_H); renderBoard(); }
+function clearCurrentPageStrokes(){
+  const page = pages[pageIdx];
+  pushUndo(page);
+  page.stroke.getContext('2d').clearRect(0, 0, NOTE_W, NOTE_H);
+  renderBoard();
+}
 
 function drawNotePaper(ctx, pNum){
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, NOTE_W, NOTE_H);
@@ -248,19 +292,67 @@ function drawNotePaper(ctx, pNum){
 function renderBoard(){
   const ctx = boardCanvas.getContext('2d'), page = pages[pageIdx];
   drawNotePaper(ctx, pageIdx + 1);
-  if (page.problemImg){ const iw = NOTE_W - 180, ih = Math.min(360, (page.problemImg.height / page.problemImg.width) * iw); ctx.drawImage(page.problemImg, 130, 80, iw, ih); }
-  if (page.problemText){ ctx.fillStyle = '#0f172a'; ctx.font = 'bold 28px "Hiragino Sans", sans-serif'; page.problemText.split('\n').slice(0,4).forEach((ln,idx)=>ctx.fillText(`【問】${idx===0?'':''}${ln}`,130,118+idx*42)); }
+  if (page.problemImg){
+    const iw = NOTE_W - 180, ih = Math.min(420, (page.problemImg.height / page.problemImg.width) * iw);
+    ctx.drawImage(page.problemImg, 130, 76, iw, ih);
+  }
+  if (page.problemText){
+    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 28px "Hiragino Sans", sans-serif';
+    page.problemText.split('\n').slice(0, 4).forEach((ln, idx) => ctx.fillText(`【問】${idx===0?'':''}${ln}`, 130, 118 + idx * 42));
+  }
   ctx.drawImage(page.stroke, 0, 0);
 }
-function applyTextProblem(){ pages[pageIdx].problemText = document.getElementById('problemTextInput').value.trim(); renderBoard(); }
-function clearProblem(){ pages[pageIdx].problemText=''; pages[pageIdx].problemImg=null; document.getElementById('problemTextInput').value=''; renderBoard(); }
-function loadProblemImage(ev){ const f=ev.target.files&&ev.target.files[0]; if(!f) return; const img=new Image(); img.onload=()=>{ pages[pageIdx].problemImg=img; renderBoard(); }; img.src=URL.createObjectURL(f); }
+
+function setProblemStatus(msg){ document.getElementById('problemLoadStatus').textContent = msg; }
+function applyTextProblem(){ pages[pageIdx].problemText = document.getElementById('problemTextInput').value.trim(); setProblemStatus('テキスト問題を取込済'); renderBoard(); }
+function clearProblem(){ pages[pageIdx].problemText=''; pages[pageIdx].problemImg=null; document.getElementById('problemTextInput').value=''; setProblemStatus('未取込'); renderBoard(); }
+
+async function loadProblemFile(ev){
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')){
+    await loadPdfAsProblem(file);
+    return;
+  }
+  const img = new Image();
+  img.onload = () => {
+    pages[pageIdx].problemImg = img;
+    switchViewMode('whiteboard');
+    setProblemStatus(`画像取込: ${file.name}`);
+    renderBoard();
+  };
+  img.src = URL.createObjectURL(file);
+}
+async function loadPdfAsProblem(file){
+  if (!window.pdfjsLib){ alert('PDF読み込みライブラリが利用できません。画像かスクショで取り込んでね。'); return; }
+  try{
+    setProblemStatus('PDF読込中...');
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const page = await pdf.getPage(1);
+    const viewport = page.getViewport({ scale: 1.6 });
+    const tmp = document.createElement('canvas'); tmp.width = viewport.width; tmp.height = viewport.height;
+    await page.render({ canvasContext: tmp.getContext('2d'), viewport }).promise;
+    const img = new Image();
+    img.onload = () => {
+      pages[pageIdx].problemImg = img;
+      switchViewMode('whiteboard');
+      setProblemStatus(`PDF取込: ${file.name} (1/${pdf.numPages}頁)`);
+      renderBoard();
+    };
+    img.src = tmp.toDataURL('image/jpeg', 0.88);
+  }catch(e){
+    setProblemStatus('PDF読込失敗');
+    alert(`PDF取込失敗: ${e.message || e}`);
+  }
+}
 function captureCameraAsProblem(){
   const video = document.getElementById('camVideo');
   if (!camStream || video.readyState < 2){ alert('先にカメラを起動してね'); return; }
   const tmp = document.createElement('canvas'); tmp.width = video.videoWidth || 1280; tmp.height = video.videoHeight || 720;
   tmp.getContext('2d').drawImage(video, 0, 0);
-  const img = new Image(); img.onload = () => { pages[pageIdx].problemImg = img; switchViewMode('whiteboard'); renderBoard(); };
+  const img = new Image();
+  img.onload = () => { pages[pageIdx].problemImg = img; switchViewMode('whiteboard'); setProblemStatus('カメラ静止画を取込済'); renderBoard(); };
   img.src = tmp.toDataURL('image/jpeg', 0.85);
 }
 
@@ -281,13 +373,15 @@ function getPinchMetrics(){
 boardStage.addEventListener('pointerdown', e => {
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (activePointers.size >= 2){
-    drawing = false; lastPt = null; laserDot.style.display = 'none';
+    drawing = false; lastPt = null; smoothPt = null; laserDot.style.display = 'none';
     const m = getPinchMetrics();
     if (m){ pinchStartDist = m.dist; pinchStartZoom = zoomScale; pinchStartCenter = m.center; pinchStartPan = { x: panX, y: panY }; }
     return;
   }
   if (activePen === 'pointer'){ showLaser(e.clientX, e.clientY); return; }
-  drawing = true; lastPt = getPoint(e);
+  const pt = getPoint(e);
+  pushUndo(pages[pageIdx]);
+  drawing = true; lastPt = pt; smoothPt = pt; strokeMoved = false;
 });
 boardStage.addEventListener('pointermove', e => {
   if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -300,7 +394,14 @@ boardStage.addEventListener('pointermove', e => {
   }
   if (activePen === 'pointer' && activePointers.has(e.pointerId)){ showLaser(e.clientX, e.clientY); return; }
   if (!drawing || !lastPt) return;
-  const pt = getPoint(e), sctx = pages[pageIdx].stroke.getContext('2d');
+  const rawPt = getPoint(e);
+  const alpha = stabilizeOn ? 0.35 : 1.0;
+  const pt = smoothPt ? { x: smoothPt.x + (rawPt.x - smoothPt.x) * alpha, y: smoothPt.y + (rawPt.y - smoothPt.y) * alpha } : rawPt;
+  const dist = Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y);
+  if (stabilizeOn && dist < 2.2) return;
+  smoothPt = pt; strokeMoved = true;
+
+  const sctx = pages[pageIdx].stroke.getContext('2d');
   const baseWidth = PEN_SIZES[penSizeKey] || PEN_SIZES.med;
   sctx.save();
   if (activePen === 'eraser'){ sctx.globalCompositeOperation = 'destination-out'; sctx.lineWidth = baseWidth * 6.5; }
@@ -312,7 +413,8 @@ boardStage.addEventListener('pointermove', e => {
 ['pointerup','pointercancel','pointerleave'].forEach(ev => boardStage.addEventListener(ev, e => {
   activePointers.delete(e.pointerId);
   if (activePointers.size < 2){ pinchStartDist = 0; pinchStartCenter = null; }
-  drawing = false; lastPt = null;
+  if (drawing && !strokeMoved && pages[pageIdx].undoStack.length) pages[pageIdx].undoStack.pop();
+  drawing = false; lastPt = null; smoothPt = null; strokeMoved = false;
 }));
 
 function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); laserDot.style.display='none'; setTimeout(applyTransform, 50); }
@@ -326,23 +428,14 @@ function switchViewMode(mode){
 function setPen(pen){
   activePen = pen;
   const map = { '#0f172a':'black', '#dc2626':'red', '#2563eb':'blue', 'eraser':'eraser', 'pointer':'pointer' };
-  Object.values(map).forEach(k => {
-    document.getElementById(`pen-${k}`)?.classList.remove('active');
-    document.getElementById(`fs-pen-${k}`)?.classList.remove('active');
-  });
+  Object.values(map).forEach(k => { document.getElementById(`pen-${k}`)?.classList.remove('active'); document.getElementById(`fs-pen-${k}`)?.classList.remove('active'); });
   const key = map[pen];
-  if (key){
-    document.getElementById(`pen-${key}`)?.classList.add('active');
-    document.getElementById(`fs-pen-${key}`)?.classList.add('active');
-  }
+  if (key){ document.getElementById(`pen-${key}`)?.classList.add('active'); document.getElementById(`fs-pen-${key}`)?.classList.add('active'); }
   if (pen !== 'pointer') laserDot.style.display = 'none';
 }
 function setPenSize(sizeKey){
   penSizeKey = PEN_SIZES[sizeKey] ? sizeKey : 'med';
-  ['thin','med','thick'].forEach(k => {
-    document.getElementById(`size-${k}`)?.classList.remove('active');
-    document.getElementById(`fs-size-${k}`)?.classList.remove('active');
-  });
+  ['thin','med','thick'].forEach(k => { document.getElementById(`size-${k}`)?.classList.remove('active'); document.getElementById(`fs-size-${k}`)?.classList.remove('active'); });
   document.getElementById(`size-${penSizeKey}`)?.classList.add('active');
   document.getElementById(`fs-size-${penSizeKey}`)?.classList.add('active');
 }
