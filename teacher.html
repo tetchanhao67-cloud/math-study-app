@@ -9,57 +9,67 @@
   :root { --primary: #1e293b; --accent: #2563eb; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; }
   * { box-sizing: border-box; touch-action: manipulation; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: #e2e8f0; color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-  header { background: var(--primary); color: #fff; padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 14px; flex-shrink: 0; gap: 6px; }
-  header button { background: rgba(255,255,255,0.18); border: none; color: #fff; padding: 5px 9px; border-radius: 6px; font-size: 12px; font-weight: bold; white-space: nowrap; }
-  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 310px; gap: 10px; padding: 10px; overflow: hidden; }
+  header { background: var(--primary); color: #fff; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; flex-shrink: 0; gap: 6px; }
+  header button { background: rgba(255,255,255,0.18); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 248px; gap: 6px; padding: 6px; overflow: hidden; min-height: 0; }
   @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; overflow-y: auto; height: auto; } body { overflow: auto; height: auto; } }
-  .stage-card { background: var(--card); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 14px rgba(15,23,42,0.1); min-height: 360px; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .btn { border: none; border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: bold; background: var(--primary); color: #fff; cursor: pointer; }
+  .stage-card { background: var(--card); border-radius: 12px; padding: 7px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 4px 14px rgba(15,23,42,0.1); min-height: 68dvh; height: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .btn { border: none; border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: bold; background: var(--primary); color: #fff; cursor: pointer; }
   .btn-blue { background: var(--accent); }
   .btn-green { background: #16a34a; }
   .btn-red { background: #dc2626; }
   .btn-warn { background: #d97706; }
   .btn-sub { background: #e2e8f0; color: var(--text); }
   .btn.active { outline: 2px solid #0f172a; box-shadow: inset 0 0 0 2px #fff; }
-  .board-stage { position: relative; flex: 1; background: #fff; border: 2px solid #94a3b8; border-radius: 12px; overflow: hidden; min-height: 280px; }
+  .board-stage { position: relative; flex: 1; min-height: 58dvh; background: #fff; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; }
   canvas#boardCanvas { width: 100%; height: 100%; object-fit: contain; display: block; touch-action: none; }
-  .pip-cam { position: absolute; right: 10px; bottom: 10px; width: 112px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; opacity: 0.92; display: none; }
+  .pip-cam { position: absolute; right: 10px; bottom: 10px; width: 116px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; opacity: 0.92; display: none; }
   .pip-cam.show { display: block; }
   .pip-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .side-col { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
-  .card { background: var(--card); border-radius: 14px; padding: 11px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .exit-fs-btn { position: fixed; top: 10px; right: 10px; z-index: 999; display: none; background: rgba(15,23,42,0.82); color: #fff; border: none; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  body.board-fullscreen .exit-fs-btn { display: block; }
+  body.board-fullscreen header,
+  body.board-fullscreen .toolbar,
+  body.board-fullscreen .side-col { display: none !important; }
+  body.board-fullscreen .workspace { display: block; padding: 0; gap: 0; height: 100dvh; width: 100vw; }
+  body.board-fullscreen .stage-card { padding: 0; border-radius: 0; height: 100dvh; min-height: 100dvh; box-shadow: none; }
+  body.board-fullscreen .board-stage { height: 100dvh; min-height: 100dvh; border: none; border-radius: 0; }
+  .side-col { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
+  .card { background: var(--card); border-radius: 12px; padding: 9px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
   .card-title { font-size: 12px; font-weight: bold; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
-  input, textarea, select { width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; }
-  textarea { min-height: 62px; font-family: monospace; font-size: 11px; }
-  .row { display: flex; gap: 6px; align-items: center; }
+  input, textarea, select { width: 100%; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; }
+  textarea { min-height: 58px; font-family: monospace; font-size: 11px; }
+  .row { display: flex; gap: 5px; align-items: center; }
   .note-item { border-bottom: 1px solid #e2e8f0; padding: 5px 0; font-size: 12px; }
   .note-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 4px; }
   .status { font-size: 11px; color: var(--muted); }
-  @media print { .no-print { display: none !important; } .workspace { display: block; } }
+  @media print { .no-print, .exit-fs-btn { display: none !important; } .workspace { display: block; } }
 </style>
 </head>
 <body>
+<button class="exit-fs-btn" onclick="toggleFullscreenBoard()">✕ 全画面解除</button>
+
 <header class="no-print">
   <span>🎓 ミチ塾 オンライン授業ボード【先生用】</span>
   <div class="row">
     <span id="modeBadge" style="font-size:11px; background:rgba(255,255,255,0.16); padding:3px 8px; border-radius:999px;">モード: カメラ反映</span>
+    <button onclick="toggleFullscreenBoard()">⛶ 全画面</button>
     <button onclick="window.print()">🖨️ 印刷/PDF</button>
   </div>
 </header>
 
 <div class="workspace">
   <section class="stage-card">
-    <!-- モード切替バー -->
     <div class="toolbar no-print">
       <button class="btn btn-blue active" id="tab-camera" onclick="switchViewMode('camera')">📷 カメラそのまま反映</button>
       <button class="btn btn-sub" id="tab-whiteboard" onclick="switchViewMode('whiteboard')">✏️ 画面ホワイトボード（河野塾式）</button>
       <button class="btn btn-green" onclick="startBoardCamera()">カメラ起動</button>
       <button class="btn btn-sub" onclick="stopBoardCamera()">停止</button>
       <button class="btn btn-warn" onclick="saveBoardSnapshot()">💾 保存</button>
+      <button class="btn btn-sub" onclick="toggleFullscreenBoard()">⛶ 全画面</button>
     </div>
 
-    <!-- ペン・背景ツールバー -->
     <div class="toolbar no-print">
       <span class="status">ペン:</span>
       <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button>
@@ -139,28 +149,24 @@ function renderNotes(){
   document.getElementById('boardList').innerHTML=(rec.boards||[]).slice().reverse().map(b=>`<div class="note-item"><div class="status">${b.date}</div><img class="note-img" src="${b.img}"></div>`).join('');
 }
 
-/* 2モード切替（カメラそのまま反映 / 画面ホワイトボード） */
 const W = 960, H = 720;
 const boardCanvas = document.getElementById('boardCanvas');
 const strokeCanvas = document.getElementById('strokeCanvas');
 boardCanvas.width = W; boardCanvas.height = H;
 strokeCanvas.width = W; strokeCanvas.height = H;
 
-let viewMode = 'camera'; // 'camera' | 'whiteboard'
-let bgStyle = 'plain'; // 'plain' | 'grid' | 'ruled'
-let activePen = '#0f172a';
+let viewMode = 'camera', bgStyle = 'plain', activePen = '#0f172a';
 let camStream = null, rafId = null, drawing = false, lastPt = null;
 
+function toggleFullscreenBoard(){ document.body.classList.toggle('board-fullscreen'); }
 function switchViewMode(mode){
   viewMode = mode;
   document.getElementById('tab-camera').className = mode === 'camera' ? 'btn btn-blue active' : 'btn btn-sub';
   document.getElementById('tab-whiteboard').className = mode === 'whiteboard' ? 'btn btn-blue active' : 'btn btn-sub';
   document.getElementById('modeBadge').textContent = mode === 'camera' ? 'モード: カメラ反映' : 'モード: 画面ホワイトボード';
-  // ホワイトボードモード中はカメラ映像を右下のワイプに逃がす
   document.getElementById('pipCam').classList.toggle('show', mode === 'whiteboard' && !!camStream);
   if(mode === 'whiteboard') renderWhiteboardFrame();
 }
-
 function setPen(pen){
   activePen = pen;
   ['pen-black','pen-red','pen-blue','pen-eraser'].forEach(id=>document.getElementById(id).classList.remove('active'));
@@ -169,25 +175,19 @@ function setPen(pen){
   else if(pen === '#2563eb') document.getElementById('pen-blue').classList.add('active');
   else document.getElementById('pen-eraser').classList.add('active');
 }
-
 function cycleBoardBg(){
-  const order = ['plain','grid','ruled'];
-  const labels = { plain:'背景: 無地', grid:'背景: 方眼', ruled:'背景: 横線' };
+  const order = ['plain','grid','ruled'], labels = { plain:'背景: 無地', grid:'背景: 方眼', ruled:'背景: 横線' };
   bgStyle = order[(order.indexOf(bgStyle) + 1) % order.length];
   document.getElementById('bg-toggle').textContent = labels[bgStyle];
   if(viewMode === 'whiteboard') renderWhiteboardFrame();
 }
-
 function clearStrokes(){
   strokeCanvas.getContext('2d').clearRect(0, 0, W, H);
   if(viewMode === 'whiteboard') renderWhiteboardFrame();
 }
-
 function drawBoardBackground(ctx){
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#e2e8f0';
-  ctx.lineWidth = 1;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
   if(bgStyle === 'grid'){
     for(let x=0; x<=W; x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
     for(let y=0; y<=H; y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
@@ -195,47 +195,21 @@ function drawBoardBackground(ctx){
     for(let y=64; y<H; y+=48){ ctx.beginPath(); ctx.moveTo(32,y); ctx.lineTo(W-32,y); ctx.stroke(); }
   }
 }
-
-function renderWhiteboardFrame(){
-  const ctx = boardCanvas.getContext('2d');
-  drawBoardBackground(ctx);
-  ctx.drawImage(strokeCanvas, 0, 0);
-}
-
+function renderWhiteboardFrame(){ const ctx = boardCanvas.getContext('2d'); drawBoardBackground(ctx); ctx.drawImage(strokeCanvas, 0, 0); }
 function getPoint(e){
-  const rect = boardCanvas.getBoundingClientRect();
-  const pt = e.touches ? e.touches[0] : e;
-  return {
-    x: ((pt.clientX - rect.left) / Math.max(1, rect.width)) * W,
-    y: ((pt.clientY - rect.top) / Math.max(1, rect.height)) * H
-  };
+  const rect = boardCanvas.getBoundingClientRect(), pt = e.touches ? e.touches[0] : e;
+  return { x: ((pt.clientX - rect.left) / Math.max(1, rect.width)) * W, y: ((pt.clientY - rect.top) / Math.max(1, rect.height)) * H };
 }
-
-boardCanvas.addEventListener('pointerdown', e => {
-  drawing = true;
-  lastPt = getPoint(e);
-});
+boardCanvas.addEventListener('pointerdown', e => { drawing = true; lastPt = getPoint(e); });
 boardCanvas.addEventListener('pointermove', e => {
   if(!drawing) return;
-  const pt = getPoint(e);
-  const sctx = strokeCanvas.getContext('2d');
+  const pt = getPoint(e), sctx = strokeCanvas.getContext('2d');
   sctx.save();
-  if(activePen === 'eraser'){
-    sctx.globalCompositeOperation = 'destination-out';
-    sctx.lineWidth = 28;
-  } else {
-    sctx.globalCompositeOperation = 'source-over';
-    sctx.strokeStyle = activePen;
-    sctx.lineWidth = 6;
-  }
-  sctx.lineCap = 'round';
-  sctx.lineJoin = 'round';
-  sctx.beginPath();
-  sctx.moveTo(lastPt.x, lastPt.y);
-  sctx.lineTo(pt.x, pt.y);
-  sctx.stroke();
-  sctx.restore();
-  lastPt = pt;
+  if(activePen === 'eraser'){ sctx.globalCompositeOperation = 'destination-out'; sctx.lineWidth = 28; }
+  else { sctx.globalCompositeOperation = 'source-over'; sctx.strokeStyle = activePen; sctx.lineWidth = 6; }
+  sctx.lineCap = 'round'; sctx.lineJoin = 'round';
+  sctx.beginPath(); sctx.moveTo(lastPt.x, lastPt.y); sctx.lineTo(pt.x, pt.y); sctx.stroke();
+  sctx.restore(); lastPt = pt;
   if(viewMode === 'whiteboard') renderWhiteboardFrame();
 });
 ['pointerup','pointercancel','pointerleave'].forEach(ev => boardCanvas.addEventListener(ev, () => { drawing = false; lastPt = null; }));
@@ -245,35 +219,28 @@ async function startBoardCamera(){
   try{
     if(camStream) camStream.getTracks().forEach(t=>t.stop());
     camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
-    video.srcObject = camStream;
-    await video.play();
+    video.srcObject = camStream; await video.play();
     document.getElementById('pipCam').classList.toggle('show', viewMode === 'whiteboard');
     loopCameraBoard();
-  }catch(e){
-    alert(`カメラ起動失敗: ${e.name || e.message}`);
-  }
+  }catch(e){ alert(`カメラ起動失敗: ${e.name || e.message}`); }
 }
-
 function stopBoardCamera(){
   if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
   if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream = null; }
   document.getElementById('pipCam').classList.remove('show');
   if(viewMode === 'whiteboard') renderWhiteboardFrame();
 }
-
 function loopCameraBoard(){
   const video = document.getElementById('camVideo');
   if(!camStream){ rafId = null; return; }
   if(viewMode === 'camera' && video.readyState >= 2){
     const ctx = boardCanvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(video, 0, 0, W, H);
     ctx.drawImage(strokeCanvas, 0, 0);
   }
   rafId = requestAnimationFrame(loopCameraBoard);
 }
-
 function saveBoardSnapshot(){
   if(viewMode === 'whiteboard') renderWhiteboardFrame();
   const now = new Date();
@@ -282,7 +249,6 @@ function saveBoardSnapshot(){
   save(); renderNotes(); alert('保存しました！');
 }
 
-/* 共有コード */
 function genShare(all){ document.getElementById('shareBox').value=JSON.stringify(all?{type:'all',students:data.students}:{type:'one',name:data.cur,rec:data.students[data.cur]}); }
 function copyShare(){ const b=document.getElementById('shareBox'); b.select(); document.execCommand('copy'); alert('コピーしました！'); }
 function importShare(){
@@ -294,7 +260,6 @@ function importShare(){
   }catch(e){ alert('コード形式が正しくありません'); }
 }
 
-/* 内蔵ボイスチャット */
 let peer=null, localAudioStream=null, activeCall=null, isMuted=false;
 async function openTeacherVoiceRoom(){
   const room=document.getElementById('roomIdInput').value.trim();
