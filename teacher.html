@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ミチ塾 指導ノート＆リアルタイム管理【先生用】</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   :root { --primary: #334155; --bg: #f1f5f9; --card: #fff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; }
   * { box-sizing: border-box; }
@@ -13,7 +14,7 @@
   header button { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 5px 9px; border-radius: 6px; font-size: 12px; font-weight: bold; }
   .scroll-body { flex: 1; overflow-y: auto; padding: 11px; display: flex; flex-direction: column; gap: 10px; }
   .card { background: var(--card); border-radius: 14px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-  .card-title { font-size: 13px; font-weight: bold; color: var(--muted); margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+  .card-title { font-size: 13px; font-weight: bold; color: var(--muted); margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
   .btn { border: none; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: bold; background: var(--primary); color: #fff; cursor: pointer; }
   .btn-green { background: #16a34a; }
   .btn-warn { background: #d97706; }
@@ -21,10 +22,17 @@
   input, select, textarea { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; width: 100%; }
   textarea { min-height: 70px; font-family: monospace; font-size: 11px; }
   .row { display: flex; gap: 6px; align-items: center; }
-  .cam-wrap { width: 100%; background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; aspect-ratio: 4/3; margin-top: 8px; }
-  canvas#wbCanvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .cam-wrap { width: 100%; background: #0f172a; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; aspect-ratio: 4/3; margin-top: 8px; }
+  video#camVideo { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ocr-board {
+    margin-top: 8px; min-height: 200px; background: #ffffff;
+    border: 2px solid var(--border); border-radius: 10px; padding: 12px;
+    background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+    background-size: 18px 18px; overflow: auto;
+  }
+  .ocr-line { margin-bottom: 8px; font-weight: bold; font-size: 17px; line-height: 1.5; }
+  .ocr-token { display: inline-block; margin-right: 6px; }
   .note-item { border-bottom: 1px solid #e2e8f0; padding: 6px 0; font-size: 13px; }
-  .note-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 4px; }
   @media print { .no-print { display: none !important; } body { overflow: visible; height: auto; } }
 </style>
 </head>
@@ -48,21 +56,18 @@
 
   <div class="card no-print">
     <div class="card-title">
-      <span>📷 リアルタイムデジタルノートカメラ</span>
+      <span>📷 文字＋色 同時読み取りホワイトボード</span>
       <div class="row">
-        <button class="btn btn-sub" onclick="startLiveCam()">起動</button>
-        <button class="btn" onclick="snapshotToStudent()">📌 今の画面を保存</button>
+        <button class="btn btn-sub" onclick="startCam()">カメラ起動</button>
+        <button class="btn" onclick="scanBoardOcrAndColor()">🔍 読取＆反映</button>
+        <button class="btn btn-green" onclick="saveOcrToStudent()">📌 メモ保存</button>
       </div>
     </div>
-    <div class="row">
-      <button class="btn btn-sub" style="flex:1;" onclick="curFilter='all'">デジタルノート</button>
-      <button class="btn btn-sub" style="flex:1;" onclick="curFilter='black'">黒のみ</button>
-      <button class="btn btn-sub" style="flex:1;" onclick="curFilter='red'">赤強調</button>
-      <button class="btn btn-sub" style="flex:1;" onclick="curFilter='blue'">青強調</button>
-    </div>
-    <div class="cam-wrap">
-      <video id="hiddenVideo" autoplay playsinline muted style="display:none;"></video>
-      <canvas id="wbCanvas"></canvas>
+    <div class="cam-wrap"><video id="camVideo" autoplay playsinline muted></video></div>
+    <canvas id="ocrWorkCanvas" style="display:none;"></canvas>
+    <div id="ocrStatus" style="font-size:11px; color:var(--muted); margin-top:6px;">待機中</div>
+    <div id="ocrBoard" class="ocr-board">
+      <div style="color:#94a3b8; font-size:13px;">ここに読み取った文字と色がホワイトボード風に表示されます。</div>
     </div>
   </div>
 
@@ -78,17 +83,12 @@
   </div>
 
   <div class="card">
-    <div class="card-title"><span>📝 指導・引き継ぎメモ</span></div>
+    <div class="card-title"><span>📝 指導・引き継ぎメモ（OCR保存もここに反映）</span></div>
     <div class="row no-print" style="margin-bottom:8px;">
       <input id="memoInput" placeholder="例：[A先生→B先生] 符号ミス注意">
       <button class="btn" onclick="addMemo()">追加</button>
     </div>
     <div id="memoList"></div>
-  </div>
-
-  <div class="card">
-    <div class="card-title"><span>📌 保存したホワイトボード画像</span></div>
-    <div id="boardList"></div>
   </div>
 
   <div class="card no-print">
@@ -107,95 +107,100 @@
 
 <script>
 const KEY = "michi_teacher_v1";
-let data = { cur: "ゲスト", students: { "ゲスト": { memos: [], boards: [] } } };
-function load() { try { const r = localStorage.getItem(KEY); if (r) data = JSON.parse(r); } catch(e){} renderSelect(); renderNotes(); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} }
-function renderSelect() { const s = document.getElementById('studentSelect'); s.innerHTML = ''; Object.keys(data.students).forEach(n => { const o = document.createElement('option'); o.value=n; o.textContent=n; if(n===data.cur) o.selected=true; s.appendChild(o); }); }
-function switchStudent() { data.cur = document.getElementById('studentSelect').value; save(); renderNotes(); }
-function addStudent() { const n = prompt('生徒のニックネーム:'); if(!n||!n.trim()) return; data.students[n.trim()] = data.students[n.trim()] || { memos:[], boards:[] }; data.cur = n.trim(); save(); renderSelect(); renderNotes(); }
-function addMemo() { const i = document.getElementById('memoInput'); if(!i.value.trim()) return; data.students[data.cur].memos.push(i.value.trim()); i.value=''; save(); renderNotes(); }
-function renderNotes() {
-  const q = (document.getElementById('filterInput').value || '').trim().toLowerCase();
-  const rec = data.students[data.cur] || { memos:[], boards:[] };
-  document.getElementById('memoList').innerHTML = rec.memos.filter(m => !q || m.toLowerCase().includes(q)).slice().reverse().map(m => `<div class="note-item">・${m}</div>`).join('') || '<div style="font-size:12px;color:#64748b;">メモなし</div>';
-  document.getElementById('boardList').innerHTML = rec.boards.slice().reverse().map(b => `<div class="note-item"><div style="font-size:11px;color:#64748b;">${b.date}</div><img class="note-img" src="${b.img}"></div>`).join('') || '<div style="font-size:12px;color:#64748b;">画像なし</div>';
+let data = { cur: "ゲスト", students: { "ゲスト": { memos: [] } } };
+function load(){ try{ const r=localStorage.getItem(KEY); if(r) data=JSON.parse(r); }catch(e){} renderSelect(); renderNotes(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} }
+function renderSelect(){ const s=document.getElementById('studentSelect'); s.innerHTML=''; Object.keys(data.students).forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; if(n===data.cur) o.selected=true; s.appendChild(o); }); }
+function switchStudent(){ data.cur=document.getElementById('studentSelect').value; save(); renderNotes(); }
+function addStudent(){ const n=prompt('生徒のニックネーム:'); if(!n||!n.trim()) return; data.students[n.trim()]=data.students[n.trim()]||{memos:[]}; data.cur=n.trim(); save(); renderSelect(); renderNotes(); }
+function addMemo(){ const i=document.getElementById('memoInput'); if(!i.value.trim()) return; data.students[data.cur].memos.push(i.value.trim()); i.value=''; save(); renderNotes(); }
+function renderNotes(){
+  const q=(document.getElementById('filterInput').value||'').trim().toLowerCase();
+  const rec=data.students[data.cur]||{memos:[]};
+  document.getElementById('memoList').innerHTML=(rec.memos||[]).filter(m=>!q||m.toLowerCase().includes(q)).slice().reverse().map(m=>`<div class="note-item">・${m}</div>`).join('')||'<div style="font-size:12px;color:#64748b;">メモなし</div>';
 }
-function genShare(all) { document.getElementById('shareBox').value = JSON.stringify(all ? { type:'all', students:data.students } : { type:'one', name:data.cur, rec:data.students[data.cur] }); }
-function copyShare() { const b = document.getElementById('shareBox'); b.select(); document.execCommand('copy'); alert('コピーしました！'); }
-function importShare() {
-  try {
-    const p = JSON.parse(document.getElementById('shareBox').value);
-    const merge = (name, r) => {
-      if(!data.students[name]) data.students[name] = { memos:[], boards:[] };
-      (r.memos||[]).forEach(m => { if(!data.students[name].memos.includes(m)) data.students[name].memos.push(m); });
-      (r.boards||[]).forEach(b => { if(!data.students[name].boards.some(x=>x.date===b.date)) data.students[name].boards.push(b); });
-    };
-    if(p.type==='one') merge(p.name, p.rec); else if(p.type==='all') Object.keys(p.students).forEach(k=>merge(k, p.students[k]));
+function genShare(all){ document.getElementById('shareBox').value=JSON.stringify(all?{type:'all',students:data.students}:{type:'one',name:data.cur,rec:data.students[data.cur]}); }
+function copyShare(){ const b=document.getElementById('shareBox'); b.select(); document.execCommand('copy'); alert('コピーしました！'); }
+function importShare(){
+  try{
+    const p=JSON.parse(document.getElementById('shareBox').value);
+    const merge=(name,r)=>{ if(!data.students[name]) data.students[name]={memos:[]}; (r.memos||[]).forEach(m=>{ if(!data.students[name].memos.includes(m)) data.students[name].memos.push(m); }); };
+    if(p.type==='one') merge(p.name,p.rec); else if(p.type==='all') Object.keys(p.students).forEach(k=>merge(k,p.students[k]));
     save(); renderSelect(); renderNotes(); alert('合体しました！');
-  } catch(e) { alert('コード形式が正しくありません'); }
+  }catch(e){ alert('コード形式が正しくありません'); }
 }
 
-/* リアルタイムデジタルノートカメラ */
-let camStream = null, rafId = null, curFilter = 'all';
-async function startLiveCam() {
-  const v = document.getElementById('hiddenVideo');
-  try {
+/* OCR＋色同時読み取り */
+let camStream=null, ocrWorker=null, lastOcrText='';
+async function startCam(){
+  const v=document.getElementById('camVideo');
+  try{
     if(camStream) camStream.getTracks().forEach(t=>t.stop());
-    camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
-    v.srcObject = camStream; await v.play(); loopCam();
-  } catch(e) { alert(`カメラ起動失敗: ${e.name||e.message}`); }
+    camStream=await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
+    v.srcObject=camStream; await v.play();
+  }catch(e){ alert(`カメラ起動失敗: ${e.name||e.message}`); }
 }
-function loopCam() {
-  const v = document.getElementById('hiddenVideo'), c = document.getElementById('wbCanvas');
-  if(!camStream || v.readyState < 2){ rafId = requestAnimationFrame(loopCam); return; }
-  if(c.width !== v.videoWidth){ c.width = v.videoWidth; c.height = v.videoHeight; }
-  const ctx = c.getContext('2d', { willReadFrequently:true });
-  ctx.drawImage(v, 0, 0, c.width, c.height);
-  const img = ctx.getImageData(0,0,c.width,c.height), d = img.data;
-  for(let i=0; i<d.length; i+=4){
-    const r=d[i], g=d[i+1], b=d[i+2], br=(r+g+b)/3;
-    const sat = Math.max(r, g, b) - Math.min(r, g, b);
-    const isRed=(r-g>35)&&(r-b>35), isBlue=(b-r>30)&&(b-g>15), isDark=br<145&&sat<45;
-    if(curFilter==='all'){
-      if(br>175&&sat<32){ d[i]=d[i+1]=d[i+2]=255; }
-      else {
-        d[i]   = Math.max(0, Math.min(255, (r - 128) * 1.35 + 110));
-        d[i+1] = Math.max(0, Math.min(255, (g - 128) * 1.35 + 110));
-        d[i+2] = Math.max(0, Math.min(255, (b - 128) * 1.35 + 110));
-      }
-    } else if(curFilter==='black'){
-      if(isDark){d[i]=15;d[i+1]=23;d[i+2]=42;} else {d[i]=d[i+1]=d[i+2]=255;}
-    } else if(curFilter==='red'){
-      if(isRed){d[i]=225;d[i+1]=20;d[i+2]=20;} else if(isDark||isBlue){d[i]=d[i+1]=d[i+2]=210;} else {d[i]=d[i+1]=d[i+2]=255;}
-    } else if(curFilter==='blue'){
-      if(isBlue){d[i]=20;d[i+1]=85;d[i+2]=235;} else if(isDark||isRed){d[i]=d[i+1]=d[i+2]=210;} else {d[i]=d[i+1]=d[i+2]=255;}
-    }
-  }
-  ctx.putImageData(img,0,0);
-  rafId = requestAnimationFrame(loopCam);
+function detectRegionColor(ctx, x0, y0, x1, y1){
+  const w=Math.max(1,x1-x0), h=Math.max(1,y1-y0);
+  const img=ctx.getImageData(x0,y0,w,h).data;
+  let rSum=0,gSum=0,bSum=0,cnt=0;
+  for(let i=0;i<img.length;i+=4){ const r=img[i],g=img[i+1],b=img[i+2]; if((r+g+b)/3<190){ rSum+=r;gSum+=g;bSum+=b;cnt++; } }
+  if(!cnt) return '#0f172a';
+  const r=rSum/cnt,g=gSum/cnt,b=bSum/cnt;
+  if(r-g>35&&r-b>35) return '#dc2626';
+  if(b-r>30&&b-g>15) return '#2563eb';
+  if(g-r>25&&g-b>15) return '#16a34a';
+  return '#0f172a';
 }
-function snapshotToStudent() {
-  const c = document.getElementById('wbCanvas'); if(!c.width){ alert('先にカメラを起動してね'); return; }
-  const now = new Date();
-  data.students[data.cur].boards.push({ date:`${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`, img:c.toDataURL('image/jpeg',0.65) });
-  save(); renderNotes(); alert('保存しました！');
+async function scanBoardOcrAndColor(){
+  const v=document.getElementById('camVideo'), c=document.getElementById('ocrWorkCanvas'), st=document.getElementById('ocrStatus');
+  if(!camStream||!v.videoWidth){ alert('先にカメラを起動してね'); return; }
+  st.textContent='OCR＆色判定中...';
+  try{
+    c.width=v.videoWidth; c.height=v.videoHeight;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(v,0,0,c.width,c.height);
+    if(!ocrWorker) ocrWorker=await Tesseract.createWorker('eng+jpn');
+    const res=await ocrWorker.recognize(c);
+    const lines=res.data.lines||[];
+    lastOcrText=(res.data.text||'').trim();
+    const board=document.getElementById('ocrBoard');
+    if(!lines.length){ board.innerHTML='<div style="color:#64748b;font-size:13px;">文字を検出できませんでした。</div>'; st.textContent='未検出'; return; }
+    board.innerHTML=lines.map(line=>{
+      const words=(line.words||[]).filter(w=>w.text&&w.text.trim());
+      const html=words.map(w=>{
+        const b=w.bbox, color=detectRegionColor(ctx,b.x0,b.y0,b.x1,b.y1);
+        const safe=w.text.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
+        return `<span class="ocr-token" style="color:${color};">${safe}</span>`;
+      }).join('');
+      return `<div class="ocr-line">${html||line.text}</div>`;
+    }).join('');
+    st.textContent='読み取り完了';
+  }catch(e){ st.textContent=`エラー: ${e.message||e}`; }
+}
+function saveOcrToStudent(){
+  if(!lastOcrText){ alert('先に「読取＆反映」を押してね'); return; }
+  const now=new Date();
+  const stamp=`${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  data.students[data.cur].memos.push(`[OCR ${stamp}] ${lastOcrText.replace(/\s+/g,' ')}`);
+  save(); renderNotes(); alert('指導メモに保存しました！');
 }
 
-/* 内蔵ボイスチャット（先生側：着信待機） */
+/* 内蔵ボイスチャット */
 let peer=null, localAudioStream=null, activeCall=null, isMuted=false;
-async function openTeacherVoiceRoom() {
-  const room = document.getElementById('roomIdInput').value.trim();
+async function openTeacherVoiceRoom(){
+  const room=document.getElementById('roomIdInput').value.trim();
   if(!room){ alert('合言葉を入力してね'); return; }
-  const st = document.getElementById('callStatus');
+  const st=document.getElementById('callStatus');
   if(peer) peer.destroy();
-  try {
-    localAudioStream = await navigator.mediaDevices.getUserMedia({ audio:true, video:false });
-    peer = new Peer(`michi-teacher-${room}`);
-    peer.on('open', () => { st.textContent = `🟡 待機中（合言葉: ${room}）`; });
-    peer.on('call', call => { call.answer(localAudioStream); activeCall = call; call.on('stream', remoteStream => { document.getElementById('remoteAudio').srcObject = remoteStream; st.textContent = '🟢 生徒と通話中！'; }); });
-    peer.on('error', err => { st.textContent = `エラー: ${err.type}`; });
+  try{
+    localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    peer=new Peer(`michi-teacher-${room}`);
+    peer.on('open',()=>{ st.textContent=`🟡 待機中（合言葉: ${room}）`; });
+    peer.on('call',call=>{ call.answer(localAudioStream); activeCall=call; call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; st.textContent='🟢 生徒と通話中！'; }); });
+    peer.on('error',err=>{ st.textContent=`エラー: ${err.type}`; });
     document.getElementById('muteBtn').style.display='inline-block';
-  } catch(e) { st.textContent = `マイク起動失敗: ${e.name||e.message}`; }
+  }catch(e){ st.textContent=`マイク起動失敗: ${e.name||e.message}`; }
 }
 function toggleMute(){ if(!localAudioStream) return; isMuted=!isMuted; localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); document.getElementById('muteBtn').textContent=isMuted?'ミュート解除':'ミュート'; }
 
