@@ -12,7 +12,7 @@
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: #e2e8f0; color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
   header { background: var(--primary); color: #fff; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; flex-shrink: 0; gap: 6px; }
   header button { background: rgba(255,255,255,0.18); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; white-space: nowrap; }
-  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 310px; gap: 6px; padding: 6px; overflow: hidden; min-height: 0; }
+  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 320px; gap: 6px; padding: 6px; overflow: hidden; min-height: 0; }
   @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; overflow-y: auto; height: auto; } body { overflow: auto; height: auto; } }
   .stage-card { background: var(--card); border-radius: 12px; padding: 7px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 4px 14px rgba(15,23,42,0.1); min-height: 68dvh; height: 100%; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
@@ -43,13 +43,18 @@
   .side-panel { display: none; flex-direction: column; gap: 8px; }
   .side-panel.active { display: flex; }
   .card { background: var(--card); border-radius: 12px; padding: 9px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-  .card-title { font-size: 12px; font-weight: bold; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .card-title { font-size: 12px; font-weight: bold; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
   input, textarea, select { width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; }
   textarea { min-height: 54px; font-family: monospace; font-size: 11px; }
   .row { display: flex; gap: 5px; align-items: center; }
   .note-item { border-bottom: 1px solid #e2e8f0; padding: 6px 0; font-size: 12px; }
   .note-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 4px; }
-  .dm-box { max-height: 190px; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px; }
+  .dm-roster { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .dm-group-label { font-size: 11px; font-weight: bold; color: var(--muted); }
+  .dm-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .dm-chip { border: 1px solid var(--border); background: #f8fafc; color: var(--text); border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: bold; cursor: pointer; }
+  .dm-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .dm-box { max-height: 170px; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px; }
   .dm-msg { padding: 5px 8px; border-radius: 8px; font-size: 11.5px; max-width: 90%; word-break: break-word; }
   .dm-me { background: #dbeafe; align-self: flex-end; }
   .dm-other { background: #e2e8f0; align-self: flex-start; }
@@ -138,8 +143,8 @@
   <aside class="side-col no-print">
     <div class="card" style="padding:6px;">
       <div class="row" style="margin-bottom:5px;">
-        <input id="teacherNameInput" value="先生A" placeholder="先生名（例：先生A）" onchange="updateTeacherName()">
-        <input id="roomIdInput" placeholder="合言葉（例：michi123）">
+        <select id="teacherSelfSelect" onchange="updateTeacherName()" style="flex:1;"></select>
+        <input id="roomIdInput" placeholder="合言葉（例：michi123）" style="flex:1;">
         <button class="btn btn-green" onclick="openTeacherVoiceRoom()">待機</button>
         <button class="btn btn-sub" id="muteBtn" style="display:none;" onclick="toggleMute()">消音</button>
       </div>
@@ -151,10 +156,9 @@
       <button class="btn btn-blue active" id="stab-hw" onclick="switchSideTab('hw')">📝 課題/採点</button>
       <button class="btn btn-sub" id="stab-dm" onclick="switchSideTab('dm')">💬 DM</button>
       <button class="btn btn-sub" id="stab-prob" onclick="switchSideTab('prob')">📄 問題</button>
-      <button class="btn btn-sub" id="stab-memo" onclick="switchSideTab('memo')">👤 生徒/共有</button>
+      <button class="btn btn-sub" id="stab-memo" onclick="switchSideTab('memo')">👤 登録/共有</button>
     </div>
 
-    <!-- 課題作成・提出確認・採点（先生専用） -->
     <div class="side-panel active" id="spanel-hw">
       <div class="card">
         <div class="card-title"><span>📝 課題作成・配信</span></div>
@@ -171,11 +175,26 @@
       </div>
     </div>
 
-    <!-- 先生↔生徒 1対1 DM -->
     <div class="side-panel" id="spanel-dm">
       <div class="card">
-        <div class="card-title"><span>💬 個別DM（1対1）</span></div>
-        <select id="dmPartnerSelect" onchange="renderDM()" style="margin-bottom:6px;"></select>
+        <div class="card-title">
+          <span id="dmRosterCount">💬 DM（先生0人・生徒0人）</span>
+          <div class="row">
+            <button class="btn btn-sub" style="padding:3px 6px; font-size:10px;" onclick="addTeacher()">＋先生</button>
+            <button class="btn btn-sub" style="padding:3px 6px; font-size:10px;" onclick="addStudent()">＋生徒</button>
+          </div>
+        </div>
+        <div class="dm-roster">
+          <div>
+            <div class="dm-group-label" id="dmTeacherLabelCount">登録先生</div>
+            <div class="dm-chips" id="dmTeacherChips"></div>
+          </div>
+          <div>
+            <div class="dm-group-label" id="dmStudentLabelCount">登録生徒</div>
+            <div class="dm-chips" id="dmStudentChips"></div>
+          </div>
+        </div>
+        <div class="status" id="dmActiveTargetLabel" style="margin-bottom:4px; font-weight:bold; color:#0f172a;">相手未選択</div>
         <div class="dm-box" id="dmList"></div>
         <div class="row">
           <input id="dmInput" placeholder="DMメッセージを入力">
@@ -184,7 +203,6 @@
       </div>
     </div>
 
-    <!-- 問題取込 -->
     <div class="side-panel" id="spanel-prob">
       <div class="card">
         <div class="card-title"><span>📄 問題取込（写真・ファイル・PDF）</span></div>
@@ -205,12 +223,14 @@
       </div>
     </div>
 
-    <!-- 生徒メモ・共有コード -->
     <div class="side-panel" id="spanel-memo">
       <div class="card">
         <div class="card-title">
           <span>👤 生徒・引き継ぎメモ</span>
-          <button class="btn btn-sub" style="padding:4px 8px; font-size:11px;" onclick="addStudent()">＋生徒</button>
+          <div class="row">
+            <button class="btn btn-sub" style="padding:3px 6px; font-size:10px;" onclick="addTeacher()">＋先生</button>
+            <button class="btn btn-sub" style="padding:3px 6px; font-size:10px;" onclick="addStudent()">＋生徒</button>
+          </div>
         </div>
         <div class="row" style="margin-bottom:6px;">
           <select id="studentSelect" onchange="switchStudent()"></select>
@@ -227,7 +247,7 @@
         <div class="card-title"><span>🤝 共有コード</span></div>
         <div class="row" style="margin-bottom:5px;">
           <button class="btn" style="flex:1;" onclick="genShare(false)">この生徒</button>
-          <button class="btn btn-sub" style="flex:1;" onclick="genShare(true)">全生徒</button>
+          <button class="btn btn-sub" style="flex:1;" onclick="genShare(true)">全データ</button>
         </div>
         <textarea id="shareBox" placeholder="共有コード"></textarea>
         <div class="row" style="margin-top:5px;">
@@ -240,34 +260,34 @@
 </div>
 
 <script>
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-}
+if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
 
-const KEY = "michi_teacher_note_v5";
+const KEY = "michi_teacher_note_v6";
 let data = {
   teacherName: "先生A",
+  teachers: ["先生A", "先生B"],
   cur: "生徒A",
-  students: {
-    "生徒A": { memos: [], boards: [] },
-    "生徒B": { memos: [], boards: [] }
-  },
+  students: { "生徒A": { memos: [], boards: [] }, "生徒B": { memos: [], boards: [] } },
+  dmTarget: { role: "student", name: "生徒A" },
   homeworks: [],
   dmThreads: {}
 };
 
+function dmKey(r1, n1, r2, n2){
+  const a = `${r1}:${n1}`, b = `${r2}:${n2}`;
+  return a < b ? `${a}__${b}` : `${b}__${a}`;
+}
 function load(){
-  try{
-    const r = localStorage.getItem(KEY);
-    if (r) data = Object.assign(data, JSON.parse(r));
-  }catch(e){}
-  if (!data.students || !Object.keys(data.students).length) data.students = { "生徒A": { memos: [], boards: [] }, "生徒B": { memos: [], boards: [] } };
+  try{ const r = localStorage.getItem(KEY); if (r) data = Object.assign(data, JSON.parse(r)); }catch(e){}
+  if (!Array.isArray(data.teachers) || !data.teachers.length) data.teachers = ["先生A"];
+  if (!data.teachers.includes(data.teacherName)) data.teacherName = data.teachers[0];
+  if (!data.students || !Object.keys(data.students).length) data.students = { "生徒A": { memos: [], boards: [] } };
   if (!data.students[data.cur]) data.cur = Object.keys(data.students)[0];
-  document.getElementById('teacherNameInput').value = data.teacherName || "先生A";
+  if (!data.dmTarget || !data.dmTarget.name) data.dmTarget = { role: "student", name: data.cur };
   renderAllSide();
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} }
-function updateTeacherName(){ data.teacherName = document.getElementById('teacherNameInput').value.trim() || "先生A"; save(); renderDM(); }
+function updateTeacherName(){ data.teacherName = document.getElementById('teacherSelfSelect').value; save(); renderDM(); }
 
 function renderAllSide(){
   renderSelect();
@@ -276,27 +296,36 @@ function renderAllSide(){
   renderDM();
 }
 function renderSelect(){
+  const tSel = document.getElementById('teacherSelfSelect');
+  tSel.innerHTML = '';
+  data.teachers.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; if (t === data.teacherName) o.selected = true; tSel.appendChild(o); });
+
   const names = Object.keys(data.students);
   const s = document.getElementById('studentSelect');
   const hwT = document.getElementById('hwTargetSelect');
-  const dmP = document.getElementById('dmPartnerSelect');
-  const prevDm = dmP.value;
-  s.innerHTML = ''; hwT.innerHTML = '<option value="ALL">全員へ配信</option>'; dmP.innerHTML = '';
+  s.innerHTML = ''; hwT.innerHTML = '<option value="ALL">全員へ配信</option>';
   names.forEach(n => {
     const o = document.createElement('option'); o.value = n; o.textContent = n; if (n === data.cur) o.selected = true; s.appendChild(o);
     const o2 = document.createElement('option'); o2.value = n; o2.textContent = `${n} 宛`; hwT.appendChild(o2);
-    const o3 = document.createElement('option'); o3.value = n; o3.textContent = `${data.teacherName || '先生A'} ⇄ ${n}`; dmP.appendChild(o3);
   });
-  if (prevDm && names.includes(prevDm)) dmP.value = prevDm;
 }
 function switchStudent(){ data.cur = document.getElementById('studentSelect').value; save(); renderNotes(); }
+function addTeacher(){
+  const n = prompt('登録する先生の名前（例：先生C）:');
+  if (!n || !n.trim()) return;
+  const name = n.trim();
+  if (!data.teachers.includes(name)) data.teachers.push(name);
+  data.teacherName = name;
+  save(); renderAllSide(); broadcastRoster();
+}
 function addStudent(){
-  const n = prompt('生徒のニックネーム（例：生徒C）:');
+  const n = prompt('登録する生徒の名前（例：生徒C）:');
   if (!n || !n.trim()) return;
   const name = n.trim();
   data.students[name] = data.students[name] || { memos: [], boards: [] };
   data.cur = name;
-  save(); renderAllSide();
+  data.dmTarget = { role: 'student', name };
+  save(); renderAllSide(); broadcastRoster();
 }
 function addMemo(){ const i = document.getElementById('memoInput'); if (!i.value.trim()) return; data.students[data.cur].memos.push(i.value.trim()); i.value = ''; save(); renderNotes(); }
 function renderNotes(){
@@ -313,7 +342,60 @@ function switchSideTab(tab){
   });
 }
 
-/* 課題作成・提出確認・採点（先生専用） */
+/* 登録人数ぶん表示するDM */
+function selectDmTarget(role, name){
+  data.dmTarget = { role, name };
+  save(); renderDM();
+}
+function renderDM(){
+  const tList = data.teachers || [];
+  const sList = Object.keys(data.students || {});
+  document.getElementById('dmRosterCount').textContent = `💬 DM（先生${tList.length}人・生徒${sList.length}人）`;
+  document.getElementById('dmTeacherLabelCount').textContent = `登録先生（${tList.length}人）`;
+  document.getElementById('dmStudentLabelCount').textContent = `登録生徒（${sList.length}人）`;
+
+  document.getElementById('dmTeacherChips').innerHTML = tList.map(t => {
+    const active = data.dmTarget.role === 'teacher' && data.dmTarget.name === t;
+    return `<button class="dm-chip ${active?'active':''}" onclick="selectDmTarget('teacher','${t.replace(/'/g,"\\'")}')" >${t}</button>`;
+  }).join('');
+
+  document.getElementById('dmStudentChips').innerHTML = sList.map(s => {
+    const active = data.dmTarget.role === 'student' && data.dmTarget.name === s;
+    return `<button class="dm-chip ${active?'active':''}" onclick="selectDmTarget('student','${s.replace(/'/g,"\\'")}')" >${s}</button>`;
+  }).join('');
+
+  const meRole = 'teacher', meName = data.teacherName || '先生A';
+  const target = data.dmTarget;
+  document.getElementById('dmActiveTargetLabel').textContent = `${meName} ⇄ ${target.name}（${target.role === 'teacher' ? '先生' : '生徒'}）`;
+
+  const key = dmKey(meRole, meName, target.role, target.name);
+  const msgs = data.dmThreads[key] || [];
+  const box = document.getElementById('dmList');
+  box.innerHTML = msgs.length
+    ? msgs.map(m => `<div class="dm-msg ${m.fromRole === meRole && m.fromName === meName ? 'dm-me' : 'dm-other'}"><div><strong>${m.fromName}</strong> <span class="status">${m.time}</span></div><div>${m.text}</div></div>`).join('')
+    : '<div class="status">まだDMはありません</div>';
+  box.scrollTop = box.scrollHeight;
+}
+function sendDM(){
+  const inp = document.getElementById('dmInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  const meRole = 'teacher', meName = data.teacherName || '先生A';
+  const target = data.dmTarget;
+  const key = dmKey(meRole, meName, target.role, target.name);
+  data.dmThreads[key] = data.dmThreads[key] || [];
+  const msg = {
+    fromRole: meRole, fromName: meName,
+    toRole: target.role, toName: target.name,
+    text, time: new Date().toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit' })
+  };
+  data.dmThreads[key].push(msg);
+  inp.value = '';
+  save(); renderDM();
+  broadcastData({ type: 'dm', msg });
+}
+
+/* 課題作成・提出・採点（先生専用） */
 function createHomework(){
   const target = document.getElementById('hwTargetSelect').value;
   const title = document.getElementById('hwTitleInput').value.trim();
@@ -322,9 +404,7 @@ function createHomework(){
   const hw = {
     id: `hw_${Date.now()}_${Math.floor(Math.random()*999)}`,
     teacherName: data.teacherName || "先生A",
-    target,
-    title,
-    desc,
+    target, title, desc,
     createdAt: new Date().toLocaleString('ja-JP', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' }),
     submissions: {}
   };
@@ -341,11 +421,7 @@ function saveGrade(hwId, studentName){
   const score = document.getElementById(`score_${hwId}_${studentName}`)?.value.trim() || '';
   const rank = document.getElementById(`rank_${hwId}_${studentName}`)?.value || '○';
   const comment = document.getElementById(`cmt_${hwId}_${studentName}`)?.value.trim() || '';
-  hw.submissions[studentName].grade = {
-    score, rank, comment,
-    gradedBy: data.teacherName || "先生A",
-    gradedAt: new Date().toLocaleString('ja-JP', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' })
-  };
+  hw.submissions[studentName].grade = { score, rank, comment, gradedBy: data.teacherName || "先生A", gradedAt: new Date().toLocaleString('ja-JP', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' }) };
   save(); renderHomeworkTeacher();
   broadcastData({ type: 'homework_grade', hwId, studentName, grade: hw.submissions[studentName].grade });
   alert(`${studentName} の採点を保存しました`);
@@ -358,69 +434,19 @@ function renderHomeworkTeacher(){
     const rows = targets.map(stName => {
       const sub = hw.submissions && hw.submissions[stName];
       const g = sub && sub.grade ? sub.grade : null;
-      return `
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:6px; margin-top:5px;">
-          <div class="row" style="justify-content:space-between;">
-            <strong>${stName}</strong>
-            <span class="${sub ? 'badge-ok' : 'badge-wait'}">${sub ? (g ? `採点済(${g.rank})` : '提出済') : '未提出'}</span>
-          </div>
-          ${sub ? `<div class="status" style="margin-top:3px;">提出: ${sub.text || '（ノート画像）'} (${sub.submittedAt})</div>${sub.img ? `<img class="note-img" src="${sub.img}">` : ''}` : ''}
-          <div class="row" style="margin-top:5px;">
-            <input id="score_${hw.id}_${stName}" value="${g ? g.score : ''}" placeholder="点数(例:90/100)" style="flex:1.2;">
-            <select id="rank_${hw.id}_${stName}" style="flex:0.7;">
-              ${['◎','○','△','×'].map(r => `<option value="${r}" ${g && g.rank===r?'selected':''}>${r}</option>`).join('')}
-            </select>
-          </div>
-          <div class="row" style="margin-top:4px;">
-            <input id="cmt_${hw.id}_${stName}" value="${g ? g.comment : ''}" placeholder="先生コメント">
-            <button class="btn btn-green" onclick="saveGrade('${hw.id}','${stName}')">採点保存</button>
-          </div>
-        </div>`;
-    }).join('');
-    return `
-      <div class="note-item">
-        <div><strong>${hw.title}</strong> <span class="status">(${hw.target === 'ALL' ? '全員' : hw.target} / ${hw.createdAt})</span></div>
-        ${hw.desc ? `<div class="status">${hw.desc}</div>` : ''}
-        ${rows}
+      return `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:6px; margin-top:5px;">
+        <div class="row" style="justify-content:space-between;"><strong>${stName}</strong><span class="${sub?'badge-ok':'badge-wait'}">${sub?(g?`採点済(${g.rank})`:'提出済'):'未提出'}</span></div>
+        ${sub?`<div class="status" style="margin-top:3px;">提出: ${sub.text||'（ノート画像）'} (${sub.submittedAt})</div>${sub.img?`<img class="note-img" src="${sub.img}">`:''}`:''}
+        <div class="row" style="margin-top:5px;"><input id="score_${hw.id}_${stName}" value="${g?g.score:''}" placeholder="点数(例:90/100)" style="flex:1.2;"><select id="rank_${hw.id}_${stName}" style="flex:0.7;">${['◎','○','△','×'].map(r=>`<option value="${r}" ${g&&g.rank===r?'selected':''}>${r}</option>`).join('')}</select></div>
+        <div class="row" style="margin-top:4px;"><input id="cmt_${hw.id}_${stName}" value="${g?g.comment:''}" placeholder="先生コメント"><button class="btn btn-green" onclick="saveGrade('${hw.id}','${stName}')">採点保存</button></div>
       </div>`;
+    }).join('');
+    return `<div class="note-item"><div><strong>${hw.title}</strong> <span class="status">(${hw.target==='ALL'?'全員':hw.target} / ${hw.createdAt})</span></div>${hw.desc?`<div class="status">${hw.desc}</div>`:''}${rows}</div>`;
   }).join('');
 }
 
-/* 先生↔生徒 1対1 DM */
-function threadKey(studentName){ return `${data.teacherName || '先生A'}__${studentName}`; }
-function renderDM(){
-  const partner = document.getElementById('dmPartnerSelect').value || data.cur;
-  const key = threadKey(partner);
-  const msgs = data.dmThreads[key] || [];
-  const box = document.getElementById('dmList');
-  box.innerHTML = msgs.length
-    ? msgs.map(m => `<div class="dm-msg ${m.fromRole === 'teacher' ? 'dm-me' : 'dm-other'}"><div><strong>${m.fromName}</strong> <span class="status">${m.time}</span></div><div>${m.text}</div></div>`).join('')
-    : '<div class="status">まだDMはありません</div>';
-  box.scrollTop = box.scrollHeight;
-}
-function sendDM(){
-  const partner = document.getElementById('dmPartnerSelect').value || data.cur;
-  const inp = document.getElementById('dmInput');
-  const text = inp.value.trim();
-  if (!text) return;
-  const key = threadKey(partner);
-  data.dmThreads[key] = data.dmThreads[key] || [];
-  const msg = {
-    fromRole: 'teacher',
-    fromName: data.teacherName || '先生A',
-    toName: partner,
-    text,
-    time: new Date().toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit' })
-  };
-  data.dmThreads[key].push(msg);
-  inp.value = '';
-  save(); renderDM();
-  broadcastData({ type: 'dm', msg });
-}
-
-/* ノート・手ぶれ補正・Undo・問題取込（既存仕様維持） */
-const NOTE_W = 1200, NOTE_H = 1680, ROWS = 30, TOP_MARGIN = 150, ROW_H = 46;
-const PEN_SIZES = { thin: 3, med: 5.5, thick: 10 }, MAX_UNDO = 25;
+/* ノート・手ぶれ補正・Undo・PDF */
+const NOTE_W = 1200, NOTE_H = 1680, ROWS = 30, TOP_MARGIN = 150, ROW_H = 46, PEN_SIZES = { thin: 3, med: 5.5, thick: 10 }, MAX_UNDO = 25;
 const boardCanvas = document.getElementById('boardCanvas'), zoomLayer = document.getElementById('zoomLayer'), boardStage = document.getElementById('boardStage'), laserDot = document.getElementById('laserDot');
 boardCanvas.width = NOTE_W; boardCanvas.height = NOTE_H;
 function createPage(){ const stroke = document.createElement('canvas'); stroke.width = NOTE_W; stroke.height = NOTE_H; return { stroke, undoStack: [], problemText: '', problemImg: null }; }
@@ -429,7 +455,6 @@ function undoStroke(){ const page = pages[pageIdx]; if (!page.undoStack.length) 
 let pages = [createPage()], pageIdx = 0, viewMode = 'whiteboard', activePen = '#0f172a', penSizeKey = 'med', stabilizeOn = true, zoomScale = 1.0, panX = 0, panY = 0;
 let camStream = null, rafId = null, drawing = false, lastPt = null, smoothPt = null, strokeMoved = false, isStartingCam = false, laserHideTimer = null;
 const activePointers = new Map(); let pinchStartDist = 0, pinchStartZoom = 1.0, pinchStartCenter = null, pinchStartPan = { x: 0, y: 0 };
-
 function fitCanvasSize(){ const r = boardStage.getBoundingClientRect(), ratio = NOTE_W / NOTE_H; let w = r.width - 16, h = w / ratio; if (h > r.height - 16) { h = r.height - 16; w = h * ratio; } zoomLayer.style.width = `${Math.max(240, w)}px`; zoomLayer.style.height = `${Math.max(320, h)}px`; }
 function applyTransform(){ fitCanvasSize(); zoomScale = Math.max(0.6, Math.min(2.6, Number(zoomScale.toFixed(2)))); zoomLayer.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`; document.getElementById('zoomLabel').textContent = `${Math.round(zoomScale * 100)}%`; }
 function adjustZoom(d){ zoomScale += d; applyTransform(); }
@@ -466,31 +491,37 @@ function stopBoardCamera(refresh=true){ if (rafId){ cancelAnimationFrame(rafId);
 function loopCameraBoard(){ const video = document.getElementById('camVideo'); if (!camStream){ rafId = null; return; } if (viewMode === 'camera' && video.readyState >= 2){ const ctx = boardCanvas.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, NOTE_W, NOTE_H); ctx.drawImage(video, 0, 0, NOTE_W, NOTE_H); ctx.drawImage(pages[pageIdx].stroke, 0, 0); } rafId = requestAnimationFrame(loopCameraBoard); }
 window.addEventListener('beforeunload', () => stopBoardCamera(false));
 function saveBoardSnapshot(){ if (viewMode === 'whiteboard') renderBoard(); const now = new Date(); const stamp = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} P.${pageIdx+1}`; data.students[data.cur].boards.push({ date: stamp, img: boardCanvas.toDataURL('image/jpeg', 0.72) }); save(); renderNotes(); alert('保存しました！'); }
-function genShare(all){ document.getElementById('shareBox').value = JSON.stringify(all ? { type:'all', students:data.students, homeworks:data.homeworks, dmThreads:data.dmThreads } : { type:'one', name:data.cur, rec:data.students[data.cur] }); }
+function genShare(all){ document.getElementById('shareBox').value = JSON.stringify(all ? { type:'all', teachers:data.teachers, students:data.students, homeworks:data.homeworks, dmThreads:data.dmThreads } : { type:'one', name:data.cur, rec:data.students[data.cur] }); }
 function copyShare(){ const b = document.getElementById('shareBox'); b.select(); document.execCommand('copy'); alert('コピーしました！'); }
-function importShare(){ try{ const p = JSON.parse(document.getElementById('shareBox').value); if (p.homeworks) data.homeworks = p.homeworks; if (p.dmThreads) Object.keys(p.dmThreads).forEach(k => { data.dmThreads[k] = p.dmThreads[k]; }); const merge = (name, r) => { if (!data.students[name]) data.students[name] = { memos:[], boards:[] }; (r.memos||[]).forEach(m => { if (!data.students[name].memos.includes(m)) data.students[name].memos.push(m); }); (r.boards||[]).forEach(b => { if (!data.students[name].boards.some(x => x.date===b.date)) data.students[name].boards.push(b); }); }; if (p.type==='one') merge(p.name, p.rec); else if (p.type==='all' && p.students) Object.keys(p.students).forEach(k => merge(k, p.students[k])); save(); renderAllSide(); alert('合体しました！'); }catch(e){ alert('コード形式が正しくありません'); } }
+function importShare(){ try{ const p = JSON.parse(document.getElementById('shareBox').value); if (p.teachers) p.teachers.forEach(t => { if (!data.teachers.includes(t)) data.teachers.push(t); }); if (p.homeworks) data.homeworks = p.homeworks; if (p.dmThreads) Object.keys(p.dmThreads).forEach(k => { data.dmThreads[k] = p.dmThreads[k]; }); const merge = (name, r) => { if (!data.students[name]) data.students[name] = { memos:[], boards:[] }; (r.memos||[]).forEach(m => { if (!data.students[name].memos.includes(m)) data.students[name].memos.push(m); }); (r.boards||[]).forEach(b => { if (!data.students[name].boards.some(x => x.date===b.date)) data.students[name].boards.push(b); }); }; if (p.type==='one') merge(p.name, p.rec); else if (p.type==='all' && p.students) Object.keys(p.students).forEach(k => merge(k, p.students[k])); save(); renderAllSide(); alert('合体しました！'); }catch(e){ alert('コード形式が正しくありません'); } }
 
-/* PeerJS 通話 + DM/課題データ同期 */
+/* PeerJS 通話 + 登録人数/DM/課題同期 */
 let peer = null, localAudioStream = null, activeCall = null, isMuted = false;
 const dataConns = new Map();
 function broadcastData(payload){ dataConns.forEach(c => { if (c.open) c.send(payload); }); }
+function broadcastRoster(){ broadcastData({ type:'sync_state', teachers:data.teachers, students:Object.keys(data.students), homeworks:data.homeworks, dmThreads:data.dmThreads }); }
 function handleIncomingSync(payload){
   if (!payload || !payload.type) return;
-  if (payload.type === 'dm' && payload.msg){
-    const key = `${payload.msg.toName ? (data.teacherName || '先生A') : '先生A'}__${payload.msg.fromName}`;
+  if (payload.type === 'register_student' && payload.studentName){
+    if (!data.students[payload.studentName]) data.students[payload.studentName] = { memos:[], boards:[] };
+    save(); renderAllSide(); broadcastRoster();
+  } else if (payload.type === 'dm' && payload.msg){
+    const m = payload.msg;
+    const key = dmKey(m.fromRole, m.fromName, m.toRole, m.toName);
     data.dmThreads[key] = data.dmThreads[key] || [];
-    data.dmThreads[key].push(payload.msg);
-    if (!data.students[payload.msg.fromName]) data.students[payload.msg.fromName] = { memos:[], boards:[] };
-    save(); renderSelect(); renderDM();
+    data.dmThreads[key].push(m);
+    if (m.fromRole === 'student' && !data.students[m.fromName]) data.students[m.fromName] = { memos:[], boards:[] };
+    if (m.fromRole === 'teacher' && !data.teachers.includes(m.fromName)) data.teachers.push(m.fromName);
+    save(); renderAllSide();
   } else if (payload.type === 'homework_submit'){
     const hw = data.homeworks.find(h => h.id === payload.hwId);
     if (hw){
       if (!data.students[payload.studentName]) data.students[payload.studentName] = { memos:[], boards:[] };
       hw.submissions[payload.studentName] = payload.submission;
-      save(); renderSelect(); renderHomeworkTeacher();
+      save(); renderAllSide();
     }
   } else if (payload.type === 'sync_request'){
-    broadcastData({ type: 'sync_state', teacherName: data.teacherName || '先生A', homeworks: data.homeworks, dmThreads: data.dmThreads });
+    broadcastRoster();
   }
 }
 async function openTeacherVoiceRoom(){
@@ -507,10 +538,7 @@ async function openTeacherVoiceRoom(){
       conn.on('data', handleIncomingSync);
       conn.on('close', () => dataConns.delete(conn.peer));
     });
-    peer.on('call', call => {
-      call.answer(localAudioStream); activeCall = call;
-      call.on('stream', rs => { document.getElementById('remoteAudio').srcObject = rs; st.textContent = '🟢 生徒と通話中！'; });
-    });
+    peer.on('call', call => { call.answer(localAudioStream); activeCall = call; call.on('stream', rs => { document.getElementById('remoteAudio').srcObject = rs; st.textContent = '🟢 生徒と通話中！'; }); });
     peer.on('error', err => { st.textContent = `エラー: ${err.type}`; });
     document.getElementById('muteBtn').style.display = 'inline-block';
   }catch(e){ st.textContent = `マイク起動失敗: ${e.name || e.message}`; }
