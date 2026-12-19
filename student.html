@@ -452,7 +452,7 @@ function stopBoardCamera(refresh=true){if(rafId){cancelAnimationFrame(rafId);raf
 function loopCameraBoard(){const v=document.getElementById('camVideo');if(!camStream){rafId=null;return;}if(viewMode==='camera'&&v.readyState>=2){const ctx=boardCanvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,NOTE_W,NOTE_H);ctx.drawImage(v,0,0,NOTE_W,NOTE_H);ctx.drawImage(pages[pageIdx].stroke,0,0);}rafId=requestAnimationFrame(loopCameraBoard);}
 function saveStudentBoard(){if(viewMode==='whiteboard')renderBoard();const img=document.getElementById('savedBoardPreview');img.src=boardCanvas.toDataURL('image/jpeg',0.75);img.style.display='block';alert('保存しました！');}
 
-/* PeerJS 同期 */
+/* PeerJS 同期（マイク失敗でもDC同期を継続） */
 let peer=null,localAudioStream=null,teacherConn=null,isMuted=false;
 function requestManualSync(){
   const me=currentStudent();
@@ -464,73 +464,88 @@ async function joinVoiceRoom(){
   const room=document.getElementById('roomIdInput').value.trim(); const me=currentStudent();
   if(!room){alert('合言葉を入力してね');return;}
   if(peer) peer.destroy();
+
+  localAudioStream=null;
+  let micOk=false;
   try{
     localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-    peer=new Peer(`michi-student-${room}-${me?me.id:'guest'}-${Math.floor(Math.random()*999)}`);
-    peer.on('open',()=>{
-      document.getElementById('syncBadge').textContent='同期オン';
-      pushSyncLog('接続',`合言葉:${room} へ接続試行`);
-      const targetId=`michi-teacher-${room}`;
+    micOk=true;
+  }catch(e){
+    pushSyncLog('マイクなし',e.message||e);
+  }
+
+  peer=new Peer(`michi-student-${room}-${me?me.id:'guest'}-${Math.floor(Math.random()*999)}`);
+  peer.on('open',()=>{
+    document.getElementById('syncBadge').textContent='同期オン';
+    document.getElementById('callStatus').textContent=micOk?'🟡 接続中・通話可':'🟡 接続中・同期のみ（マイクOFF）';
+    pushSyncLog('接続',`合言葉:${room} へ接続試行 (mic:${micOk?'ON':'OFF'})`);
+    const targetId=`michi-teacher-${room}`;
+    if(localAudioStream){
       const call=peer.call(targetId,localAudioStream);
       call.on('stream',rs=>{document.getElementById('remoteAudio').srcObject=rs;document.getElementById('callStatus').textContent='🟢 先生と通話中！';});
-      teacherConn=peer.connect(targetId);
-      teacherConn.on('open',()=>{
-        pushSyncLog('接続','先生DC接続完了');
-        requestManualSync();
-      });
-      teacherConn.on('data',p=>{
-        if(!p) return;
-        if(p.type==='sync_state'){
-          const merged=mergeRoster(sState.teachers,sState.students,p.teachers||[],p.students||[]);
-          sState.teachers=merged.teachers; sState.students=merged.students;
-          sState.homeworks=p.homeworks||[]; sState.dmThreads=p.dmThreads||{};
-          if(p.resetCodes) sAuth.resetCodes=p.resetCodes;
-          saveSAuth(); saveSData(); renderHomeworkStudent(); renderStudentDM();
-          pushSyncLog('受信',`名簿同期(先生${merged.teachers.length}・生徒${merged.students.length})`);
-        }else if(p.type==='reset_code_issued'&&p.entry){
-          sAuth.resetCodes.unshift(p.entry); saveSAuth(); pushSyncLog('受信','仮リセットコード');
-        }else if(p.type==='homework_create'&&p.homework){
-          sState.homeworks=[p.homework,...(sState.homeworks||[]).filter(h=>h.id!==p.homework.id)];
-          saveSData(); renderHomeworkStudent(); pushSyncLog('受信',`課題:${p.homework.title}`);
-        }else if(p.type==='homework_grade'){
-          const hw=(sState.homeworks||[]).find(h=>h.id===p.hwId);
-          if(hw){ hw.submissions=hw.submissions||{}; hw.submissions[p.studentName]=Object.assign(hw.submissions[p.studentName]||{}, {grade:p.grade}); saveSData(); renderHomeworkStudent(); pushSyncLog('受信',`採点:${p.studentName}`); }
-        }else if(p.type==='dm'&&p.msg){
-          const m=p.msg; const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName);
-          sState.dmThreads[k]=sState.dmThreads[k]||[]; sState.dmThreads[k].push(m);
-          saveSData(); renderStudentDM(); pushSyncLog('受信',`DM from ${m.fromName}`);
-        }else if(p.type==='roster_revoke'){
-          pushSyncLog('受信',`登録取消:${p.role}:${p.targetName||p.targetId}`);
-          if(p.role==='teacher'&&p.targetName){
-            sState.teachers=(sState.teachers||[]).filter(t=>t!==p.targetName);
-            if(sState.dmTarget.role==='teacher'&&sState.dmTarget.name===p.targetName){
-              sState.dmTarget={role:'teacher',name:sState.teachers[0]||''};
-            }
-            saveSData(); renderStudentDM();
-          }else if(p.role==='student'){
-            const me=currentStudent();
-            const isSelf=(me&&(me.id===p.targetId||me.name===p.targetName))||(sState.studentName===p.targetName);
-            sState.students=(sState.students||[]).filter(s=>s!==p.targetName);
-            if(isSelf){
-              if(me&&sAuth.students[me.id]) delete sAuth.students[me.id];
-              sAuth.sessionId=null;
-              saveSAuth(); saveSData();
-              stopBoardCamera(false);
-              if(peer){ peer.destroy(); peer=null; }
-              document.getElementById('syncBadge').textContent='同期オフ';
-              alert('管理人により生徒登録が取り消されました。');
-              showScreen('authScreen');
-              return;
-            }
-            saveSData(); renderStudentDM();
-          }
-        }
-      });
-      teacherConn.on('close',()=>{ document.getElementById('syncBadge').textContent='同期オフ'; pushSyncLog('切断','先生DC切断'); });
+    }
+    teacherConn=peer.connect(targetId);
+    teacherConn.on('open',()=>{
+      pushSyncLog('接続','先生DC接続完了');
+      requestManualSync();
     });
-    peer.on('error',err=>pushSyncLog('エラー',err.type));
-    document.getElementById('muteBtn').style.display='inline-block';
-  }catch(e){ document.getElementById('callStatus').textContent=`マイク失敗: ${e.message||e}`; pushSyncLog('エラー',e.message||e); }
+    teacherConn.on('data',p=>{
+      if(!p) return;
+      if(p.type==='sync_state'){
+        const revT=new Set(p.revokedTeachers||[]);
+        const revS=new Set(p.revokedStudents||[]);
+        const baseT=(sState.teachers||[]).filter(t=>!revT.has(t));
+        const baseS=(sState.students||[]).filter(s=>!revS.has(s));
+        const merged=mergeRoster(baseT,baseS,p.teachers||[],p.students||[]);
+        sState.teachers=merged.teachers.filter(t=>!revT.has(t));
+        sState.students=merged.students.filter(s=>!revS.has(s));
+        sState.homeworks=p.homeworks||[]; sState.dmThreads=p.dmThreads||{};
+        if(p.resetCodes) sAuth.resetCodes=p.resetCodes;
+        saveSAuth(); saveSData(); renderHomeworkStudent(); renderStudentDM();
+        pushSyncLog('受信',`名簿同期(先生${sState.teachers.length}・生徒${sState.students.length})`);
+      }else if(p.type==='reset_code_issued'&&p.entry){
+        sAuth.resetCodes.unshift(p.entry); saveSAuth(); pushSyncLog('受信','仮リセットコード');
+      }else if(p.type==='homework_create'&&p.homework){
+        sState.homeworks=[p.homework,...(sState.homeworks||[]).filter(h=>h.id!==p.homework.id)];
+        saveSData(); renderHomeworkStudent(); pushSyncLog('受信',`課題:${p.homework.title}`);
+      }else if(p.type==='homework_grade'){
+        const hw=(sState.homeworks||[]).find(h=>h.id===p.hwId);
+        if(hw){ hw.submissions=hw.submissions||{}; hw.submissions[p.studentName]=Object.assign(hw.submissions[p.studentName]||{}, {grade:p.grade}); saveSData(); renderHomeworkStudent(); pushSyncLog('受信',`採点:${p.studentName}`); }
+      }else if(p.type==='dm'&&p.msg){
+        const m=p.msg; const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName);
+        sState.dmThreads[k]=sState.dmThreads[k]||[]; sState.dmThreads[k].push(m);
+        saveSData(); renderStudentDM(); pushSyncLog('受信',`DM from ${m.fromName}`);
+      }else if(p.type==='roster_revoke'){
+        pushSyncLog('受信',`登録取消:${p.role}:${p.targetName||p.targetId}`);
+        if(p.role==='teacher'&&p.targetName){
+          sState.teachers=(sState.teachers||[]).filter(t=>t!==p.targetName);
+          if(sState.dmTarget.role==='teacher'&&sState.dmTarget.name===p.targetName){
+            sState.dmTarget={role:'teacher',name:sState.teachers[0]||''};
+          }
+          saveSData(); renderStudentDM();
+        }else if(p.role==='student'){
+          const meCur=currentStudent();
+          const isSelf=(meCur&&(meCur.id===p.targetId||meCur.name===p.targetName))||(sState.studentName===p.targetName);
+          sState.students=(sState.students||[]).filter(s=>s!==p.targetName);
+          if(isSelf){
+            if(meCur&&sAuth.students[meCur.id]) delete sAuth.students[meCur.id];
+            sAuth.sessionId=null;
+            saveSAuth(); saveSData();
+            stopBoardCamera(false);
+            if(peer){ peer.destroy(); peer=null; }
+            document.getElementById('syncBadge').textContent='同期オフ';
+            alert('管理人により生徒登録が取り消されました。');
+            showScreen('authScreen');
+            return;
+          }
+          saveSData(); renderStudentDM();
+        }
+      }
+    });
+    teacherConn.on('close',()=>{ document.getElementById('syncBadge').textContent='同期オフ'; pushSyncLog('切断','先生DC切断'); });
+  });
+  peer.on('error',err=>pushSyncLog('エラー',err.type));
+  document.getElementById('muteBtn').style.display=micOk?'inline-block':'none';
 }
 function toggleMute(){if(!localAudioStream)return;isMuted=!isMuted;localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);document.getElementById('muteBtn').textContent=isMuted?'ミュート解除':'ミュート';}
 
