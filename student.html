@@ -29,14 +29,18 @@
   .btn-warn { background: #f59e0b; color: #fff; }
   .btn.active { outline: 2px solid #0f172a; box-shadow: inset 0 0 0 2px #fff; }
   .fs-dock .btn.active { outline: 2px solid #facc15; box-shadow: inset 0 0 0 1px #0f172a; }
-  .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-  .level-card { border-radius: 12px; padding: 12px 14px; color: #fff; display: flex; justify-content: space-between; align-items: center; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
-  .level-card h3 { margin: 0; font-size: 14px; }
-  .level-card.elem { background: linear-gradient(135deg, #16a34a, #22c55e); }
-  .level-card.jhs  { background: linear-gradient(135deg, #2563eb, #3b82f6); }
-  .level-card.hs   { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
-  .level-card.cam  { background: linear-gradient(135deg, #0f172a, #334155); }
-  .controls { display: flex; gap: 6px; padding: 6px 10px; background: rgba(255,255,255,0.9); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .grade-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .grade-card { border-radius: 12px; padding: 11px 10px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; min-height: 68px; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.1); text-align: left; border: none; }
+  .grade-card h3 { margin: 0; font-size: 15px; }
+  .grade-card span { font-size: 11px; opacity: 0.92; }
+  .grade-card.elem { background: linear-gradient(135deg, #16a34a, #22c55e); }
+  .grade-card.jhs  { background: linear-gradient(135deg, #2563eb, #3b82f6); }
+  .grade-card.hs   { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
+  .action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .unit-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+  .unit-btn { background: #f8fafc; border: 2px solid var(--border); border-radius: 12px; padding: 13px 12px; text-align: left; font-size: 13.5px; font-weight: bold; color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .unit-btn:hover { border-color: var(--primary); background: #ffffff; }
+  .controls { display: flex; gap: 6px; padding: 6px 10px; background: rgba(255,255,255,0.9); border-bottom: 1px solid var(--border); flex-shrink: 0; align-items: center; }
   .controls select, input.in, textarea.in { flex: 1; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; background: #fff; width: 100%; margin-bottom: 6px; }
   .question-text { font-size: 19px; font-weight: bold; text-align: center; padding: 10px 6px; }
   .answer-box { border: 2px solid var(--primary); border-radius: 10px; padding: 8px 12px; font-size: 18px; font-weight: bold; min-height: 42px; background: #f8fafc; display: flex; align-items: center; }
@@ -152,11 +156,26 @@
       <audio id="remoteAudio" autoplay playsinline></audio>
     </div>
 
-    <div class="menu-grid">
-      <div class="level-card elem" onclick="startDrill('小1')"><div><h3>小学校（小1〜小6・学年別）</h3></div><span>▶</span></div>
-      <div class="level-card jhs" onclick="startDrill('中学校')"><div><h3>中学校（中1〜中3）</h3></div><span>▶</span></div>
-      <div class="level-card hs" onclick="startDrill('高校')"><div><h3>高校（数I〜数C）</h3></div><span>▶</span></div>
-      <div class="level-card cam" onclick="openBoardScreen()"><div><h3>📓 ノートボード</h3></div><span>▶</span></div>
+    <div class="card">
+      <div style="font-size:12px; font-weight:bold; color:#475569; margin-bottom:8px;">📚 学年を選んで単元へ（全12学年）</div>
+      <div class="grade-grid">
+        <button class="grade-card elem" onclick="openUnitScreen('小1')"><h3>小1</h3><span>小学校1年</span></button>
+        <button class="grade-card elem" onclick="openUnitScreen('小2')"><h3>小2</h3><span>小学校2年</span></button>
+        <button class="grade-card elem" onclick="openUnitScreen('小3')"><h3>小3</h3><span>小学校3年</span></button>
+        <button class="grade-card elem" onclick="openUnitScreen('小4')"><h3>小4</h3><span>小学校4年</span></button>
+        <button class="grade-card elem" onclick="openUnitScreen('小5')"><h3>小5</h3><span>小学校5年</span></button>
+        <button class="grade-card elem" onclick="openUnitScreen('小6')"><h3>小6</h3><span>小学校6年</span></button>
+        <button class="grade-card jhs" onclick="openUnitScreen('中1')"><h3>中1</h3><span>中学校1年</span></button>
+        <button class="grade-card jhs" onclick="openUnitScreen('中2')"><h3>中2</h3><span>中学校2年</span></button>
+        <button class="grade-card jhs" onclick="openUnitScreen('中3')"><h3>中3</h3><span>中学校3年</span></button>
+        <button class="grade-card hs" onclick="openUnitScreen('高1')"><h3>高1</h3><span>高校1年</span></button>
+        <button class="grade-card hs" onclick="openUnitScreen('高2')"><h3>高2</h3><span>高校2年</span></button>
+        <button class="grade-card hs" onclick="openUnitScreen('高3')"><h3>高3</h3><span>高校3年</span></button>
+      </div>
+    </div>
+
+    <div class="action-grid">
+      <button class="btn" style="padding:12px; font-size:13px; background:#0f172a;" onclick="openBoardScreen()">📓 ノートボード</button>
       <button class="btn btn-blue" style="padding:12px; font-size:13px;" onclick="openHomeworkScreen()">📝 課題の提出・結果</button>
       <button class="btn btn-green" style="padding:12px; font-size:13px;" onclick="openDMScreen()">💬 DM一覧</button>
     </div>
@@ -167,6 +186,18 @@
         <button class="btn btn-sub" style="padding:3px 7px; font-size:11px;" onclick="requestManualSync()">再同期</button>
       </div>
       <div id="syncLogBox" class="log-box"></div>
+    </div>
+  </div>
+</div>
+
+<div id="unitScreen" class="screen">
+  <div class="scroll-body">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong id="unitScreenTitle" style="font-size:14px;">単元を選択</strong>
+        <button class="btn btn-sub" onclick="goHome()">学年一覧へ</button>
+      </div>
+      <div class="unit-list" id="unitCardList"></div>
     </div>
   </div>
 </div>
@@ -192,6 +223,7 @@
 
 <div id="drillScreen" class="screen">
   <div class="controls">
+    <button class="btn btn-sub" style="white-space:nowrap;" onclick="openUnitScreen(document.getElementById('levelSelect').value)">◀ 単元一覧</button>
     <select id="levelSelect" onchange="updateUnits()"></select>
     <select id="unitSelect" onchange="nextQuestion()"></select>
     <button class="btn btn-sub" style="white-space:nowrap;" onclick="sendDrillQuestionToNote()">📓 ノートへ</button>
@@ -284,6 +316,7 @@ function randomSalt(){ return Math.random().toString(36).slice(2)+Date.now().toS
 const S_SCREEN_TITLES = {
   authScreen: 'ミチ塾【生徒用】ログイン',
   homeScreen: 'ミチ塾【生徒用】メニュー',
+  unitScreen: '📚 単元選択',
   homeworkScreen: '📝 課題の提出・結果',
   dmScreen: '💬 DM一覧',
   drillScreen: '🧮 計算ドリル',
@@ -403,7 +436,7 @@ function submitHomework(hwId,attachBoard){
   alert('提出しました！');
 }
 
-/* ドリル（小1〜小6 学年別・中・高 計算単元）・解答正規化・複数解対応 */
+/* ドリル（小1〜小6・中1〜中3・高1〜高3 学年別計算単元）・単元選択画面 */
 const randInt=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
 const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;};
 const fracStr=(n,d)=>{if(d<0){n=-n;d=-d;}const g=gcd(n,d);n/=g;d/=g;return d===1?`${n}`:`${n}/${d}`;};
@@ -440,31 +473,54 @@ const DRILLS={
     "比と比の値":()=>{const a=randInt(2,6)*2,b=randInt(2,6)*2;const g=gcd(a,b);return{q:`${a}:${b} を簡単にして`,a:[`${a/g}:${b/g}`]};},
     "文字と式（xを使った計算）":()=>{const x=randInt(2,9),a=randInt(2,5),b=randInt(1,10);return{q:`${a}x + ${b} で x = ${x} のとき`,a:[`${a*x+b}`]};}
   },
-  "中学校":{
+  "中1":{
     "正負の計算":()=>{const a=randInt(-15,15),b=randInt(-15,15);return{q:`(${a}) + (${b})`,a:[`${a+b}`]};},
     "文字式の計算":()=>{const a=randInt(2,7),b=randInt(1,6),c=randInt(1,5);return{q:`${a}x + ${b} + ${c}x`,a:[`${a+c}x+${b}`]};},
     "一次方程式":()=>{const x=randInt(-9,9),a=randInt(2,6),b=randInt(-8,8);const rhs=a*x+b;return{q:`${a}x ${b>=0?'+ '+b:'- '+Math.abs(b)} = ${rhs}`,a:[`${x}`,`x=${x}`]};},
+    "比例と反比例の式":()=>{const a=randInt(2,8),x=randInt(2,6);return{q:`y = ${a}x で x = ${x} のとき y`,a:[`${a*x}`]};}
+  },
+  "中2":{
+    "式の計算（多項式）":()=>{const a=randInt(2,6),b=randInt(1,5),c=randInt(1,5);return{q:`(${a}x + ${b}y) + (${c}x - ${b}y)`,a:[`${a+c}x`]};},
     "連立方程式":()=>{const x=randInt(-5,5),y=randInt(-5,5);return{q:`x + y = ${x+y}, x - y = ${x-y}`,a:[`x=${x},y=${y}`,`(${x},${y})`]};},
+    "一次関数・変化の割合":()=>{const a=randInt(-5,5)||2,x1=randInt(1,4),x2=x1+randInt(2,5);return{q:`y = ${a}x + 3 で xが${x1}から${x2}へ増加`,a:[`${a}`]};}
+  },
+  "中3":{
     "展開・因数分解":()=>{const a=randInt(1,6),b=randInt(1,6);return{q:`(x+${a})(x+${b}) を展開`,a:[`x²+${a+b}x+${a*b}`,`x^2+${a+b}x+${a*b}`]};},
     "平方根の計算":()=>{const k=randInt(2,6);return{q:`√${k*k}`,a:[`${k}`]};},
     "二次方程式":()=>{const r=randInt(1,7);return{q:`x² = ${r*r}`,a:[`±${r}`,`${r},-${r}`,`x=±${r}`]};},
-    "一次関数・変化の割合":()=>{const a=randInt(-5,5)||2,x1=randInt(1,4),x2=x1+randInt(2,5);return{q:`y = ${a}x + 3 で xが${x1}から${x2}へ増加`,a:[`${a}`]};},
     "二次関数の式":()=>{const a=randInt(1,4),x=randInt(2,5);return{q:`y = ${a}x² で x = ${x} のとき y = ?`,a:[`${a*x*x}`]};}
   },
-  "高校":{
-    "展開・因数分解":()=>{const a=randInt(1,4);return{q:`(x+${a})² を展開`,a:[`x²+${2*a}x+${a*a}`,`x^2+${2*a}x+${a*a}`]};},
+  "高1":{
+    "数と式（展開・因数分解）":()=>{const a=randInt(1,4);return{q:`(x+${a})² を展開`,a:[`x²+${2*a}x+${a*a}`,`x^2+${2*a}x+${a*a}`]};},
     "二次方程式・不等式":()=>{const a=randInt(1,5),b=randInt(a+1,a+6);return{q:`(x-${a})(x-${b}) = 0`,a:[`x=${a},${b}`,`${a},${b}`]};},
-    "三角比":()=>{const tbl=[['30°','1/2'],['45°','1/√2'],['60°','√3/2']];const [deg,val]=tbl[randInt(0,2)];return{q:`sin ${deg}`,a:[val]};},
+    "三角比":()=>{const tbl=[['30°','1/2'],['45°','1/√2'],['60°','√3/2']];const [deg,val]=tbl[randInt(0,2)];return{q:`sin ${deg}`,a:[val]};}
+  },
+  "高2":{
     "指数・対数":()=>{const b=randInt(2,5),e=randInt(2,4);return{q:`log_${b}(${b**e})`,a:[`${e}`]};},
     "微分法":()=>{const a=randInt(2,5),n=randInt(2,4);return{q:`(${a}x^${n})'`,a:[`${a*n}x^${n-1}`,`${a*n}x²`,`${a*n}x³`]};},
     "積分法":()=>{const a=randInt(1,4)*2;return{q:`∫ ${a}x dx`,a:[`${a/2}x²+c`,`${a/2}x^2+c`,`${a/2}x²`]};},
+    "複素数計算":()=>{const a=randInt(1,5),b=randInt(1,5);return{q:`(${a}+${b}i) + (${a}-${b}i)`,a:[`${2*a}`]};}
+  },
+  "高3":{
     "数列・和":()=>{const a1=randInt(1,5),d=randInt(2,4),n=randInt(4,7);const sum=n*(2*a1+(n-1)*d)/2;return{q:`初項${a1},公差${d}の等差数列の第${n}項までの和`,a:[`${sum}`]};},
     "ベクトル・内積":()=>{const ax=randInt(1,4),ay=randInt(1,4),bx=randInt(1,4),by=randInt(1,4);return{q:`(${ax},${ay})・(${bx},${by})`,a:[`${ax*bx+ay*by}`]};},
-    "複素数・高次方程式":()=>{const a=randInt(1,5),b=randInt(1,5);return{q:`(${a}+${b}i) + (${a}-${b}i)`,a:[`${2*a}`]};}
+    "微積分の計算（応用）":()=>{const n=randInt(2,4);return{q:`(x^${n+1})'`,a:[`${n+1}x^${n}`,`${n+1}x²`,`${n+1}x³`,`${n+1}x⁴`]};}
   }
 };
 const ELEM_GRADES=["小1","小2","小3","小4","小5","小6"];
+const JHS_GRADES=["中1","中2","中3"];
 let curQ=null,uIn='';
+function applyGradeTheme(lv){
+  document.body.className=ELEM_GRADES.includes(lv)?'theme-elem':JHS_GRADES.includes(lv)?'theme-jhs':'theme-hs';
+}
+function openUnitScreen(lv){
+  const grade=DRILLS[lv]?lv:'小1';
+  applyGradeTheme(grade);
+  document.getElementById('unitScreenTitle').textContent=`📚 ${grade} の単元を選択`;
+  const units=Object.keys(DRILLS[grade]);
+  document.getElementById('unitCardList').innerHTML=units.map(u=>`<button class="unit-btn" onclick="startDrill('${grade}','${u.replace(/'/g,"\\'")}')"><span>${u}</span><span>▶</span></button>`).join('');
+  showScreen('unitScreen');
+}
 function normalizeMathInput(str){
   return String(str||'')
     .replace(/[Ａ-Ｚａ-ｚ０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0))
@@ -473,14 +529,23 @@ function normalizeMathInput(str){
     .replace(/／/g,'/').replace(/＋/g,'+').replace(/，/g,',')
     .replace(/\s+/g,'').toLowerCase();
 }
-function startDrill(lv){
-  document.body.className=ELEM_GRADES.includes(lv)?'theme-elem':lv==='中学校'?'theme-jhs':'theme-hs';
+function startDrill(lv,unitName=''){
+  const grade=DRILLS[lv]?lv:'小1';
+  applyGradeTheme(grade);
   const l=document.getElementById('levelSelect');l.innerHTML='';
   Object.keys(DRILLS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;l.appendChild(o);});
-  l.value=DRILLS[lv]?lv:'小1';
-  updateUnits();showScreen('drillScreen');
+  l.value=grade;
+  updateUnits(unitName);
+  showScreen('drillScreen');
 }
-function updateUnits(){const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect');u.innerHTML='';Object.keys(DRILLS[lv]).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;u.appendChild(o);});nextQuestion();}
+function updateUnits(preferredUnit=''){
+  const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect');
+  const units=Object.keys(DRILLS[lv]);
+  u.innerHTML='';
+  units.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;u.appendChild(o);});
+  if(preferredUnit && units.includes(preferredUnit)) u.value=preferredUnit;
+  nextQuestion();
+}
 function nextQuestion(){const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect').value;curQ=DRILLS[lv][u]();uIn='';document.getElementById('questionText').textContent=curQ.q;document.getElementById('userInputDisplay').textContent='';document.getElementById('resultText').textContent='';}
 function pressKey(c){uIn+=c;document.getElementById('userInputDisplay').textContent=uIn;}
 function backspace(){uIn=uIn.slice(0,-1);document.getElementById('userInputDisplay').textContent=uIn;}
