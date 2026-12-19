@@ -41,7 +41,7 @@
   .question-text { font-size: 19px; font-weight: bold; text-align: center; padding: 10px 6px; }
   .answer-box { border: 2px solid var(--primary); border-radius: 10px; padding: 8px 12px; font-size: 18px; font-weight: bold; min-height: 42px; background: #f8fafc; display: flex; align-items: center; }
   .keypad { background: #cbd5e1; padding: 5px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; flex-shrink: 0; }
-  .keypad button { padding: 8px 0; font-size: 15px; font-weight: bold; border: none; border-radius: 7px; background: #fff; color: var(--text); }
+  .keypad button { padding: 8px 0; font-size: 15px; font-weight: bold; border: none; border-radius: 7px; background: #fff; color: var(--text); cursor: pointer; }
   .keypad button.submit { background: var(--primary); color: #fff; grid-column: span 2; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 5px; flex-shrink: 0; }
   .board-stage { position: relative; flex: 1; min-height: 62dvh; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
@@ -199,9 +199,10 @@
   <div class="scroll-body"><div class="card"><div class="question-text" id="questionText">読み込み中...</div><div class="answer-box" id="userInputDisplay"></div><div id="resultText" style="margin-top:8px; font-size:13px; font-weight:bold;"></div></div></div>
   <div class="keypad">
     <button onclick="pressKey('7')">7</button><button onclick="pressKey('8')">8</button><button onclick="pressKey('9')">9</button><button onclick="pressKey('x')">x</button><button onclick="backspace()">削除</button>
-    <button onclick="pressKey('4')">4</button><button onclick="pressKey('5')">5</button><button onclick="pressKey('6')">6</button><button onclick="pressKey('+')">+</button><button onclick="pressKey('-')">-</button>
-    <button onclick="pressKey('1')">1</button><button onclick="pressKey('2')">2</button><button onclick="pressKey('3')">3</button><button onclick="pressKey('/')">/</button><button onclick="pressKey('√')">√</button>
-    <button onclick="pressKey('0')">0</button><button onclick="pressKey('²')">²</button><button onclick="pressKey(',')">,</button><button class="submit" onclick="checkAnswer()">答え合わせ</button>
+    <button onclick="pressKey('4')">4</button><button onclick="pressKey('5')">5</button><button onclick="pressKey('6')">6</button><button onclick="pressKey('y')">y</button><button onclick="pressKey('z')">z</button>
+    <button onclick="pressKey('1')">1</button><button onclick="pressKey('2')">2</button><button onclick="pressKey('3')">3</button><button onclick="pressKey('=')">=</button><button onclick="pressKey('+')">+</button>
+    <button onclick="pressKey('0')">0</button><button onclick="pressKey('-')">-</button><button onclick="pressKey('/')">/</button><button onclick="pressKey('√')">√</button><button onclick="pressKey('²')">²</button>
+    <button onclick="pressKey('(')">(</button><button onclick="pressKey(')')">)</button><button onclick="pressKey(',')">,</button><button class="submit" onclick="checkAnswer()">答え合わせ</button>
   </div>
 </div>
 
@@ -402,15 +403,27 @@ function submitHomework(hwId,attachBoard){
   alert('提出しました！');
 }
 
-/* ドリル・ノート・手ぶれ補正・Undo・PDF */
-const DRILLS={"小学校":{"たし算":()=>{const a=Math.floor(Math.random()*20)+5,b=Math.floor(Math.random()*15)+3;return{q:`${a} + ${b}`,a:`${a+b}`};}},"中学校":{"一次方程式":()=>{const x=Math.floor(Math.random()*9)+1,a=Math.floor(Math.random()*4)+2;return{q:`${a}x = ${a*x}`,a:`${x}`};}},"高校":{"微分":()=>{const a=Math.floor(Math.random()*4)+2;return{q:`(x^${a})'`,a:`${a}x^${a-1}`};}}};
+/* ドリル・解答正規化・ノート・手ぶれ補正・Undo・PDF */
+const DRILLS={
+  "小学校":{"たし算":()=>{const a=Math.floor(Math.random()*20)+5,b=Math.floor(Math.random()*15)+3;return{q:`${a} + ${b}`,a:[`${a+b}`]};}},
+  "中学校":{"一次方程式":()=>{const x=Math.floor(Math.random()*9)+1,a=Math.floor(Math.random()*4)+2;return{q:`${a}x = ${a*x}`,a:[`${x}`,`x=${x}`]};}},
+  "高校":{"微分":()=>{const a=Math.floor(Math.random()*4)+2;return{q:`(x^${a})'`,a:[`${a}x^${a-1}`,`${a}x²`]};}}
+};
 let curQ=null,uIn='';
+function normalizeMathInput(str){
+  return String(str||'')
+    .replace(/[Ａ-Ｚａ-ｚ０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0))
+    .replace(/（/g,'(').replace(/）/g,')')
+    .replace(/＝/g,'=').replace(/[−ー―]/g,'-')
+    .replace(/／/g,'/').replace(/＋/g,'+').replace(/，/g,',')
+    .replace(/\s+/g,'').toLowerCase();
+}
 function startDrill(lv){document.body.className=lv==='小学校'?'theme-elem':lv==='中学校'?'theme-jhs':'theme-hs';const l=document.getElementById('levelSelect');l.innerHTML='';Object.keys(DRILLS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;l.appendChild(o);});l.value=lv;updateUnits();showScreen('drillScreen');}
 function updateUnits(){const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect');u.innerHTML='';Object.keys(DRILLS[lv]).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;u.appendChild(o);});nextQuestion();}
 function nextQuestion(){const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect').value;curQ=DRILLS[lv][u]();uIn='';document.getElementById('questionText').textContent=curQ.q;document.getElementById('userInputDisplay').textContent='';document.getElementById('resultText').textContent='';}
 function pressKey(c){uIn+=c;document.getElementById('userInputDisplay').textContent=uIn;}
 function backspace(){uIn=uIn.slice(0,-1);document.getElementById('userInputDisplay').textContent=uIn;}
-function checkAnswer(){if(!curQ)return;document.getElementById('resultText').textContent=uIn.trim()===curQ.a?'⭕ 正解！':`❌ 答え：${curQ.a}`;}
+function checkAnswer(){if(!curQ)return;const userNorm=normalizeMathInput(uIn);const expectedList=Array.isArray(curQ.a)?curQ.a:[curQ.a];const ok=expectedList.some(ans=>normalizeMathInput(ans)===userNorm);document.getElementById('resultText').textContent=ok?'⭕ 正解！':`❌ 答え：${expectedList.join(' / ')}`;}
 function sendDrillQuestionToNote(){if(!curQ)return;pages[pageIdx].problemText=curQ.q;openBoardScreen();}
 
 const NOTE_W=1200,NOTE_H=1680,ROWS=30,TOP_MARGIN=150,ROW_H=46,PEN_SIZES={thin:3,med:5.5,thick:10},MAX_UNDO=25;
