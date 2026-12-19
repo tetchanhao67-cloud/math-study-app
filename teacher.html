@@ -492,10 +492,19 @@ function genShare(all){document.getElementById('shareBox').value=JSON.stringify(
 function copyShare(){const b=document.getElementById('shareBox');b.select();document.execCommand('copy');alert('コピーしました！');}
 function importShare(){try{const p=JSON.parse(document.getElementById('shareBox').value);if(p.teachers)Object.assign(authState.teachers,p.teachers);if(p.resetCodes)authState.resetCodes=p.resetCodes;if(p.homeworks)data.homeworks=p.homeworks;if(p.dmThreads)Object.assign(data.dmThreads,p.dmThreads);if(p.type==='one'){data.students[p.name]=p.rec;}else if(p.type==='all'&&p.students){Object.assign(data.students,p.students);}saveAuth();saveData();renderRosterSelectors();renderNotes();alert('合体しました！');}catch(e){alert('コード形式が正しくありません');}}
 
-/* PeerJS 同期 */
+/* PeerJS 同期（マイク失敗でもDC同期を継続） */
 let peer=null,localAudioStream=null,isMuted=false;
 const dataConns=new Map();
-function broadcastRosterSync(){ const teacherNames=Object.values(authState.teachers).map(t=>t.name); const studentNames=Object.keys(data.students); const payload={type:'sync_state',teachers:teacherNames,students:studentNames,homeworks:data.homeworks,dmThreads:data.dmThreads,resetCodes:authState.resetCodes}; let sent=0; dataConns.forEach(c=>{ if(c&&c.open){ c.send(payload); flushOutbox(c,'再送'); sent++; } }); pushSyncLog('名簿同期',`先生${teacherNames.length}人・生徒${studentNames.length}人を${sent}接続へ送信`); }
+function broadcastRosterSync(){
+  const teacherNames=Object.values(authState.teachers).map(t=>t.name);
+  const studentNames=Object.keys(data.students);
+  const revokedTeachers=(authState.revokeLogs||[]).filter(l=>l.role==='teacher').map(l=>l.targetName);
+  const revokedStudents=(authState.revokeLogs||[]).filter(l=>l.role==='student').map(l=>l.targetName);
+  const payload={type:'sync_state',teachers:teacherNames,students:studentNames,revokedTeachers,revokedStudents,homeworks:data.homeworks,dmThreads:data.dmThreads,resetCodes:authState.resetCodes};
+  let sent=0;
+  dataConns.forEach(c=>{ if(c&&c.open){ c.send(payload); flushOutbox(c,'再送'); sent++; } });
+  pushSyncLog('名簿同期',`先生${teacherNames.length}人・生徒${studentNames.length}人を${sent}接続へ送信`);
+}
 function handleIncomingSync(payload){
   if(!payload||!payload.type) return;
   if(payload.type==='register_student'&&payload.studentName){
@@ -510,7 +519,39 @@ function handleIncomingSync(payload){
     pushSyncLog('受信','同期リクエスト'); broadcastRosterSync();
   }
 }
-async function openTeacherVoiceRoom(){ const room=document.getElementById('roomIdInput').value.trim(); if(!room){alert('合言葉を入力してね');return;} if(peer) peer.destroy(); try{ localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}); peer=new Peer(`michi-teacher-${room}`); peer.on('open',()=>{ document.getElementById('callStatus').textContent=`🟡 待機中（合言葉: ${room}）`; document.getElementById('syncBadge').textContent='同期オン'; pushSyncLog('接続',`待機開始:${room}`); }); peer.on('connection',conn=>{ dataConns.set(conn.peer,conn); conn.on('open',()=>{ pushSyncLog('接続',`生徒DC接続:${conn.peer}`); flushOutbox(conn,'再送'); broadcastRosterSync(); }); conn.on('data',handleIncomingSync); conn.on('close',()=>{ dataConns.delete(conn.peer); pushSyncLog('切断',conn.peer); }); }); peer.on('call',call=>{ call.answer(localAudioStream); call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; document.getElementById('callStatus').textContent='🟢 通話中！'; }); }); peer.on('error',err=>pushSyncLog('エラー',err.type)); document.getElementById('muteBtn').style.display='inline-block'; }catch(e){ document.getElementById('callStatus').textContent=`マイク失敗: ${e.message||e}`; pushSyncLog('エラー',e.message||e); } }
+async function openTeacherVoiceRoom(){
+  const room=document.getElementById('roomIdInput').value.trim();
+  if(!room){alert('合言葉を入力してね');return;}
+  if(peer) peer.destroy();
+
+  localAudioStream=null;
+  let micOk=false;
+  try{
+    localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    micOk=true;
+  }catch(e){
+    pushSyncLog('マイクなし',e.message||e);
+  }
+
+  peer=new Peer(`michi-teacher-${room}`);
+  peer.on('open',()=>{
+    document.getElementById('callStatus').textContent=micOk?`🟡 待機中・通話可（合言葉: ${room}）`:`🟡 待機中・同期のみ（合言葉: ${room}）`;
+    document.getElementById('syncBadge').textContent='同期オン';
+    pushSyncLog('接続',`待機開始:${room} (mic:${micOk?'ON':'OFF'})`);
+  });
+  peer.on('connection',conn=>{
+    dataConns.set(conn.peer,conn);
+    conn.on('open',()=>{ pushSyncLog('接続',`生徒DC接続:${conn.peer}`); flushOutbox(conn,'再送'); broadcastRosterSync(); });
+    conn.on('data',handleIncomingSync);
+    conn.on('close',()=>{ dataConns.delete(conn.peer); pushSyncLog('切断',conn.peer); });
+  });
+  peer.on('call',call=>{
+    if(localAudioStream){ call.answer(localAudioStream); } else { call.answer(); }
+    call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; document.getElementById('callStatus').textContent='🟢 音声受信中！'; });
+  });
+  peer.on('error',err=>pushSyncLog('エラー',err.type));
+  document.getElementById('muteBtn').style.display=micOk?'inline-block':'none';
+}
 function toggleMute(){if(!localAudioStream)return;isMuted=!isMuted;localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);document.getElementById('muteBtn').textContent=isMuted?'音声ON':'消音';}
 
 loadAll();
