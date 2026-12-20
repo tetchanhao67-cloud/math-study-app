@@ -56,10 +56,16 @@
   .row { display: flex; gap: 6px; align-items: center; }
   .note-item { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 12.5px; }
   .note-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 4px; }
+  .dm-pinned-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; padding: 6px 8px; background: #fef9c3; border: 1px solid #fde047; border-radius: 10px; }
   .dm-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
-  .dm-chip { border: 1px solid var(--border); background: #f8fafc; color: var(--text); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: bold; cursor: pointer; }
-  .dm-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .dm-box { max-height: 42dvh; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .dm-chip-wrap { display: inline-flex; align-items: center; gap: 2px; background: #f8fafc; border: 1px solid var(--border); border-radius: 999px; padding: 2px 4px 2px 2px; }
+  .dm-chip-wrap.pinned { border-color: #eab308; background: #fefce8; }
+  .dm-chip { border: none; background: transparent; color: var(--text); border-radius: 999px; padding: 4px 8px; font-size: 12px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .dm-chip.active { background: var(--accent); color: #fff; }
+  .dm-pin-btn { border: none; background: transparent; cursor: pointer; font-size: 11px; padding: 2px 5px; border-radius: 999px; opacity: 0.65; }
+  .dm-pin-btn.pinned { opacity: 1; background: #fde047; color: #0f172a; }
+  .unread-badge { background: #dc2626; color: #fff; border-radius: 999px; padding: 1px 6px; font-size: 10.5px; font-weight: bold; line-height: 1.3; }
+  .dm-box { max-height: 40dvh; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
   .dm-msg { padding: 6px 9px; border-radius: 8px; font-size: 12.5px; max-width: 88%; word-break: break-word; }
   .dm-me { background: #dbeafe; align-self: flex-end; }
   .dm-other { background: #e2e8f0; align-self: flex-start; }
@@ -174,7 +180,7 @@
   <div class="menu-grid">
     <button class="menu-tile" onclick="openScreen('boardScreen')"><h3>📓 授業ボード</h3><p>ノート・カメラ・図形アシスト・控</p></button>
     <button class="menu-tile" onclick="openScreen('hwScreen')"><h3>📝 課題作成・採点</h3><p>配信・提出物確認・再提出対応</p></button>
-    <button class="menu-tile" onclick="openScreen('dmScreen')"><h3>💬 DM一覧</h3><p>先生・生徒ごとの個別メッセージ</p></button>
+    <button class="menu-tile" id="menuDmTile" onclick="openScreen('dmScreen')"><h3>💬 DM一覧 <span id="menuDmUnread" class="unread-badge" style="display:none;">0</span></h3><p>ピン留め固定・未読バッジ付きDM</p></button>
     <button class="menu-tile" onclick="openScreen('probScreen')"><h3>📄 問題取込</h3><p>テキスト・写真・複数PDFをノートへ</p></button>
     <button class="menu-tile" onclick="openScreen('rosterScreen')"><h3>👤 登録・共有・同期ログ</h3><p>生徒管理・共有コード・同期ログ</p></button>
     <button class="menu-tile" onclick="openScreen('adminScreen')"><h3>🛡️ 承認・登録取消管理</h3><p>教員/生徒の承認・登録取り消し</p></button>
@@ -259,7 +265,12 @@
 
 <section id="dmScreen" class="screen">
   <div class="card">
-    <div class="card-title"><span id="dmRosterCount">💬 DM</span></div>
+    <div class="card-title">
+      <span id="dmRosterCount">💬 DM</span>
+      <button class="btn btn-sub" style="padding:3px 8px; font-size:11px;" onclick="markAllDmRead()">すべて既読</button>
+    </div>
+    <div class="status">📌 ピン留め固定</div>
+    <div class="dm-pinned-bar" id="dmPinnedBar"></div>
     <div class="status">登録先生</div><div class="dm-chips" id="dmTeacherChips"></div>
     <div class="status">登録生徒</div><div class="dm-chips" id="dmStudentChips"></div>
     <div class="status" id="dmActiveTargetLabel" style="font-weight:bold; color:#0f172a; margin-bottom:6px;">相手未選択</div>
@@ -338,7 +349,7 @@ const DATA_KEY = "michi_teacher_data_v1";
 const NOTE_SAVE_KEY = "michi_teacher_notes_v1";
 
 let authState = { sessionTeacherId: null, teachers: {}, students: {}, resetCodes: [], resetLogs: [], revokeLogs: [] };
-let data = { cur: "生徒A", students: { "生徒A": { memos: [], boards: [] }, "生徒B": { memos: [], boards: [] } }, dmTarget: { role: "student", name: "生徒A" }, homeworks: [], dmThreads: {} };
+let data = { cur: "生徒A", students: { "生徒A": { memos: [], boards: [] }, "生徒B": { memos: [], boards: [] } }, dmTarget: { role: "student", name: "生徒A" }, homeworks: [], dmThreads: {}, dmUnread: {}, dmPinned: [] };
 
 const syncLogs = [];
 const pendingOutbox = [];
@@ -348,6 +359,7 @@ function flushOutbox(conn, labelPrefix='再送'){ if(!conn||!conn.open||!pending
 function broadcastData(payload, label=''){ let sent=0; dataConns.forEach(c=>{ if(c&&c.open){ c.send(payload); flushOutbox(c,'再送'); sent++; } }); if(sent>0){ pushSyncLog('送信', label || payload.type); } else if(payload && (payload.type==='dm'||payload.type==='homework_submit'||payload.type==='register_student')){ pendingOutbox.push(payload); pushSyncLog('待機キュー', `${label||payload.type}（残り${pendingOutbox.length}件）`); } }
 
 function dmKey(r1, n1, r2, n2){ const a=`${r1}:${n1}`, b=`${r2}:${n2}`; return a<b?`${a}__${b}`:`${b}__${a}`; }
+function peerKey(role, name){ return `${role}:${name}`; }
 async function hashPass(password, salt){ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${password}`)); return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
 function randomSalt(){ return Math.random().toString(36).slice(2)+Date.now().toString(36); }
 
@@ -355,10 +367,13 @@ function loadAll(){
   try{ const r=localStorage.getItem(AUTH_KEY); if(r) authState=Object.assign(authState, JSON.parse(r)); }catch(e){}
   try{ const r=localStorage.getItem(DATA_KEY); if(r) data=Object.assign(data, JSON.parse(r)); }catch(e){}
   authState.revokeLogs = authState.revokeLogs || [];
+  data.dmUnread = data.dmUnread || {};
+  data.dmPinned = Array.isArray(data.dmPinned) ? data.dmPinned : [];
   const curT=currentTeacher();
   if(curT){ document.getElementById('roomIdInput').value=curT.room||''; updateHeaderAuth(); openScreen('menuScreen'); }
   else{ openScreen('authScreen'); }
   renderSyncLogs();
+  updateMenuDmUnreadBadge();
 }
 function saveAuth(){ try{ localStorage.setItem(AUTH_KEY, JSON.stringify(authState)); }catch(e){} }
 function saveData(){ try{ localStorage.setItem(DATA_KEY, JSON.stringify(data)); }catch(e){} }
@@ -372,10 +387,10 @@ function openScreen(id){
   const isLoggedIn = !!currentTeacher();
   document.getElementById('menuBtn').style.display = (isLoggedIn && id !== 'menuScreen') ? 'inline-block' : 'none';
   document.getElementById('logoutBtn').style.display = isLoggedIn ? 'inline-block' : 'none';
-  if(id==='menuScreen') renderMenu();
+  if(id==='menuScreen'){ renderMenu(); updateMenuDmUnreadBadge(); }
   if(id==='adminScreen') renderAdminScreen();
   if(id==='hwScreen'){ renderRosterSelectors(); renderHomeworkTeacher(); }
-  if(id==='dmScreen') renderDMView();
+  if(id==='dmScreen'){ clearDmUnread(data.dmTarget?.role, data.dmTarget?.name); renderDMView(); }
   if(id==='rosterScreen'){ renderRosterSelectors(); renderNotes(); renderSyncLogs(); }
   if(id==='boardScreen'){ updatePageUI(); updateStorageSizeLabel(); setTimeout(applyTransform,50); renderBoard(); }
 }
@@ -470,13 +485,76 @@ function approveTeacherAsAdmin(targetId){ const me=currentTeacher(); if(!me||!me
 function issueResetCode(){ const me=currentTeacher(); if(!me||!me.isAdmin){ alert('管理人のみ発行できます'); return; } const role=document.getElementById('resetRoleSelect').value, targetId=document.getElementById('resetTargetIdInput').value.trim(); if(!targetId) return; const entry={code:String(Math.floor(100000+Math.random()*900000)),role,targetId,expiresAt:Date.now()+86400000,used:false}; authState.resetCodes.unshift(entry); saveAuth(); renderAdminScreen(); broadcastData({type:'reset_code_issued',entry},`再設定コード:${targetId}`); }
 
 function renderRosterSelectors(){ const sNames=Object.keys(data.students); const sSel=document.getElementById('studentSelect'), hwSel=document.getElementById('hwTargetSelect'); if(sSel){ sSel.innerHTML=''; sNames.forEach(n=>{ const o=document.createElement('option');o.value=n;o.textContent=n;if(n===data.cur)o.selected=true;sSel.appendChild(o); }); } if(hwSel){ hwSel.innerHTML='<option value="ALL">全員へ配信</option>'; sNames.forEach(n=>{ const o2=document.createElement('option');o2.value=n;o2.textContent=`${n} 宛`;hwSel.appendChild(o2); }); } }
-function renderDMView(){ const tList=Object.values(authState.teachers); const sNames=Object.keys(data.students); document.getElementById('dmRosterCount').textContent=`💬 DM（先生${tList.length}・生徒${sNames.length}）`; document.getElementById('dmTeacherChips').innerHTML=tList.map(t=>`<button class="dm-chip ${data.dmTarget.role==='teacher'&&data.dmTarget.name===t.name?'active':''}" onclick="selectDmTarget('teacher','${t.name.replace(/'/g,"\\'")}')">${t.name}</button>`).join(''); document.getElementById('dmStudentChips').innerHTML=sNames.map(n=>`<button class="dm-chip ${data.dmTarget.role==='student'&&data.dmTarget.name===n?'active':''}" onclick="selectDmTarget('student','${n.replace(/'/g,"\\'")}')">${n}</button>`).join(''); renderDM(); }
-function selectDmTarget(role,name){ data.dmTarget={role,name}; saveData(); renderDMView(); }
+
+/* DM 未読バッジ・ピン留め固定表示 */
+function totalDmUnread(){ return Object.values(data.dmUnread||{}).reduce((sum,n)=>sum+(Number(n)||0),0); }
+function updateMenuDmUnreadBadge(){
+  const total=totalDmUnread();
+  const badge=document.getElementById('menuDmUnread');
+  if(!badge) return;
+  if(total>0){ badge.textContent=String(total); badge.style.display='inline-block'; }
+  else{ badge.style.display='none'; }
+}
+function clearDmUnread(role, name){
+  if(!role||!name) return;
+  const k=peerKey(role,name);
+  if(data.dmUnread && data.dmUnread[k]){ delete data.dmUnread[k]; saveData(); }
+  updateMenuDmUnreadBadge();
+}
+function markAllDmRead(){ data.dmUnread={}; saveData(); updateMenuDmUnreadBadge(); renderDMView(); }
+function isPinnedPeer(role, name){ return (data.dmPinned||[]).includes(peerKey(role,name)); }
+function togglePinPeer(role, name){
+  const k=peerKey(role,name);
+  const pins=new Set(data.dmPinned||[]);
+  if(pins.has(k)) pins.delete(k); else pins.add(k);
+  data.dmPinned=Array.from(pins);
+  saveData(); renderDMView();
+}
+function renderChipHtml(role, name, labelPrefix=''){
+  const k=peerKey(role,name);
+  const unread=Number((data.dmUnread||{})[k]||0);
+  const pinned=isPinnedPeer(role,name);
+  const active=data.dmTarget.role===role&&data.dmTarget.name===name;
+  const safeName=name.replace(/'/g,"\\'");
+  return `<div class="dm-chip-wrap ${pinned?'pinned':''}">
+    <button class="dm-chip ${active?'active':''}" onclick="selectDmTarget('${role}','${safeName}')">${labelPrefix}${name}${unread>0?` <span class="unread-badge">${unread}</span>`:''}</button>
+    <button class="dm-pin-btn ${pinned?'pinned':''}" title="ピン留め" onclick="togglePinPeer('${role}','${safeName}')">📌</button>
+  </div>`;
+}
+function renderDMView(){
+  const tList=Object.values(authState.teachers);
+  const sNames=Object.keys(data.students);
+  const totalUnread=totalDmUnread();
+  document.getElementById('dmRosterCount').innerHTML=`💬 DM（先生${tList.length}・生徒${sNames.length}）${totalUnread>0?` <span class="unread-badge">未読 ${totalUnread}</span>`:''}`;
+
+  const pinnedEntries=[];
+  (data.dmPinned||[]).forEach(k=>{
+    const [role,...rest]=k.split(':');
+    const name=rest.join(':');
+    if(!name) return;
+    if(role==='teacher'&&tList.some(t=>t.name===name)) pinnedEntries.push({role:'teacher',name});
+    if(role==='student'&&sNames.includes(name)) pinnedEntries.push({role:'student',name});
+  });
+  const pinBar=document.getElementById('dmPinnedBar');
+  pinBar.innerHTML=pinnedEntries.length
+    ? pinnedEntries.map(p=>renderChipHtml(p.role,p.name,p.role==='teacher'?'[先] ':'[生] ')).join('')
+    : '<span class="status">📌 ボタンで重要な相手をここに固定できます</span>';
+
+  document.getElementById('dmTeacherChips').innerHTML=tList.map(t=>renderChipHtml('teacher',t.name)).join('');
+  document.getElementById('dmStudentChips').innerHTML=sNames.map(n=>renderChipHtml('student',n)).join('');
+  updateMenuDmUnreadBadge();
+  renderDM();
+}
+function selectDmTarget(role,name){
+  data.dmTarget={role,name};
+  clearDmUnread(role,name);
+  saveData(); renderDMView();
+}
 function switchStudent(){ data.cur=document.getElementById('studentSelect').value; saveData(); renderNotes(); }
 function addStudent(){ const n=prompt('生徒名（例：生徒C）:'); if(!n||!n.trim()) return; data.students[n.trim()]=data.students[n.trim()]||{memos:[],boards:[]}; data.cur=n.trim(); saveData(); renderRosterSelectors(); renderNotes(); broadcastRosterSync(); }
 function addMemo(){ const i=document.getElementById('memoInput'); if(!i.value.trim()) return; data.students[data.cur].memos.push(i.value.trim()); i.value=''; saveData(); renderNotes(); }
 function renderNotes(){ const q=(document.getElementById('filterInput').value||'').toLowerCase(); const rec=data.students[data.cur]||{memos:[],boards:[]}; document.getElementById('memoList').innerHTML=(rec.memos||[]).filter(m=>!q||m.toLowerCase().includes(q)).slice().reverse().map(m=>`<div class="note-item">・${m}</div>`).join('')||'<div class="status">メモなし</div>'; document.getElementById('boardList').innerHTML=(rec.boards||[]).slice().reverse().map(b=>`<div class="note-item"><div class="status">${b.date}</div><img class="note-img" src="${b.img}"></div>`).join(''); }
-function renderDM(){ const me=currentTeacher(); if(!me) return; const target=data.dmTarget; document.getElementById('dmActiveTargetLabel').textContent=`${me.name} ⇄ ${target.name}`; const msgs=data.dmThreads[dmKey('teacher',me.name,target.role,target.name)]||[]; const box=document.getElementById('dmList'); box.innerHTML=msgs.length?msgs.map(m=>`<div class="dm-msg ${m.fromRole==='teacher'&&m.fromName===me.name?'dm-me':'dm-other'}"><div><strong>${m.fromName}</strong> <span class="status">${m.time}</span></div><div>${m.text}</div></div>`).join(''):'<div class="status">まだDMはありません</div>'; box.scrollTop=box.scrollHeight; }
+function renderDM(){ const me=currentTeacher(); if(!me) return; const target=data.dmTarget; document.getElementById('dmActiveTargetLabel').textContent=`${me.name} ⇄ ${target.name||'未選択'}`; const msgs=target.name?(data.dmThreads[dmKey('teacher',me.name,target.role,target.name)]||[]):[]; const box=document.getElementById('dmList'); box.innerHTML=msgs.length?msgs.map(m=>`<div class="dm-msg ${m.fromRole==='teacher'&&m.fromName===me.name?'dm-me':'dm-other'}"><div><strong>${m.fromName}</strong> <span class="status">${m.time}</span></div><div>${m.text}</div></div>`).join(''):'<div class="status">まだDMはありません</div>'; box.scrollTop=box.scrollHeight; }
 function sendDM(){ const me=currentTeacher(); if(!me) return; const inp=document.getElementById('dmInput'); const text=inp.value.trim(); if(!text) return; const target=data.dmTarget; const msg={fromRole:'teacher',fromName:me.name,toRole:target.role,toName:target.name,text,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}; const k=dmKey('teacher',me.name,target.role,target.name); data.dmThreads[k]=data.dmThreads[k]||[]; data.dmThreads[k].push(msg); inp.value=''; saveData(); renderDM(); broadcastData({type:'dm',msg},`DM→${target.name}`); }
 function createHomework(){ const me=currentTeacher(); if(!me) return; const target=document.getElementById('hwTargetSelect').value, title=document.getElementById('hwTitleInput').value.trim(), desc=document.getElementById('hwDescInput').value.trim(); if(!title) return; const hw={id:`hw_${Date.now()}`,teacherName:me.name,target,title,desc,createdAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),submissions:{}}; data.homeworks.unshift(hw); document.getElementById('hwTitleInput').value=''; document.getElementById('hwDescInput').value=''; saveData(); renderHomeworkTeacher(); broadcastData({type:'homework_create',homework:hw},`課題:${title}`); }
 function saveGrade(hwId,studentName){ const me=currentTeacher(); if(!me) return; const hw=data.homeworks.find(h=>h.id===hwId); if(!hw||!hw.submissions[studentName]) return; const rank=document.getElementById(`rk_${hwId}_${studentName}`)?.value||'○'; hw.submissions[studentName].grade={score:document.getElementById(`sc_${hwId}_${studentName}`)?.value.trim()||'',rank,needsResubmit:rank==='再提出',comment:document.getElementById(`cm_${hwId}_${studentName}`)?.value.trim()||'',gradedBy:me.name,gradedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}; saveData(); renderHomeworkTeacher(); broadcastData({type:'homework_grade',hwId,studentName,grade:hw.submissions[studentName].grade},`採点:${studentName}(${rank})`); }
@@ -505,118 +583,43 @@ function setShapeMode(mode){
 }
 function drawShapeOnContext(ctx,mode,start,end,color,width,dashed=false){
   if(!start||!end) return;
-  ctx.save();
-  ctx.strokeStyle=color;
-  ctx.fillStyle=color;
-  ctx.lineWidth=width;
-  ctx.lineCap='round';
-  ctx.lineJoin='round';
+  ctx.save(); ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=width; ctx.lineCap='round'; ctx.lineJoin='round';
   if(dashed) ctx.setLineDash([12,8]);
-  if(mode==='line'){
-    ctx.beginPath(); ctx.moveTo(start.x,start.y); ctx.lineTo(end.x,end.y); ctx.stroke();
-  }else if(mode==='circle'){
-    const r=Math.hypot(end.x-start.x,end.y-start.y);
-    if(r>2){ ctx.beginPath(); ctx.arc(start.x,start.y,r,0,Math.PI*2); ctx.stroke(); }
-  }else if(mode==='numberline'){
-    const x1=Math.min(start.x,end.x), x2=Math.max(start.x,end.x);
-    const y=start.y;
-    const span=Math.max(80,x2-x1);
-    const endX=x1+span;
+  if(mode==='line'){ ctx.beginPath(); ctx.moveTo(start.x,start.y); ctx.lineTo(end.x,end.y); ctx.stroke(); }
+  else if(mode==='circle'){ const r=Math.hypot(end.x-start.x,end.y-start.y); if(r>2){ ctx.beginPath(); ctx.arc(start.x,start.y,r,0,Math.PI*2); ctx.stroke(); } }
+  else if(mode==='numberline'){
+    const x1=Math.min(start.x,end.x), x2=Math.max(start.x,end.x), y=start.y, span=Math.max(80,x2-x1), endX=x1+span;
     ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(endX,y); ctx.stroke();
     ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(endX-18,y-10); ctx.lineTo(endX,y); ctx.lineTo(endX-18,y+10); ctx.stroke();
-    const steps=10;
-    const mid=Math.floor(steps/2);
-    ctx.font='bold 20px sans-serif';
-    ctx.textAlign='center';
+    const steps=10, mid=Math.floor(steps/2);
+    ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
     for(let i=0;i<=steps;i++){
-      const tx=x1+(span*i)/steps;
-      const isZero=i===mid;
-      const tickH=isZero?18:11;
+      const tx=x1+(span*i)/steps, isZero=i===mid, tickH=isZero?18:11;
       ctx.beginPath(); ctx.moveTo(tx,y-tickH); ctx.lineTo(tx,y+tickH); ctx.stroke();
-      const label=String(i-mid);
-      ctx.fillText(label,tx,y+38);
+      ctx.fillText(String(i-mid),tx,y+38);
     }
   }
   ctx.restore();
 }
 
-function buildNotesBackupPayload(){
-  return{
-    app:'michi-teacher-notes',
-    savedAt:new Date().toISOString(),
-    pageIdx,
-    pages:pages.slice(0,12).map(p=>({
-      pageTitle:p.pageTitle||'',
-      problemText:p.problemText||'',
-      problemImgSrc:p.problemImgSrc||'',
-      stroke:p.stroke.toDataURL('image/png')
-    }))
-  };
-}
-function updateStorageSizeLabel(){
-  const el=document.getElementById('noteStorageSize');
-  if(!el) return;
-  try{
-    const raw=localStorage.getItem(NOTE_SAVE_KEY)||'';
-    const kb=Math.round(raw.length/1024);
-    el.textContent=kb>=1024?`保存: ${(kb/1024).toFixed(1)}MB`:`保存: ${kb}KB`;
-  }catch(e){ el.textContent='保存: -'; }
-}
-function saveNotesAuto(){
-  try{
-    localStorage.setItem(NOTE_SAVE_KEY,JSON.stringify(buildNotesBackupPayload()));
-  }catch(e){}
-  updateStorageSizeLabel();
-}
+function buildNotesBackupPayload(){ return{app:'michi-teacher-notes',savedAt:new Date().toISOString(),pageIdx,pages:pages.slice(0,12).map(p=>({pageTitle:p.pageTitle||'',problemText:p.problemText||'',problemImgSrc:p.problemImgSrc||'',stroke:p.stroke.toDataURL('image/png')}))}; }
+function updateStorageSizeLabel(){ const el=document.getElementById('noteStorageSize'); if(!el) return; try{ const raw=localStorage.getItem(NOTE_SAVE_KEY)||''; const kb=Math.round(raw.length/1024); el.textContent=kb>=1024?`保存: ${(kb/1024).toFixed(1)}MB`:`保存: ${kb}KB`; }catch(e){ el.textContent='保存: -'; } }
+function saveNotesAuto(){ try{ localStorage.setItem(NOTE_SAVE_KEY,JSON.stringify(buildNotesBackupPayload())); }catch(e){} updateStorageSizeLabel(); }
 function applyNotesPayload(parsed){
   if(!parsed||!Array.isArray(parsed.pages)||!parsed.pages.length) return;
   pages=parsed.pages.map(item=>{
-    const p=createPage();
-    p.pageTitle=item.pageTitle||'';
-    p.problemText=item.problemText||'';
-    p.problemImgSrc=item.problemImgSrc||'';
-    if(item.stroke){
-      const si=new Image();
-      si.onload=()=>{ p.stroke.getContext('2d').drawImage(si,0,0); renderBoard(); };
-      si.src=item.stroke;
-    }
-    if(item.problemImgSrc){
-      const pi=new Image();
-      pi.onload=()=>{ p.problemImg=pi; renderBoard(); };
-      pi.src=item.problemImgSrc;
-    }
+    const p=createPage(); p.pageTitle=item.pageTitle||''; p.problemText=item.problemText||''; p.problemImgSrc=item.problemImgSrc||'';
+    if(item.stroke){ const si=new Image(); si.onload=()=>{ p.stroke.getContext('2d').drawImage(si,0,0); renderBoard(); }; si.src=item.stroke; }
+    if(item.problemImgSrc){ const pi=new Image(); pi.onload=()=>{ p.problemImg=pi; renderBoard(); }; pi.src=item.problemImgSrc; }
     return p;
   });
   pageIdx=Math.min(Math.max(0,Number(parsed.pageIdx)||0),pages.length-1);
   updatePageUI(); renderBoard(); saveNotesAuto();
 }
-function loadNotesAuto(){
-  try{
-    const raw=localStorage.getItem(NOTE_SAVE_KEY);
-    if(!raw) return;
-    applyNotesPayload(JSON.parse(raw));
-  }catch(e){}
-  updateStorageSizeLabel();
-}
-function exportNotesJson(){
-  const blob=new Blob([JSON.stringify(buildNotesBackupPayload())],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url; a.download=`michi_teacher_notes_${pages.length}p.json`; a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
-function importNotesJson(ev){
-  const f=ev.target.files&&ev.target.files[0];
-  if(!f) return;
-  const r=new FileReader();
-  r.onload=()=>{
-    try{ applyNotesPayload(JSON.parse(String(r.result||''))); alert('ノート控を復元しました！'); }
-    catch(e){ alert('JSON形式が正しくありません'); }
-  };
-  r.readAsText(f);
-  ev.target.value='';
-}
+function loadNotesAuto(){ try{ const raw=localStorage.getItem(NOTE_SAVE_KEY); if(raw) applyNotesPayload(JSON.parse(raw)); }catch(e){} updateStorageSizeLabel(); }
+function exportNotesJson(){ const blob=new Blob([JSON.stringify(buildNotesBackupPayload())],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=`michi_teacher_notes_${pages.length}p.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+function importNotesJson(ev){ const f=ev.target.files&&ev.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ applyNotesPayload(JSON.parse(String(r.result||''))); alert('ノート控を復元しました！'); }catch(e){ alert('JSON形式が正しくありません'); } }; r.readAsText(f); ev.target.value=''; }
 
 const activePointers=new Map();let pinchStartDist=0,pinchStartZoom=1.0,pinchStartCenter=null,pinchStartPan={x:0,y:0};
 function fitCanvasSize(){const r=boardStage.getBoundingClientRect(),ratio=NOTE_W/NOTE_H;let w=r.width-12,h=w/ratio;if(h>r.height-12){h=r.height-12;w=h*ratio;}zoomLayer.style.width=`${Math.max(220,w)}px`;zoomLayer.style.height=`${Math.max(300,h)}px`;}
@@ -627,149 +630,58 @@ boardStage.addEventListener('wheel',e=>{e.preventDefault();adjustZoom(e.deltaY<0
 window.addEventListener('resize',applyTransform);
 function toggleStabilize(){stabilizeOn=!stabilizeOn;document.getElementById('stabilizeToggle').textContent=`補正:${stabilizeOn?'ON':'OFF'}`;}
 function updateCurrentPageTitle(val){ pages[pageIdx].pageTitle=val; renderBoard(); saveNotesAuto(); }
-function updatePageUI(){
-  document.getElementById('pageIndicator').textContent=`${pageIdx+1}/${pages.length}`;
-  document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`;
-  document.getElementById('restorePageBtn').style.display=deletedPageBackup?'inline-block':'none';
-  const ti=document.getElementById('pageTitleInput');
-  if(ti) ti.value=pages[pageIdx].pageTitle||'';
-}
+function updatePageUI(){ document.getElementById('pageIndicator').textContent=`${pageIdx+1}/${pages.length}`; document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`; document.getElementById('restorePageBtn').style.display=deletedPageBackup?'inline-block':'none'; const ti=document.getElementById('pageTitleInput'); if(ti) ti.value=pages[pageIdx].pageTitle||''; }
 function addNewPage(){pages.push(createPage());pageIdx=pages.length-1;updatePageUI();renderBoard();saveNotesAuto();}
-function deleteCurrentPage(){
-  const cur=pages[pageIdx];
-  if(pages.length===1){
-    if(!confirm('最後の1ページを白紙にリセットする？')) return;
-    deletedPageBackup={page:clonePage(cur),index:0,wasOnlyPage:true};
-    pages[0]=createPage(); pageIdx=0; updatePageUI(); renderBoard(); saveNotesAuto(); return;
-  }
-  if(!confirm(`P.${pageIdx+1} を削除する？（あとで「♻ 復元」できます）`)) return;
-  const [removed]=pages.splice(pageIdx,1);
-  deletedPageBackup={page:clonePage(removed),index:pageIdx,wasOnlyPage:false};
-  pageIdx=Math.min(pageIdx,pages.length-1); updatePageUI(); renderBoard(); saveNotesAuto();
-}
-function restoreDeletedPage(){
-  if(!deletedPageBackup) return;
-  const {page,index,wasOnlyPage}=deletedPageBackup;
-  if(wasOnlyPage){ pages=[clonePage(page)]; pageIdx=0; }
-  else{ const insertAt=Math.min(index,pages.length); pages.splice(insertAt,0,clonePage(page)); pageIdx=insertAt; }
-  deletedPageBackup=null; updatePageUI(); renderBoard(); saveNotesAuto();
-}
+function deleteCurrentPage(){ const cur=pages[pageIdx]; if(pages.length===1){ if(!confirm('最後の1ページを白紙にリセットする？')) return; deletedPageBackup={page:clonePage(cur),index:0,wasOnlyPage:true}; pages[0]=createPage(); pageIdx=0; updatePageUI(); renderBoard(); saveNotesAuto(); return; } if(!confirm(`P.${pageIdx+1} を削除する？（あとで「♻ 復元」できます）`)) return; const [removed]=pages.splice(pageIdx,1); deletedPageBackup={page:clonePage(removed),index:pageIdx,wasOnlyPage:false}; pageIdx=Math.min(pageIdx,pages.length-1); updatePageUI(); renderBoard(); saveNotesAuto(); }
+function restoreDeletedPage(){ if(!deletedPageBackup) return; const {page,index,wasOnlyPage}=deletedPageBackup; if(wasOnlyPage){ pages=[clonePage(page)]; pageIdx=0; } else{ const insertAt=Math.min(index,pages.length); pages.splice(insertAt,0,clonePage(page)); pageIdx=insertAt; } deletedPageBackup=null; updatePageUI(); renderBoard(); saveNotesAuto(); }
 function prevPage(){if(pageIdx>0){pageIdx--;updatePageUI();renderBoard();saveNotesAuto();}}
 function nextPage(){if(pageIdx<pages.length-1){pageIdx++;updatePageUI();renderBoard();saveNotesAuto();}}
 function clearCurrentPageStrokes(){const p=pages[pageIdx];pushUndo(p);p.stroke.getContext('2d').clearRect(0,0,NOTE_W,NOTE_H);renderBoard();saveNotesAuto();}
-function drawNotePaper(ctx,pNum,offsetY=0,title=''){
-  ctx.fillStyle='#ffffff';ctx.fillRect(0,offsetY,NOTE_W,NOTE_H);
-  ctx.strokeStyle='rgba(239,68,68,0.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(110,offsetY);ctx.lineTo(110,offsetY+NOTE_H);ctx.stroke();
-  ctx.font='bold 22px "Hiragino Sans",sans-serif';ctx.fillStyle='#475569';
-  const headText=title?`ミチ塾 ノート (7mm・30行)  P.${pNum}｜${title}`:`ミチ塾 ノート (7mm・30行)  P.${pNum}`;
-  ctx.fillText(headText,128,offsetY+52);
-  for(let i=0;i<ROWS;i++){const y=offsetY+TOP_MARGIN+i*ROW_H;ctx.strokeStyle=(i+1)%5===0?'#94a3b8':'#cbd5e1';ctx.lineWidth=(i+1)%5===0?2:1.2;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(NOTE_W-40,y);ctx.stroke();ctx.fillStyle='#94a3b8';ctx.font='16px sans-serif';ctx.fillText(String(i+1),54,y-8);}
-}
+function drawNotePaper(ctx,pNum,offsetY=0,title=''){ ctx.fillStyle='#ffffff';ctx.fillRect(0,offsetY,NOTE_W,NOTE_H); ctx.strokeStyle='rgba(239,68,68,0.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(110,offsetY);ctx.lineTo(110,offsetY+NOTE_H);ctx.stroke(); ctx.font='bold 22px "Hiragino Sans",sans-serif';ctx.fillStyle='#475569'; const headText=title?`ミチ塾 ノート (7mm・30行)  P.${pNum}｜${title}`:`ミチ塾 ノート (7mm・30行)  P.${pNum}`; ctx.fillText(headText,128,offsetY+52); for(let i=0;i<ROWS;i++){const y=offsetY+TOP_MARGIN+i*ROW_H;ctx.strokeStyle=(i+1)%5===0?'#94a3b8':'#cbd5e1';ctx.lineWidth=(i+1)%5===0?2:1.2;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(NOTE_W-40,y);ctx.stroke();ctx.fillStyle='#94a3b8';ctx.font='16px sans-serif';ctx.fillText(String(i+1),54,y-8);} }
 function renderPageToContext(ctx,p,pNum,offsetY=0){
   drawNotePaper(ctx,pNum,offsetY,p.pageTitle||'');
   if(p.problemImg){const iw=NOTE_W-180,ih=Math.min(420,(p.problemImg.height/p.problemImg.width)*iw);ctx.drawImage(p.problemImg,130,offsetY+76,iw,ih);}
   if(p.problemText){ctx.fillStyle='#0f172a';ctx.font='bold 28px "Hiragino Sans",sans-serif';p.problemText.split('\n').slice(0,4).forEach((ln,i)=>ctx.fillText(`【問】${ln}`,130,offsetY+118+i*42));}
   ctx.drawImage(p.stroke,0,offsetY);
   if(offsetY===0 && drawing && shapeStart && shapePreview && shapeMode!=='free' && activePen!=='eraser' && activePen!=='pointer'){
-    const color=activePen==='#0f172a'?'#0f172a':activePen;
-    drawShapeOnContext(ctx,shapeMode,shapeStart,shapePreview,color,PEN_SIZES[penSizeKey]||PEN_SIZES.med,true);
+    drawShapeOnContext(ctx,shapeMode,shapeStart,shapePreview,activePen,PEN_SIZES[penSizeKey]||PEN_SIZES.med,true);
   }
 }
 function renderBoard(){renderPageToContext(boardCanvas.getContext('2d'),pages[pageIdx],pageIdx+1,0);}
-function mergeAllPagesNote(){
-  const total=pages.length;
-  const merged=document.createElement('canvas');
-  merged.width=NOTE_W; merged.height=NOTE_H*total;
-  const mctx=merged.getContext('2d');
-  const me=currentTeacher();
-  const lines=[`【ミチ塾 授業ボードまとめ】全${total}ページ (${me?me.name:'先生'})`];
-  pages.forEach((p,idx)=>{
-    renderPageToContext(mctx,p,idx+1,idx*NOTE_H);
-    const tLabel=p.pageTitle?`[${p.pageTitle}] `:'';
-    const qLabel=p.problemText?`【問】${p.problemText.replace(/\n/g,' / ')}`:'（板書ノート）';
-    lines.push(`P.${idx+1}: ${tLabel}${qLabel}`);
-  });
-  mergedDataUrl=merged.toDataURL('image/jpeg',0.72);
-  const img=document.getElementById('mergedBoardPreview');
-  img.src=mergedDataUrl; img.style.display='block';
-  document.getElementById('summaryTitle').textContent=`📚 全${total}ページまとめ`;
-  document.getElementById('summaryText').value=lines.join('\n');
-  document.getElementById('summaryPanel').classList.add('show');
-}
+function mergeAllPagesNote(){ const total=pages.length; const merged=document.createElement('canvas'); merged.width=NOTE_W; merged.height=NOTE_H*total; const mctx=merged.getContext('2d'); const me=currentTeacher(); const lines=[`【ミチ塾 授業ボードまとめ】全${total}ページ (${me?me.name:'先生'})`]; pages.forEach((p,idx)=>{ renderPageToContext(mctx,p,idx+1,idx*NOTE_H); const tLabel=p.pageTitle?`[${p.pageTitle}] `:''; const qLabel=p.problemText?`【問】${p.problemText.replace(/\n/g,' / ')}`:'（板書ノート）'; lines.push(`P.${idx+1}: ${tLabel}${qLabel}`); }); mergedDataUrl=merged.toDataURL('image/jpeg',0.72); const img=document.getElementById('mergedBoardPreview'); img.src=mergedDataUrl; img.style.display='block'; document.getElementById('summaryTitle').textContent=`📚 全${total}ページまとめ`; document.getElementById('summaryText').value=lines.join('\n'); document.getElementById('summaryPanel').classList.add('show'); }
 function downloadMergedNote(){ if(!mergedDataUrl) mergeAllPagesNote(); const a=document.createElement('a'); a.href=mergedDataUrl; a.download=`michi_teacher_summary_${pages.length}p.jpg`; a.click(); }
 function copySummaryText(){ const ta=document.getElementById('summaryText'); if(!ta.value) return; navigator.clipboard?.writeText(ta.value).then(()=>alert('まとめメモをコピーしました！')).catch(()=>{ta.select();document.execCommand('copy');alert('まとめメモをコピーしました！');}); }
-function saveMergedToStudentBoard(){
-  if(!mergedDataUrl) mergeAllPagesNote();
-  const curName=data.cur||Object.keys(data.students)[0];
-  if(!curName){ alert('対象生徒がいません'); return; }
-  data.students[curName]=data.students[curName]||{memos:[],boards:[]};
-  const now=new Date();
-  data.students[curName].boards.push({date:`${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} まとめ(${pages.length}p)`,img:mergedDataUrl});
-  saveData(); renderNotes();
-  alert(`${curName} のメモにまとめ画像を保存しました！`);
-}
+function saveMergedToStudentBoard(){ if(!mergedDataUrl) mergeAllPagesNote(); const curName=data.cur||Object.keys(data.students)[0]; if(!curName){ alert('対象生徒がいません'); return; } data.students[curName]=data.students[curName]||{memos:[],boards:[]}; const now=new Date(); data.students[curName].boards.push({date:`${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} まとめ(${pages.length}p)`,img:mergedDataUrl}); saveData(); renderNotes(); alert(`${curName} のメモにまとめ画像を保存しました！`); }
 function closeSummaryPanel(){ document.getElementById('summaryPanel').classList.remove('show'); }
 function applyTextProblem(){pages[pageIdx].problemText=document.getElementById('problemTextInput').value.trim();document.getElementById('problemLoadStatus').textContent='テキスト取込済';renderBoard();saveNotesAuto();}
 function clearProblem(){pages[pageIdx].problemText='';pages[pageIdx].problemImg=null;pages[pageIdx].problemImgSrc='';document.getElementById('problemLoadStatus').textContent='未取込';renderBoard();saveNotesAuto();}
-
-function renderDataUrlToImage(dataUrl){
-  return new Promise((resolve,reject)=>{
-    const img=new Image();
-    img.onload=()=>resolve(img);
-    img.onerror=reject;
-    img.src=dataUrl;
-  });
-}
+function renderDataUrlToImage(dataUrl){ return new Promise((resolve,reject)=>{ const img=new Image(); img.onload=()=>resolve(img); img.onerror=reject; img.src=dataUrl; }); }
 async function importPdfPagesToNotes(file, stEl){
   if(!window.pdfjsLib){ alert('PDF読み込みライブラリを読み込めませんでした'); return; }
-  const baseName=file.name.replace(/\.pdf$/i,'');
-  const buf=await file.arrayBuffer();
-  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
-  const numPages=pdf.numPages||1;
-  const startIdx=pageIdx;
-  const createdPages=[];
+  const baseName=file.name.replace(/\.pdf$/i,''); const buf=await file.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  const numPages=pdf.numPages||1; const startIdx=pageIdx; const createdPages=[];
   for(let p=1;p<=numPages;p++){
     if(stEl) stEl.textContent=`PDF取込中... (${p}/${numPages}頁)`;
-    const pg=await pdf.getPage(p);
-    const vp=pg.getViewport({scale:1.35});
+    const pg=await pdf.getPage(p); const vp=pg.getViewport({scale:1.35});
     const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height;
     await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;
-    const dataUrl=tmp.toDataURL('image/jpeg',0.82);
-    const img=await renderDataUrlToImage(dataUrl);
+    const dataUrl=tmp.toDataURL('image/jpeg',0.82); const img=await renderDataUrlToImage(dataUrl);
     const targetPage=(p===1)?pages[startIdx]:createPage();
-    targetPage.problemImg=img;
-    targetPage.problemImgSrc=dataUrl;
+    targetPage.problemImg=img; targetPage.problemImgSrc=dataUrl;
     if(!targetPage.pageTitle) targetPage.pageTitle=`${baseName} P.${p}`;
     if(p>1) createdPages.push(targetPage);
   }
   if(createdPages.length){ pages.splice(startIdx+1,0,...createdPages); }
-  pageIdx=startIdx;
-  switchViewMode('whiteboard'); updatePageUI(); renderBoard(); saveNotesAuto();
+  pageIdx=startIdx; switchViewMode('whiteboard'); updatePageUI(); renderBoard(); saveNotesAuto();
   if(stEl) stEl.textContent=`PDF取込済（${numPages}ページ）`;
   if(numPages>1) alert(`PDF ${numPages}ページをノートP.${startIdx+1}〜P.${startIdx+numPages}に取り込みました！`);
 }
 async function loadProblemFile(ev){
-  const f=ev.target.files&&ev.target.files[0];
-  if(!f)return;
-  const st=document.getElementById('problemLoadStatus');
-  if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){
-    await importPdfPagesToNotes(f, st);
-    ev.target.value='';
-    return;
-  }
+  const f=ev.target.files&&ev.target.files[0]; if(!f)return; const st=document.getElementById('problemLoadStatus');
+  if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){ await importPdfPagesToNotes(f, st); ev.target.value=''; return; }
   const reader=new FileReader();
-  reader.onload=async()=>{
-    const dataUrl=String(reader.result||'');
-    const img=await renderDataUrlToImage(dataUrl);
-    pages[pageIdx].problemImg=img;
-    pages[pageIdx].problemImgSrc=dataUrl;
-    if(!pages[pageIdx].pageTitle) pages[pageIdx].pageTitle=f.name.replace(/\.[^.]+$/,'');
-    switchViewMode('whiteboard'); updatePageUI();
-    if(st)st.textContent='写真取込済';
-    renderBoard(); saveNotesAuto();
-  };
-  reader.readAsDataURL(f);
-  ev.target.value='';
+  reader.onload=async()=>{ const dataUrl=String(reader.result||''); const img=await renderDataUrlToImage(dataUrl); pages[pageIdx].problemImg=img; pages[pageIdx].problemImgSrc=dataUrl; if(!pages[pageIdx].pageTitle) pages[pageIdx].pageTitle=f.name.replace(/\.[^.]+$/,''); switchViewMode('whiteboard'); updatePageUI(); if(st)st.textContent='写真取込済'; renderBoard(); saveNotesAuto(); };
+  reader.readAsDataURL(f); ev.target.value='';
 }
 function showLaser(x,y){clearTimeout(laserHideTimer);laserDot.style.left=`${x}px`;laserDot.style.top=`${y}px`;laserDot.style.display='block';laserHideTimer=setTimeout(()=>laserDot.style.display='none',1200);}
 function getPoint(e){const r=boardCanvas.getBoundingClientRect();return{x:((e.clientX-r.left)/Math.max(1,r.width))*NOTE_W,y:((e.clientY-r.top)/Math.max(1,r.height))*NOTE_H};}
@@ -778,11 +690,8 @@ boardStage.addEventListener('pointerdown',e=>{
   activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(activePointers.size>=2){drawing=false;shapeStart=null;shapePreview=null;lastPt=null;smoothPt=null;laserDot.style.display='none';const m=getPinchMetrics();if(m){pinchStartDist=m.dist;pinchStartZoom=zoomScale;pinchStartCenter=m.center;pinchStartPan={x:panX,y:panY};}return;}
   if(activePen==='pointer'){showLaser(e.clientX,e.clientY);return;}
-  const pt=getPoint(e);
-  pushUndo(pages[pageIdx]);
-  drawing=true; lastPt=pt; smoothPt=pt; strokeMoved=false;
-  if(shapeMode!=='free' && activePen!=='eraser'){ shapeStart=pt; shapePreview=pt; }
-  else { shapeStart=null; shapePreview=null; }
+  const pt=getPoint(e); pushUndo(pages[pageIdx]); drawing=true; lastPt=pt; smoothPt=pt; strokeMoved=false;
+  if(shapeMode!=='free' && activePen!=='eraser'){ shapeStart=pt; shapePreview=pt; } else { shapeStart=null; shapePreview=null; }
 });
 boardStage.addEventListener('pointermove',e=>{
   if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -790,11 +699,7 @@ boardStage.addEventListener('pointermove',e=>{
   if(activePen==='pointer'&&activePointers.has(e.pointerId)){showLaser(e.clientX,e.clientY);return;}
   if(!drawing||!lastPt)return;
   const rawPt=getPoint(e);
-  if(shapeStart && shapeMode!=='free' && activePen!=='eraser'){
-    shapePreview=rawPt; strokeMoved=true;
-    if(viewMode==='whiteboard') renderBoard();
-    return;
-  }
+  if(shapeStart && shapeMode!=='free' && activePen!=='eraser'){ shapePreview=rawPt; strokeMoved=true; if(viewMode==='whiteboard') renderBoard(); return; }
   const alpha=stabilizeOn?0.35:1.0;
   const pt=smoothPt?{x:smoothPt.x+(rawPt.x-smoothPt.x)*alpha,y:smoothPt.y+(rawPt.y-smoothPt.y)*alpha}:rawPt;
   if(stabilizeOn&&Math.hypot(pt.x-lastPt.x,pt.y-lastPt.y)<2.2)return;
@@ -810,8 +715,7 @@ boardStage.addEventListener('pointermove',e=>{
   activePointers.delete(e.pointerId);
   if(activePointers.size<2){pinchStartDist=0;pinchStartCenter=null;}
   if(drawing && shapeStart && shapePreview && shapeMode!=='free' && activePen!=='eraser'){
-    const sctx=pages[pageIdx].stroke.getContext('2d');
-    drawShapeOnContext(sctx,shapeMode,shapeStart,shapePreview,activePen,PEN_SIZES[penSizeKey]||PEN_SIZES.med,false);
+    drawShapeOnContext(pages[pageIdx].stroke.getContext('2d'),shapeMode,shapeStart,shapePreview,activePen,PEN_SIZES[penSizeKey]||PEN_SIZES.med,false);
     strokeMoved=true;
   }
   if(drawing&&!strokeMoved&&pages[pageIdx].undoStack.length)pages[pageIdx].undoStack.pop();
@@ -831,24 +735,18 @@ function genShare(all){document.getElementById('shareBox').value=JSON.stringify(
 function copyShare(){const b=document.getElementById('shareBox');b.select();document.execCommand('copy');alert('コピーしました！');}
 function importShare(){try{const p=JSON.parse(document.getElementById('shareBox').value);if(p.teachers)Object.assign(authState.teachers,p.teachers);if(p.resetCodes)authState.resetCodes=p.resetCodes;if(p.homeworks)data.homeworks=p.homeworks;if(p.dmThreads)Object.assign(data.dmThreads,p.dmThreads);if(p.type==='one'){data.students[p.name]=p.rec;}else if(p.type==='all'&&p.students){Object.assign(data.students,p.students);}saveAuth();saveData();renderRosterSelectors();renderNotes();alert('合体しました！');}catch(e){alert('コード形式が正しくありません');}}
 
-/* PeerJS 同期（接続人数表示＋再接続） */
+/* PeerJS 同期（接続人数表示＋再接続＋未読更新） */
 let peer=null,localAudioStream=null,isMuted=false;
 const dataConns=new Map();
-function updateConnCountUI(){
-  const cnt=Array.from(dataConns.values()).filter(c=>c&&c.open).length;
-  const el=document.getElementById('connCountBadge');
-  if(el) el.textContent=`接続中: ${cnt}人`;
-}
+function updateConnCountUI(){ const cnt=Array.from(dataConns.values()).filter(c=>c&&c.open).length; const el=document.getElementById('connCountBadge'); if(el) el.textContent=`接続中: ${cnt}人`; }
 function broadcastRosterSync(){
   const teacherNames=Object.values(authState.teachers).map(t=>t.name);
   const studentNames=Object.keys(data.students);
   const revokedTeachers=(authState.revokeLogs||[]).filter(l=>l.role==='teacher').map(l=>l.targetName);
   const revokedStudents=(authState.revokeLogs||[]).filter(l=>l.role==='student').map(l=>l.targetName);
   const payload={type:'sync_state',teachers:teacherNames,students:studentNames,revokedTeachers,revokedStudents,homeworks:data.homeworks,dmThreads:data.dmThreads,resetCodes:authState.resetCodes};
-  let sent=0;
-  dataConns.forEach(c=>{ if(c&&c.open){ c.send(payload); flushOutbox(c,'再送'); sent++; } });
-  updateConnCountUI();
-  pushSyncLog('名簿同期',`先生${teacherNames.length}人・生徒${studentNames.length}人を${sent}接続へ送信`);
+  let sent=0; dataConns.forEach(c=>{ if(c&&c.open){ c.send(payload); flushOutbox(c,'再送'); sent++; } });
+  updateConnCountUI(); pushSyncLog('名簿同期',`先生${teacherNames.length}人・生徒${studentNames.length}人を${sent}接続へ送信`);
 }
 function handleIncomingSync(payload){
   if(!payload||!payload.type) return;
@@ -857,7 +755,17 @@ function handleIncomingSync(payload){
     if(payload.account) authState.students[payload.studentName]=payload.account;
     saveAuth(); saveData(); renderRosterSelectors(); pushSyncLog('受信',`生徒登録:${payload.studentName}`); broadcastRosterSync();
   }else if(payload.type==='dm'&&payload.msg){
-    const m=payload.msg; const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName); data.dmThreads[k]=data.dmThreads[k]||[]; data.dmThreads[k].push(m); saveData(); renderDM(); pushSyncLog('受信',`DM from ${m.fromName}`);
+    const m=payload.msg; const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName); data.dmThreads[k]=data.dmThreads[k]||[]; data.dmThreads[k].push(m);
+    const me=currentTeacher();
+    const isForMe=!me || (m.toRole==='teacher'&&m.toName===me.name);
+    const isOpenNow=document.getElementById('dmScreen').classList.contains('active') && data.dmTarget.role===m.fromRole && data.dmTarget.name===m.fromName;
+    if(isForMe && !isOpenNow){
+      const uk=peerKey(m.fromRole,m.fromName);
+      data.dmUnread[uk]=(Number(data.dmUnread[uk])||0)+1;
+    }
+    saveData(); updateMenuDmUnreadBadge();
+    if(document.getElementById('dmScreen').classList.contains('active')) renderDMView();
+    pushSyncLog('受信',`DM from ${m.fromName}`);
   }else if(payload.type==='homework_submit'){
     const hw=data.homeworks.find(h=>h.id===payload.hwId); if(hw){ hw.submissions[payload.studentName]=payload.submission; saveData(); renderHomeworkTeacher(); pushSyncLog('受信',`課題提出:${payload.studentName}`); }
   }else if(payload.type==='sync_request'){
@@ -865,44 +773,19 @@ function handleIncomingSync(payload){
   }
 }
 async function openTeacherVoiceRoom(){
-  const room=document.getElementById('roomIdInput').value.trim();
-  if(!room){alert('合言葉を入力してね');return;}
-  if(peer) peer.destroy();
-  dataConns.clear(); updateConnCountUI();
-
-  localAudioStream=null;
-  let micOk=false;
-  try{
-    localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-    micOk=true;
-  }catch(e){
-    pushSyncLog('マイクなし',e.message||e);
-  }
-
+  const room=document.getElementById('roomIdInput').value.trim(); if(!room){alert('合言葉を入力してね');return;}
+  if(peer) peer.destroy(); dataConns.clear(); updateConnCountUI();
+  localAudioStream=null; let micOk=false;
+  try{ localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}); micOk=true; }catch(e){ pushSyncLog('マイクなし',e.message||e); }
   peer=new Peer(`michi-teacher-${room}`);
-  peer.on('open',()=>{
-    document.getElementById('callStatus').textContent=micOk?`🟡 待機中・通話可（合言葉: ${room}）`:`🟡 待機中・同期のみ（合言葉: ${room}）`;
-    document.getElementById('syncBadge').textContent='同期オン';
-    pushSyncLog('接続',`待機開始:${room} (mic:${micOk?'ON':'OFF'})`);
-  });
-  peer.on('connection',conn=>{
-    dataConns.set(conn.peer,conn);
-    conn.on('open',()=>{ updateConnCountUI(); pushSyncLog('接続',`生徒DC接続:${conn.peer}`); flushOutbox(conn,'再送'); broadcastRosterSync(); });
-    conn.on('data',handleIncomingSync);
-    conn.on('close',()=>{ dataConns.delete(conn.peer); updateConnCountUI(); pushSyncLog('切断',conn.peer); });
-  });
-  peer.on('call',call=>{
-    if(localAudioStream){ call.answer(localAudioStream); } else { call.answer(); }
-    call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; document.getElementById('callStatus').textContent='🟢 音声受信中！'; });
-  });
+  peer.on('open',()=>{ document.getElementById('callStatus').textContent=micOk?`🟡 待機中・通話可（合言葉: ${room}）`:`🟡 待機中・同期のみ（合言葉: ${room}）`; document.getElementById('syncBadge').textContent='同期オン'; pushSyncLog('接続',`待機開始:${room} (mic:${micOk?'ON':'OFF'})`); });
+  peer.on('connection',conn=>{ dataConns.set(conn.peer,conn); conn.on('open',()=>{ updateConnCountUI(); pushSyncLog('接続',`生徒DC接続:${conn.peer}`); flushOutbox(conn,'再送'); broadcastRosterSync(); }); conn.on('data',handleIncomingSync); conn.on('close',()=>{ dataConns.delete(conn.peer); updateConnCountUI(); pushSyncLog('切断',conn.peer); }); });
+  peer.on('call',call=>{ if(localAudioStream){ call.answer(localAudioStream); } else { call.answer(); } call.on('stream',rs=>{ document.getElementById('remoteAudio').srcObject=rs; document.getElementById('callStatus').textContent='🟢 音声受信中！'; }); });
   peer.on('disconnected',()=>{ updateConnCountUI(); pushSyncLog('切断','Peer切断→再接続可'); });
   peer.on('error',err=>{ updateConnCountUI(); pushSyncLog('エラー',err.type); });
   document.getElementById('muteBtn').style.display=micOk?'inline-block':'none';
 }
-function reconnectTeacherRoom(){
-  pushSyncLog('再接続','待機ルームを再接続中');
-  openTeacherVoiceRoom();
-}
+function reconnectTeacherRoom(){ pushSyncLog('再接続','待機ルームを再接続中'); openTeacherVoiceRoom(); }
 function toggleMute(){if(!localAudioStream)return;isMuted=!isMuted;localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);document.getElementById('muteBtn').textContent=isMuted?'音声ON':'消音';}
 
 loadAll();
