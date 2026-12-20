@@ -50,14 +50,18 @@
   .keypad button { padding: 8px 0; font-size: 15px; font-weight: bold; border: none; border-radius: 7px; background: #fff; color: var(--text); cursor: pointer; }
   .keypad button.submit { background: var(--primary); color: #fff; grid-column: span 2; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 5px; flex-shrink: 0; }
-  .board-stage { position: relative; flex: 1; min-height: 62dvh; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
+  .page-title-in { flex: 1; min-width: 140px; max-width: 240px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; font-weight: bold; background: #fff; }
+  .board-stage { position: relative; flex: 1; min-height: 54dvh; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
   .board-zoom-layer { transform-origin: center center; will-change: transform; background: #fff; box-shadow: 0 8px 24px rgba(15,23,42,0.18); }
   canvas#boardCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
   .laser-dot { position: fixed; width: 22px; height: 22px; border-radius: 999px; background: rgba(239,68,68,0.85); border: 3px solid #fff; box-shadow: 0 0 16px rgba(239,68,68,0.95); pointer-events: none; transform: translate(-50%, -50%); z-index: 2500; display: none; }
   .pip-cam { position: absolute; right: 8px; bottom: 8px; width: 104px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; display: none; }
   .pip-cam.show { display: block; }
   .pip-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .saved-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 6px; display: none; }
+  .saved-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 6px; display: none; max-height: 260px; object-fit: contain; background: #fff; }
+  .summary-panel { display: none; margin-top: 6px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px; flex-shrink: 0; }
+  .summary-panel.show { display: block; }
+  .summary-text { width: 100%; min-height: 68px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; background: #fff; resize: vertical; }
   .dm-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
   .dm-chip { border: 1px solid var(--border); background: #f8fafc; color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer; }
   .dm-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -72,7 +76,7 @@
   .fs-dock { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2000; display: none; flex-wrap: wrap; gap: 5px; align-items: center; background: rgba(15,23,42,0.92); padding: 6px 8px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.35); max-width: 96vw; }
   .fs-sep { color: rgba(255,255,255,0.45); font-size: 12px; padding: 0 2px; }
   body.board-fullscreen .fs-dock { display: flex; }
-  body.board-fullscreen header, body.board-fullscreen .toolbar, body.board-fullscreen .saved-img { display: none !important; }
+  body.board-fullscreen header, body.board-fullscreen .toolbar, body.board-fullscreen .saved-img, body.board-fullscreen .summary-panel { display: none !important; }
   body.board-fullscreen #cameraScreen .scroll-body { padding: 0; }
   body.board-fullscreen #cameraScreen .card { padding: 0; border-radius: 0; height: 100dvh; }
   body.board-fullscreen .board-stage { height: 100dvh; min-height: 100dvh; border: none; border-radius: 0; }
@@ -264,7 +268,7 @@
     <button onclick="pressKey('7')">7</button><button onclick="pressKey('8')">8</button><button onclick="pressKey('9')">9</button><button onclick="pressKey('x')">x</button><button onclick="backspace()">削除</button>
     <button onclick="pressKey('4')">4</button><button onclick="pressKey('5')">5</button><button onclick="pressKey('6')">6</button><button onclick="pressKey('y')">y</button><button onclick="pressKey('z')">z</button>
     <button onclick="pressKey('1')">1</button><button onclick="pressKey('2')">2</button><button onclick="pressKey('3')">3</button><button onclick="pressKey('=')">=</button><button onclick="pressKey('+')">+</button>
-    <button onclick="pressKey('0')">0</button><button onclick="pressKey('-')">-</button><button onclick="pressKey('/')">/</button><button onclick="pressKey('√')">√</button><button onclick="pressKey('²')">²</button>
+    <button onclick="pressKey('0')">0</button><button onclick="pressKey('-')">-</button><button onclick="pressKey('/')">/</button><button onclick="pressKey('√')">√</button><button class="pressKey('²')">²</button>
     <button onclick="pressKey('(')">(</button><button onclick="pressKey(')')">)</button><button onclick="pressKey(',')">,</button><button class="submit" onclick="checkAnswer()">答え合わせ</button>
   </div>
 </div>
@@ -274,21 +278,39 @@
     <div class="toolbar">
       <button class="btn btn-blue active" id="tab-camera" onclick="switchViewMode('camera')">📷 カメラ</button>
       <button class="btn btn-sub" id="tab-whiteboard" onclick="switchViewMode('whiteboard')">📓 ノート</button>
+      <input id="pageTitleInput" class="page-title-in" placeholder="ページタイトル（例：数学・復習）" oninput="updateCurrentPageTitle(this.value)">
       <button class="btn btn-green" onclick="startBoardCamera()">カメラ起動</button>
       <button class="btn btn-red" onclick="stopBoardCamera()">カメラ停止</button>
       <label class="btn btn-warn" style="margin:0;">📄 写真/PDF<input type="file" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="loadProblemFile(event)"></label>
       <button class="btn btn-sub" onclick="saveStudentBoard()">💾 保存</button>
+      <button class="btn btn-blue" onclick="mergeAllPagesNote()">📚 まとめ</button>
       <button class="btn btn-sub" onclick="toggleFullscreenBoard()">⛶ 全画面</button>
     </div>
     <div class="toolbar">
-      <button class="btn btn-sub" onclick="prevPage()">◀</button><span id="pageIndicator" style="font-size:12px;font-weight:bold;">1/1</span><button class="btn btn-sub" onclick="nextPage()">▶</button><button class="btn btn-blue" onclick="addNewPage()">＋新頁</button><button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
+      <button class="btn btn-sub" onclick="prevPage()">◀</button><span id="pageIndicator" style="font-size:12px;font-weight:bold;">1/1</span><button class="btn btn-sub" onclick="nextPage()">▶</button>
+      <button class="btn btn-blue" onclick="addNewPage()">＋新頁</button>
+      <button class="btn btn-red" onclick="deleteCurrentPage()">🗑 削除</button>
+      <button class="btn btn-sub" id="restorePageBtn" style="display:none;" onclick="restoreDeletedPage()">♻ 復元</button>
+      <button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
       <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button><button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button><button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button><button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消ゴム</button><button class="btn btn-warn" id="pen-pointer" onclick="setPen('pointer')">👉</button>
       <button class="btn btn-sub" id="size-thin" onclick="setPenSize('thin')">細</button><button class="btn btn-sub active" id="size-med" onclick="setPenSize('med')">中</button><button class="btn btn-sub" id="size-thick" onclick="setPenSize('thick')">太</button>
       <button class="btn btn-sub" id="stabilizeToggle" onclick="toggleStabilize()">補正:ON</button><button class="btn btn-sub" onclick="clearCurrentPageStrokes()">消去</button>
       <button class="btn btn-sub" onclick="adjustZoom(-0.2)">－</button><button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button><button class="btn btn-sub" onclick="adjustZoom(0.2)">＋</button>
     </div>
     <div class="board-stage" id="boardStage"><div class="board-zoom-layer" id="zoomLayer"><canvas id="boardCanvas"></canvas></div><div class="pip-cam" id="pipCam"><video id="camVideo" autoplay playsinline muted></video></div></div>
-    <img id="savedBoardPreview" class="saved-img" alt="保存したノート">
+    <div class="summary-panel" id="summaryPanel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+        <strong id="summaryTitle" style="font-size:12px;">📚 全ページまとめ</strong>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button class="btn btn-sub" onclick="copySummaryText()">📋 メモをコピー</button>
+          <button class="btn btn-green" onclick="downloadMergedNote()">⬇ まとめ画像保存</button>
+          <button class="btn btn-blue" onclick="openHomeworkScreen()">📝 課題提出へ</button>
+          <button class="btn btn-sub" onclick="closeSummaryPanel()">✕ 閉じる</button>
+        </div>
+      </div>
+      <textarea id="summaryText" class="summary-text" readonly></textarea>
+      <img id="savedBoardPreview" class="saved-img" alt="保存・まとめノート">
+    </div>
   </div></div>
 </div>
 
@@ -455,16 +477,23 @@ function renderHomeworkStudent(){
   if(!mine.length){box.innerHTML='<div style="font-size:12px;color:#64748b;">課題はありません</div>';return;}
   box.innerHTML=mine.map(hw=>{
     const sub=hw.submissions&&hw.submissions[me], g=sub&&sub.grade;
-    return `<div class="hw-item"><div><strong>${hw.title}</strong> (${hw.teacherName||'先生A'})</div>${hw.desc?`<div>${hw.desc}</div>`:''}<textarea class="in" id="st_${hw.id}" placeholder="解答メモ">${sub?(sub.text||''):''}</textarea><div style="display:flex;gap:6px;"><button class="btn btn-blue" onclick="submitHomework('${hw.id}',false)">解答を提出</button><button class="btn btn-green" onclick="submitHomework('${hw.id}',true)">📓 ノート画像付きで提出</button></div>${g?`<div class="grade-box"><strong>採点結果：${g.rank} ${g.score?`(${g.score})`:''}</strong><br>${g.comment||''}</div>`:''}</div>`;
+    return `<div class="hw-item"><div><strong>${hw.title}</strong> (${hw.teacherName||'先生A'})</div>${hw.desc?`<div>${hw.desc}</div>`:''}<textarea class="in" id="st_${hw.id}" placeholder="解答メモ">${sub?(sub.text||''):''}</textarea><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-blue" onclick="submitHomework('${hw.id}','none')">解答を提出</button><button class="btn btn-green" onclick="submitHomework('${hw.id}','current')">📓 今の頁付きで提出</button><button class="btn btn-warn" onclick="submitHomework('${hw.id}','merged')">📚 まとめ画像付きで提出</button></div>${g?`<div class="grade-box"><strong>採点結果：${g.rank} ${g.score?`(${g.score})`:''}</strong><br>${g.comment||''}</div>`:''}</div>`;
   }).join('');
 }
-function submitHomework(hwId,attachBoard){
+function submitHomework(hwId,attachMode='none'){
   const me=sState.studentName||'生徒A'; const hw=sState.homeworks.find(h=>h.id===hwId); if(!hw)return;
-  renderBoard();
-  const submission={text:document.getElementById(`st_${hwId}`)?.value.trim()||'',img:attachBoard?boardCanvas.toDataURL('image/jpeg',0.65):null,submittedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};
+  let attachImg=null;
+  if(attachMode==='current'){
+    renderBoard();
+    attachImg=boardCanvas.toDataURL('image/jpeg',0.65);
+  }else if(attachMode==='merged'){
+    mergeAllPagesNote(false);
+    attachImg=mergedDataUrl;
+  }
+  const submission={text:document.getElementById(`st_${hwId}`)?.value.trim()||'',img:attachImg,submittedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};
   hw.submissions=hw.submissions||{}; hw.submissions[me]=submission; saveSData(); renderHomeworkStudent();
-  sendSynced(teacherConn,{type:'homework_submit',hwId,studentName:me,submission},`課題提出:${hw.title}`);
-  alert('提出しました！');
+  sendSynced(teacherConn,{type:'homework_submit',hwId,studentName:me,submission},`課題提出:${hw.title}${attachMode==='merged'?'(まとめ画像)':''}`);
+  alert(attachMode==='merged'?`全${pages.length}ページのまとめ画像付きで提出しました！`:'提出しました！');
 }
 
 /* ドリル（小1〜小6・中1〜中3・高1〜高3 学年別計算単元）・出題数管理 */
@@ -591,9 +620,7 @@ function updateUnits(preferredUnit=''){
   restartDrillSet();
 }
 function restartDrillSet(){
-  drillIndex=0;
-  drillCorrect=0;
-  drillFinished=false;
+  drillIndex=0; drillCorrect=0; drillFinished=false;
   document.getElementById('retrySetBtn').style.display='none';
   document.getElementById('nextQBtn').style.display='none';
   goNextQuestion();
@@ -610,11 +637,7 @@ function goNextQuestion(){
     return;
   }
   const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect').value;
-  curQ=DRILLS[lv][u]();
-  drillIndex++;
-  drillAnswered=false;
-  drillFinished=false;
-  uIn='';
+  curQ=DRILLS[lv][u](); drillIndex++; drillAnswered=false; drillFinished=false; uIn='';
   document.getElementById('questionText').textContent=curQ.q;
   document.getElementById('userInputDisplay').textContent='';
   document.getElementById('resultText').textContent='';
@@ -629,8 +652,7 @@ function checkAnswer(){
   const userNorm=normalizeMathInput(uIn);
   const expectedList=Array.isArray(curQ.a)?curQ.a:[curQ.a];
   const ok=expectedList.some(ans=>normalizeMathInput(ans)===userNorm);
-  drillAnswered=true;
-  if(ok) drillCorrect++;
+  drillAnswered=true; if(ok) drillCorrect++;
   document.getElementById('resultText').textContent=ok?'⭕ 正解！':`❌ 答え：${expectedList.join(' / ')}`;
   const isLast=drillLimit>0 && drillIndex>=drillLimit;
   const nextBtn=document.getElementById('nextQBtn');
@@ -638,16 +660,27 @@ function checkAnswer(){
   nextBtn.style.display='block';
   updateDrillMeta();
 }
-function sendDrillQuestionToNote(){if(!curQ)return;pages[pageIdx].problemText=curQ.q;openBoardScreen();}
+function sendDrillQuestionToNote(){
+  if(!curQ)return;
+  const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect').value;
+  pages[pageIdx].problemText=curQ.q;
+  if(!pages[pageIdx].pageTitle) pages[pageIdx].pageTitle=`${lv}・${u}`;
+  openBoardScreen();
+}
 
-/* ノート・手ぶれ補正・Undo・PDF */
+/* ノート・タイトル・削除/復元・複数ページまとめ・手ぶれ補正・Undo・PDF */
 const NOTE_W=1200,NOTE_H=1680,ROWS=30,TOP_MARGIN=150,ROW_H=46,PEN_SIZES={thin:3,med:5.5,thick:10},MAX_UNDO=25;
 const boardCanvas=document.getElementById('boardCanvas'),zoomLayer=document.getElementById('zoomLayer'),boardStage=document.getElementById('boardStage'),laserDot=document.getElementById('laserDot');
 boardCanvas.width=NOTE_W;boardCanvas.height=NOTE_H;
-function createPage(){const s=document.createElement('canvas');s.width=NOTE_W;s.height=NOTE_H;return{stroke:s,undoStack:[],problemText:'',problemImg:null};}
+function createPage(){const s=document.createElement('canvas');s.width=NOTE_W;s.height=NOTE_H;return{stroke:s,undoStack:[],pageTitle:'',problemText:'',problemImg:null};}
+function clonePage(src){
+  const s=document.createElement('canvas');s.width=NOTE_W;s.height=NOTE_H;s.getContext('2d').drawImage(src.stroke,0,0);
+  const undoStack=src.undoStack.map(u=>{const uc=document.createElement('canvas');uc.width=NOTE_W;uc.height=NOTE_H;uc.getContext('2d').drawImage(u,0,0);return uc;});
+  return{stroke:s,undoStack,pageTitle:src.pageTitle||'',problemText:src.problemText||'',problemImg:src.problemImg||null};
+}
 function pushUndo(p){const snap=document.createElement('canvas');snap.width=NOTE_W;snap.height=NOTE_H;snap.getContext('2d').drawImage(p.stroke,0,0);p.undoStack.push(snap);if(p.undoStack.length>MAX_UNDO)p.undoStack.shift();}
 function undoStroke(){const p=pages[pageIdx];if(!p.undoStack.length)return;const prev=p.undoStack.pop();const c=p.stroke.getContext('2d');c.clearRect(0,0,NOTE_W,NOTE_H);c.drawImage(prev,0,0);renderBoard();}
-let pages=[createPage()],pageIdx=0,viewMode='whiteboard',activePen='#0f172a',penSizeKey='med',stabilizeOn=true,zoomScale=1.0,panX=0,panY=0,camStream=null,rafId=null,drawing=false,lastPt=null,smoothPt=null,strokeMoved=false,isStartingCam=false,laserHideTimer=null;
+let pages=[createPage()],pageIdx=0,deletedPageBackup=null,mergedDataUrl='',viewMode='whiteboard',activePen='#0f172a',penSizeKey='med',stabilizeOn=true,zoomScale=1.0,panX=0,panY=0,camStream=null,rafId=null,drawing=false,lastPt=null,smoothPt=null,strokeMoved=false,isStartingCam=false,laserHideTimer=null;
 const activePointers=new Map();let pinchStartDist=0,pinchStartZoom=1.0,pinchStartCenter=null,pinchStartPan={x:0,y:0};
 function fitCanvasSize(){const r=boardStage.getBoundingClientRect(),ratio=NOTE_W/NOTE_H;let w=r.width-12,h=w/ratio;if(h>r.height-12){h=r.height-12;w=h*ratio;}zoomLayer.style.width=`${Math.max(220,w)}px`;zoomLayer.style.height=`${Math.max(300,h)}px`;}
 function applyTransform(){fitCanvasSize();zoomScale=Math.max(0.6,Math.min(2.6,Number(zoomScale.toFixed(2))));zoomLayer.style.transform=`translate(${panX}px,${panY}px) scale(${zoomScale})`;document.getElementById('zoomLabel').textContent=`${Math.round(zoomScale*100)}%`;}
@@ -656,14 +689,94 @@ function resetView(){zoomScale=1.0;panX=0;panY=0;applyTransform();}
 boardStage.addEventListener('wheel',e=>{e.preventDefault();adjustZoom(e.deltaY<0?0.15:-0.15);},{passive:false});
 window.addEventListener('resize',applyTransform);
 function toggleStabilize(){stabilizeOn=!stabilizeOn;document.getElementById('stabilizeToggle').textContent=`補正:${stabilizeOn?'ON':'OFF'}`;}
-function updatePageUI(){document.getElementById('pageIndicator').textContent=`${pageIdx+1}/${pages.length}`;document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`;}
+function updateCurrentPageTitle(val){ pages[pageIdx].pageTitle=val; renderBoard(); }
+function updatePageUI(){
+  document.getElementById('pageIndicator').textContent=`${pageIdx+1}/${pages.length}`;
+  document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`;
+  document.getElementById('restorePageBtn').style.display=deletedPageBackup?'inline-block':'none';
+  const ti=document.getElementById('pageTitleInput');
+  if(ti) ti.value=pages[pageIdx].pageTitle||'';
+}
 function addNewPage(){pages.push(createPage());pageIdx=pages.length-1;updatePageUI();renderBoard();}
+function deleteCurrentPage(){
+  const cur=pages[pageIdx];
+  if(pages.length===1){
+    if(!confirm('最後の1ページを白紙にリセットする？')) return;
+    deletedPageBackup={page:clonePage(cur),index:0,wasOnlyPage:true};
+    pages[0]=createPage();
+    pageIdx=0;
+    updatePageUI(); renderBoard();
+    return;
+  }
+  if(!confirm(`P.${pageIdx+1} を削除する？（あとで「♻ 復元」できます）`)) return;
+  const [removed]=pages.splice(pageIdx,1);
+  deletedPageBackup={page:clonePage(removed),index:pageIdx,wasOnlyPage:false};
+  pageIdx=Math.min(pageIdx,pages.length-1);
+  updatePageUI(); renderBoard();
+}
+function restoreDeletedPage(){
+  if(!deletedPageBackup) return;
+  const {page,index,wasOnlyPage}=deletedPageBackup;
+  if(wasOnlyPage){ pages=[clonePage(page)]; pageIdx=0; }
+  else{ const insertAt=Math.min(index,pages.length); pages.splice(insertAt,0,clonePage(page)); pageIdx=insertAt; }
+  deletedPageBackup=null;
+  updatePageUI(); renderBoard();
+}
 function prevPage(){if(pageIdx>0){pageIdx--;updatePageUI();renderBoard();}}
 function nextPage(){if(pageIdx<pages.length-1){pageIdx++;updatePageUI();renderBoard();}}
 function clearCurrentPageStrokes(){const p=pages[pageIdx];pushUndo(p);p.stroke.getContext('2d').clearRect(0,0,NOTE_W,NOTE_H);renderBoard();}
 async function loadProblemFile(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){if(!window.pdfjsLib)return;const buf=await f.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;const pg=await pdf.getPage(1);const vp=pg.getViewport({scale:1.6});const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height;await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;const img=new Image();img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');renderBoard();};img.src=tmp.toDataURL('image/jpeg',0.88);return;}const img=new Image();img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');renderBoard();};img.src=URL.createObjectURL(f);}
-function drawNotePaper(ctx,pNum){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,NOTE_W,NOTE_H);ctx.strokeStyle='rgba(239,68,68,0.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(110,0);ctx.lineTo(110,NOTE_H);ctx.stroke();ctx.font='bold 20px sans-serif';ctx.fillStyle='#94a3b8';ctx.fillText(`ミチ塾 ノート (7mm・30行)  P.${pNum}`,128,52);for(let i=0;i<ROWS;i++){const y=TOP_MARGIN+i*ROW_H;ctx.strokeStyle=(i+1)%5===0?'#94a3b8':'#cbd5e1';ctx.lineWidth=(i+1)%5===0?2:1.2;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(NOTE_W-40,y);ctx.stroke();ctx.fillStyle='#94a3b8';ctx.font='16px sans-serif';ctx.fillText(String(i+1),54,y-8);}}
-function renderBoard(){const ctx=boardCanvas.getContext('2d'),p=pages[pageIdx];drawNotePaper(ctx,pageIdx+1);if(p.problemImg){const iw=NOTE_W-180,ih=Math.min(420,(p.problemImg.height/p.problemImg.width)*iw);ctx.drawImage(p.problemImg,130,76,iw,ih);}if(p.problemText){ctx.fillStyle='#0f172a';ctx.font='bold 28px "Hiragino Sans",sans-serif';ctx.fillText(`【問】${p.problemText}`,130,118);}ctx.drawImage(p.stroke,0,0);}
+function drawNotePaper(ctx,pNum,offsetY=0,title=''){
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,offsetY,NOTE_W,NOTE_H);
+  ctx.strokeStyle='rgba(239,68,68,0.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(110,offsetY);ctx.lineTo(110,offsetY+NOTE_H);ctx.stroke();
+  ctx.font='bold 22px "Hiragino Sans",sans-serif';ctx.fillStyle='#475569';
+  const headText=title?`ミチ塾 ノート (7mm・30行)  P.${pNum}｜${title}`:`ミチ塾 ノート (7mm・30行)  P.${pNum}`;
+  ctx.fillText(headText,128,offsetY+52);
+  for(let i=0;i<ROWS;i++){const y=offsetY+TOP_MARGIN+i*ROW_H;ctx.strokeStyle=(i+1)%5===0?'#94a3b8':'#cbd5e1';ctx.lineWidth=(i+1)%5===0?2:1.2;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(NOTE_W-40,y);ctx.stroke();ctx.fillStyle='#94a3b8';ctx.font='16px sans-serif';ctx.fillText(String(i+1),54,y-8);}
+}
+function renderPageToContext(ctx,p,pNum,offsetY=0){
+  drawNotePaper(ctx,pNum,offsetY,p.pageTitle||'');
+  if(p.problemImg){const iw=NOTE_W-180,ih=Math.min(420,(p.problemImg.height/p.problemImg.width)*iw);ctx.drawImage(p.problemImg,130,offsetY+76,iw,ih);}
+  if(p.problemText){ctx.fillStyle='#0f172a';ctx.font='bold 28px "Hiragino Sans",sans-serif';ctx.fillText(`【問】${p.problemText}`,130,offsetY+118);}
+  ctx.drawImage(p.stroke,0,offsetY);
+}
+function renderBoard(){renderPageToContext(boardCanvas.getContext('2d'),pages[pageIdx],pageIdx+1,0);}
+function mergeAllPagesNote(showPanel=true){
+  const total=pages.length;
+  const merged=document.createElement('canvas');
+  merged.width=NOTE_W;
+  merged.height=NOTE_H*total;
+  const mctx=merged.getContext('2d');
+  const lines=[`【ミチ塾 ノートまとめ】全${total}ページ (${sState.studentName||'生徒A'})`];
+  pages.forEach((p,idx)=>{
+    renderPageToContext(mctx,p,idx+1,idx*NOTE_H);
+    const tLabel=p.pageTitle?`[${p.pageTitle}] `:'';
+    const qLabel=p.problemText?`【問】${p.problemText}`:'（手書きノート）';
+    lines.push(`P.${idx+1}: ${tLabel}${qLabel}`);
+  });
+  mergedDataUrl=merged.toDataURL('image/jpeg',0.7);
+  if(showPanel){
+    const img=document.getElementById('savedBoardPreview');
+    img.src=mergedDataUrl;
+    img.style.display='block';
+    document.getElementById('summaryTitle').textContent=`📚 全${total}ページまとめ`;
+    document.getElementById('summaryText').value=lines.join('\n');
+    document.getElementById('summaryPanel').classList.add('show');
+  }
+}
+function downloadMergedNote(){
+  if(!mergedDataUrl){ mergeAllPagesNote(true); }
+  const a=document.createElement('a');
+  a.href=mergedDataUrl;
+  a.download=`michi_note_summary_${pages.length}p.jpg`;
+  a.click();
+}
+function copySummaryText(){
+  const ta=document.getElementById('summaryText');
+  if(!ta.value) return;
+  navigator.clipboard?.writeText(ta.value).then(()=>alert('まとめメモをコピーしました！')).catch(()=>{ta.select();document.execCommand('copy');alert('まとめメモをコピーしました！');});
+}
+function closeSummaryPanel(){ document.getElementById('summaryPanel').classList.remove('show'); }
 function showLaser(x,y){clearTimeout(laserHideTimer);laserDot.style.left=`${x}px`;laserDot.style.top=`${y}px`;laserDot.style.display='block';laserHideTimer=setTimeout(()=>laserDot.style.display='none',1200);}
 function getPoint(e){const r=boardCanvas.getBoundingClientRect();return{x:((e.clientX-r.left)/Math.max(1,r.width))*NOTE_W,y:((e.clientY-r.top)/Math.max(1,r.height))*NOTE_H};}
 function getPinchMetrics(){const pts=Array.from(activePointers.values());if(pts.length<2)return null;return{dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2}};}
@@ -678,7 +791,7 @@ function setPenSize(sk){penSizeKey=PEN_SIZES[sk]?sk:'med';['thin','med','thick']
 async function startBoardCamera(){if(isStartingCam)return;isStartingCam=true;const v=document.getElementById('camVideo');try{stopBoardCamera(false);camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=camStream;await v.play();document.getElementById('pipCam').classList.toggle('show',viewMode==='whiteboard');loopCameraBoard();}catch(e){alert(`カメラ失敗: ${e.message||e}`);}finally{isStartingCam=false;}}
 function stopBoardCamera(refresh=true){if(rafId){cancelAnimationFrame(rafId);rafId=null;}if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}const v=document.getElementById('camVideo');if(v){v.pause();v.srcObject=null;}document.getElementById('pipCam').classList.remove('show');if(refresh&&viewMode==='whiteboard')renderBoard();}
 function loopCameraBoard(){const v=document.getElementById('camVideo');if(!camStream){rafId=null;return;}if(viewMode==='camera'&&v.readyState>=2){const ctx=boardCanvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,NOTE_W,NOTE_H);ctx.drawImage(v,0,0,NOTE_W,NOTE_H);ctx.drawImage(pages[pageIdx].stroke,0,0);}rafId=requestAnimationFrame(loopCameraBoard);}
-function saveStudentBoard(){if(viewMode==='whiteboard')renderBoard();const img=document.getElementById('savedBoardPreview');img.src=boardCanvas.toDataURL('image/jpeg',0.75);img.style.display='block';alert('保存しました！');}
+function saveStudentBoard(){if(viewMode==='whiteboard')renderBoard();mergedDataUrl=boardCanvas.toDataURL('image/jpeg',0.75);const img=document.getElementById('savedBoardPreview');img.src=mergedDataUrl;img.style.display='block';alert('保存しました！');}
 
 /* PeerJS 同期（マイク失敗でもDC同期を継続） */
 let peer=null,localAudioStream=null,teacherConn=null,isMuted=false;
