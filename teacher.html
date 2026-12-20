@@ -167,7 +167,7 @@
     <button class="menu-tile" onclick="openScreen('boardScreen')"><h3>📓 授業ボード</h3><p>ノート・カメラ・ペン・全画面専用</p></button>
     <button class="menu-tile" onclick="openScreen('hwScreen')"><h3>📝 課題作成・採点</h3><p>配信・提出物確認・採点専用</p></button>
     <button class="menu-tile" onclick="openScreen('dmScreen')"><h3>💬 DM一覧</h3><p>先生・生徒ごとの個別メッセージ</p></button>
-    <button class="menu-tile" onclick="openScreen('probScreen')"><h3>📄 問題取込</h3><p>テキスト・写真・PDFをノートへ</p></button>
+    <button class="menu-tile" onclick="openScreen('probScreen')"><h3>📄 問題取込</h3><p>テキスト・写真・複数PDFをノートへ</p></button>
     <button class="menu-tile" onclick="openScreen('rosterScreen')"><h3>👤 登録・共有・同期ログ</h3><p>生徒管理・共有コード・同期ログ</p></button>
     <button class="menu-tile" onclick="openScreen('adminScreen')"><h3>🛡️ 承認・登録取消管理</h3><p>教員/生徒の承認・登録取り消し</p></button>
   </div>
@@ -255,10 +255,10 @@
 
 <section id="probScreen" class="screen">
   <div class="card">
-    <div class="card-title"><span>📄 問題取込（写真・PDF・テキストをノートへ）</span></div>
+    <div class="card-title"><span>📄 問題取込（写真・複数PDF・テキストをノートへ）</span></div>
     <textarea id="problemTextInput" placeholder="問題文を入力"></textarea>
     <div class="row"><button class="btn btn-blue" style="flex:1;" onclick="applyTextProblem()">テキスト貼付</button><button class="btn btn-sub" style="flex:1;" onclick="clearProblem()">消去</button></div>
-    <div class="status" style="margin-top:8px;">写真・PDFファイル（PDFは1ページ目を取込）</div>
+    <div class="status" style="margin-top:8px;">写真・PDFファイル（複数ページPDFは自動で連番ノート化）</div>
     <input type="file" id="problemMediaFile" accept="image/*,application/pdf,.pdf" onchange="loadProblemFile(event)">
     <div class="status" id="problemLoadStatus" style="margin-top:4px; font-weight:bold;">未取込</div>
     <button class="btn btn-green" style="width:100%; margin-top:8px;" onclick="openScreen('boardScreen')">📓 ノートで確認する</button>
@@ -468,7 +468,7 @@ function createHomework(){ const me=currentTeacher(); if(!me) return; const targ
 function saveGrade(hwId,studentName){ const me=currentTeacher(); if(!me) return; const hw=data.homeworks.find(h=>h.id===hwId); if(!hw||!hw.submissions[studentName]) return; hw.submissions[studentName].grade={score:document.getElementById(`sc_${hwId}_${studentName}`)?.value.trim()||'',rank:document.getElementById(`rk_${hwId}_${studentName}`)?.value||'○',comment:document.getElementById(`cm_${hwId}_${studentName}`)?.value.trim()||'',gradedBy:me.name,gradedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}; saveData(); renderHomeworkTeacher(); broadcastData({type:'homework_grade',hwId,studentName,grade:hw.submissions[studentName].grade},`採点:${studentName}`); }
 function renderHomeworkTeacher(){ const box=document.getElementById('teacherHwList'); if(!data.homeworks.length){ box.innerHTML='<div class="status">課題なし</div>'; return; } box.innerHTML=data.homeworks.map(hw=>{ const targets=hw.target==='ALL'?Object.keys(data.students):[hw.target]; return `<div class="note-item"><div><strong>${hw.title}</strong> <span class="status">(${hw.target})</span></div>${targets.map(st=>{ const sub=hw.submissions&&hw.submissions[st], g=sub&&sub.grade; return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px;margin-top:4px;"><div class="row" style="justify-content:space-between;"><strong>${st}</strong><span class="${sub?'badge-ok':'badge-wait'}">${sub?(g?`採点済(${g.rank})`:'提出済'):'未提出'}</span></div>${sub?`<div class="status">${sub.text||'（ノート画像）'}</div>${sub.img?`<img class="note-img" src="${sub.img}">`:''}`:''}<div class="row" style="margin-top:4px;"><input id="sc_${hw.id}_${st}" value="${g?g.score:''}" placeholder="点数" style="margin:0;"><select id="rk_${hw.id}_${st}" style="margin:0;">${['◎','○','△','×'].map(r=>`<option value="${r}" ${g&&g.rank===r?'selected':''}>${r}</option>`).join('')}</select></div><div class="row" style="margin-top:4px;"><input id="cm_${hw.id}_${st}" value="${g?g.comment:''}" placeholder="コメント" style="margin:0;"><button class="btn btn-green" onclick="saveGrade('${hw.id}','${st}')">採点保存</button></div></div>`; }).join('')}</div>`; }).join(''); }
 
-/* ノート・タイトル・削除/復元・複数ページまとめ・手ぶれ補正・Undo・写真/PDF取込 */
+/* ノート・タイトル・削除/復元・複数ページまとめ・手ぶれ補正・Undo・複数PDF取込 */
 const NOTE_W=1200,NOTE_H=1680,ROWS=30,TOP_MARGIN=150,ROW_H=46,PEN_SIZES={thin:3,med:5.5,thick:10},MAX_UNDO=25;
 const boardCanvas=document.getElementById('boardCanvas'),zoomLayer=document.getElementById('zoomLayer'),boardStage=document.getElementById('boardStage'),laserDot=document.getElementById('laserDot');
 boardCanvas.width=NOTE_W;boardCanvas.height=NOTE_H;
@@ -570,26 +570,60 @@ function saveMergedToStudentBoard(){
 function closeSummaryPanel(){ document.getElementById('summaryPanel').classList.remove('show'); }
 function applyTextProblem(){pages[pageIdx].problemText=document.getElementById('problemTextInput').value.trim();document.getElementById('problemLoadStatus').textContent='テキスト取込済';renderBoard();}
 function clearProblem(){pages[pageIdx].problemText='';pages[pageIdx].problemImg=null;document.getElementById('problemLoadStatus').textContent='未取込';renderBoard();}
+
+function renderDataUrlToImage(dataUrl){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=reject;
+    img.src=dataUrl;
+  });
+}
+async function importPdfPagesToNotes(file, stEl){
+  if(!window.pdfjsLib){ alert('PDF読み込みライブラリを読み込めませんでした'); return; }
+  const baseName=file.name.replace(/\.pdf$/i,'');
+  const buf=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  const numPages=pdf.numPages||1;
+  const startIdx=pageIdx;
+  const createdPages=[];
+  for(let p=1;p<=numPages;p++){
+    if(stEl) stEl.textContent=`PDF取込中... (${p}/${numPages}頁)`;
+    const pg=await pdf.getPage(p);
+    const vp=pg.getViewport({scale:1.35});
+    const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height;
+    await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;
+    const img=await renderDataUrlToImage(tmp.toDataURL('image/jpeg',0.82));
+    const targetPage=(p===1)?pages[startIdx]:createPage();
+    targetPage.problemImg=img;
+    if(!targetPage.pageTitle) targetPage.pageTitle=`${baseName} P.${p}`;
+    if(p>1) createdPages.push(targetPage);
+  }
+  if(createdPages.length){ pages.splice(startIdx+1,0,...createdPages); }
+  pageIdx=startIdx;
+  switchViewMode('whiteboard');
+  updatePageUI();
+  renderBoard();
+  if(stEl) stEl.textContent=`PDF取込済（${numPages}ページ）`;
+  if(numPages>1) alert(`PDF ${numPages}ページをノートP.${startIdx+1}〜P.${startIdx+numPages}に取り込みました！`);
+}
 async function loadProblemFile(ev){
   const f=ev.target.files&&ev.target.files[0];
   if(!f)return;
   const st=document.getElementById('problemLoadStatus');
   if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){
-    if(!window.pdfjsLib){ alert('PDF読み込みライブラリを読み込めませんでした'); return; }
-    const buf=await f.arrayBuffer();
-    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
-    const pg=await pdf.getPage(1);
-    const vp=pg.getViewport({scale:1.6});
-    const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height;
-    await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;
-    const img=new Image();
-    img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');if(st)st.textContent='PDF取込済';renderBoard();};
-    img.src=tmp.toDataURL('image/jpeg',0.88);
+    await importPdfPagesToNotes(f, st);
     ev.target.value='';
     return;
   }
   const img=new Image();
-  img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');if(st)st.textContent='写真取込済';renderBoard();};
+  img.onload=()=>{
+    pages[pageIdx].problemImg=img;
+    if(!pages[pageIdx].pageTitle) pages[pageIdx].pageTitle=f.name.replace(/\.[^.]+$/,'');
+    switchViewMode('whiteboard'); updatePageUI();
+    if(st)st.textContent='写真取込済';
+    renderBoard();
+  };
   img.src=URL.createObjectURL(f);
   ev.target.value='';
 }
