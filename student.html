@@ -50,7 +50,7 @@
   .keypad button { padding: 8px 0; font-size: 15px; font-weight: bold; border: none; border-radius: 7px; background: #fff; color: var(--text); cursor: pointer; }
   .keypad button.submit { background: var(--primary); color: #fff; grid-column: span 2; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 5px; flex-shrink: 0; }
-  .page-title-in { flex: 1; min-width: 140px; max-width: 240px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; font-weight: bold; background: #fff; }
+  .page-title-in { flex: 1; min-width: 130px; max-width: 220px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; font-weight: bold; background: #fff; }
   .board-stage { position: relative; flex: 1; min-height: 54dvh; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
   .board-zoom-layer { transform-origin: center center; will-change: transform; background: #fff; box-shadow: 0 8px 24px rgba(15,23,42,0.18); }
   canvas#boardCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
@@ -73,6 +73,7 @@
   .log-row { padding: 2px 0; border-bottom: 1px solid rgba(148,163,184,0.2); }
   .hw-item { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 12px; }
   .grade-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 12px; }
+  .grade-retry { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
   .fs-dock { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2000; display: none; flex-wrap: wrap; gap: 5px; align-items: center; background: rgba(15,23,42,0.92); padding: 6px 8px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.35); max-width: 96vw; }
   .fs-sep { color: rgba(255,255,255,0.45); font-size: 12px; padding: 0 2px; }
   body.board-fullscreen .fs-dock { display: flex; }
@@ -153,9 +154,10 @@
 <div id="homeScreen" class="screen">
   <div class="scroll-body">
     <div class="card">
-      <div style="display:flex; gap:6px; margin-bottom:6px;">
-        <input id="roomIdInput" class="in" style="margin:0;" placeholder="合言葉（例：michi123）">
+      <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+        <input id="roomIdInput" class="in" style="margin:0; flex:1; min-width:130px;" placeholder="合言葉（例：michi123）">
         <button class="btn" style="white-space:nowrap;" onclick="joinVoiceRoom()">通話/同期</button>
+        <button class="btn-blue btn" style="white-space:nowrap;" onclick="reconnectStudentRoom()">↻ 再接続</button>
         <button class="btn-sub btn" id="muteBtn" style="display:none; white-space:nowrap;" onclick="toggleMute()">ミュート</button>
       </div>
       <div id="callStatus" style="font-size:11px; color:#64748b;">待機中：先生と同じ合言葉で通話＋課題/DM/名簿同期</div>
@@ -184,6 +186,7 @@
       <button class="btn" style="padding:12px; font-size:13px; background:#0f172a;" onclick="openBoardScreen()">📓 ノートボード</button>
       <button class="btn btn-blue" style="padding:12px; font-size:13px;" onclick="openHomeworkScreen()">📝 課題の提出・結果</button>
       <button class="btn btn-green" style="padding:12px; font-size:13px;" onclick="openDMScreen()">💬 DM一覧</button>
+      <button class="btn btn-warn" id="homeReviewBtn" style="padding:12px; font-size:13px;" onclick="openReviewQueue()">🔁 復習キュー (0)</button>
     </div>
 
     <div class="card">
@@ -247,6 +250,7 @@
       <option value="20">20問</option>
       <option value="0">無制限</option>
     </select>
+    <button class="btn btn-warn" id="drillReviewBtn" style="white-space:nowrap;" onclick="openReviewQueue()">🔁 復習 (0)</button>
     <button class="btn btn-sub" style="white-space:nowrap;" onclick="sendDrillQuestionToNote()">📓 ノートへ</button>
   </div>
   <div class="scroll-body">
@@ -284,6 +288,9 @@
       <label class="btn btn-warn" style="margin:0;">📄 写真/複数PDF<input type="file" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="loadProblemFile(event)"></label>
       <button class="btn btn-sub" onclick="saveStudentBoard()">💾 保存</button>
       <button class="btn btn-blue" onclick="mergeAllPagesNote()">📚 まとめ</button>
+      <button class="btn btn-sub" onclick="exportNotesJson()">📤 控</button>
+      <label class="btn btn-sub" style="margin:0;">📥 戻<input type="file" accept="application/json,.json" style="display:none;" onchange="importNotesJson(event)"></label>
+      <span id="noteStorageSize" style="font-size:11px;font-weight:bold;color:#64748b;">保存: 0KB</span>
       <button class="btn btn-sub" onclick="toggleFullscreenBoard()">⛶ 全画面</button>
     </div>
     <div class="toolbar">
@@ -320,9 +327,11 @@ if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.c
 const S_AUTH_KEY = "michi_student_auth_v1";
 const S_DATA_KEY = "michi_student_data_v1";
 const S_NOTE_SAVE_KEY = "michi_student_notes_v1";
+const S_REVIEW_KEY = "michi_student_review_queue_v1";
 
 let sAuth = { sessionId: null, students: {}, resetCodes: [] };
 let sState = { studentName: "生徒A", teachers: ["先生A", "先生B"], students: ["生徒A", "生徒B"], dmTarget: { role: "teacher", name: "先生A" }, homeworks: [], dmThreads: {} };
+let reviewQueue = [];
 
 const syncLogs = [];
 const pendingOutbox = [];
@@ -385,16 +394,17 @@ function showScreen(id){
   document.getElementById('headerTitle').textContent = id==='homeScreen' && me ? `${me.name} (${me.id})` : (S_SCREEN_TITLES[id] || 'ミチ塾');
   document.getElementById('menuBtn').style.display = (me && id!=='homeScreen') ? 'inline-block' : 'none';
   document.getElementById('logoutBtn').style.display = me ? 'inline-block' : 'none';
-  if(id==='homeScreen') renderSyncLogs();
+  if(id==='homeScreen'){ updateReviewQueueUI(); renderSyncLogs(); }
   if(id==='homeworkScreen') renderHomeworkStudent();
   if(id==='dmScreen') renderStudentDM();
-  if(id==='cameraScreen'){ updatePageUI(); setTimeout(applyTransform,50); renderBoard(); }
+  if(id==='cameraScreen'){ updatePageUI(); updateStorageSizeLabel(); setTimeout(applyTransform,50); renderBoard(); }
 }
 function goHome(){ showScreen('homeScreen'); }
 
 function loadStudent(){
   try{ const r=localStorage.getItem(S_AUTH_KEY); if(r) sAuth=Object.assign(sAuth, JSON.parse(r)); }catch(e){}
   try{ const r=localStorage.getItem(S_DATA_KEY); if(r) sState=Object.assign(sState, JSON.parse(r)); }catch(e){}
+  try{ const r=localStorage.getItem(S_REVIEW_KEY); if(r) reviewQueue=JSON.parse(r)||[]; }catch(e){}
   const me=currentStudent();
   if(me){
     sState.studentName=me.name;
@@ -403,10 +413,12 @@ function loadStudent(){
   }else{
     showScreen('authScreen');
   }
+  updateReviewQueueUI();
   renderSyncLogs();
 }
 function saveSAuth(){ try{ localStorage.setItem(S_AUTH_KEY, JSON.stringify(sAuth)); }catch(e){} }
 function saveSData(){ try{ localStorage.setItem(S_DATA_KEY, JSON.stringify(sState)); }catch(e){} }
+function saveReviewQueue(){ try{ localStorage.setItem(S_REVIEW_KEY, JSON.stringify(reviewQueue)); }catch(e){} updateReviewQueueUI(); }
 function currentStudent(){ return sAuth.sessionId?sAuth.students[sAuth.sessionId]:null; }
 
 function switchSAuthTab(tab){ ['login','register','reset'].forEach(k=>{ document.getElementById(`sTab${k[0].toUpperCase()+k.slice(1)}`).className=k===tab?'btn btn-blue active':'btn btn-sub'; document.getElementById(`sPane${k[0].toUpperCase()+k.slice(1)}`).style.display=k===tab?'block':'none'; }); }
@@ -478,26 +490,22 @@ function renderHomeworkStudent(){
   if(!mine.length){box.innerHTML='<div style="font-size:12px;color:#64748b;">課題はありません</div>';return;}
   box.innerHTML=mine.map(hw=>{
     const sub=hw.submissions&&hw.submissions[me], g=sub&&sub.grade;
-    return `<div class="hw-item"><div><strong>${hw.title}</strong> (${hw.teacherName||'先生A'})</div>${hw.desc?`<div>${hw.desc}</div>`:''}<textarea class="in" id="st_${hw.id}" placeholder="解答メモ">${sub?(sub.text||''):''}</textarea><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-blue" onclick="submitHomework('${hw.id}','none')">解答を提出</button><button class="btn btn-green" onclick="submitHomework('${hw.id}','current')">📓 今の頁付きで提出</button><button class="btn btn-warn" onclick="submitHomework('${hw.id}','merged')">📚 まとめ画像付きで提出</button></div>${g?`<div class="grade-box"><strong>採点結果：${g.rank} ${g.score?`(${g.score})`:''}</strong><br>${g.comment||''}</div>`:''}</div>`;
+    const isRetry=!!(g&&g.rank==='再提出');
+    return `<div class="hw-item"><div><strong>${hw.title}</strong> (${hw.teacherName||'先生A'}) ${isRetry?'<span style="background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:bold;">要再提出</span>':''}</div>${hw.desc?`<div>${hw.desc}</div>`:''}<textarea class="in" id="st_${hw.id}" placeholder="解答メモ">${sub?(sub.text||''):''}</textarea><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-blue" onclick="submitHomework('${hw.id}','none')">${isRetry?'再提出する':'解答を提出'}</button><button class="btn btn-green" onclick="submitHomework('${hw.id}','current')">📓 今の頁付きで${isRetry?'再提出':'提出'}</button><button class="btn btn-warn" onclick="submitHomework('${hw.id}','merged')">📚 まとめ画像付きで${isRetry?'再提出':'提出'}</button></div>${g?`<div class="grade-box ${isRetry?'grade-retry':''}"><strong>採点結果：${g.rank} ${g.score?`(${g.score})`:''}</strong><br>${g.comment||''}</div>`:''}</div>`;
   }).join('');
 }
 function submitHomework(hwId,attachMode='none'){
   const me=sState.studentName||'生徒A'; const hw=sState.homeworks.find(h=>h.id===hwId); if(!hw)return;
   let attachImg=null;
-  if(attachMode==='current'){
-    renderBoard();
-    attachImg=boardCanvas.toDataURL('image/jpeg',0.65);
-  }else if(attachMode==='merged'){
-    mergeAllPagesNote(false);
-    attachImg=mergedDataUrl;
-  }
+  if(attachMode==='current'){ renderBoard(); attachImg=boardCanvas.toDataURL('image/jpeg',0.65); }
+  else if(attachMode==='merged'){ mergeAllPagesNote(false); attachImg=mergedDataUrl; }
   const submission={text:document.getElementById(`st_${hwId}`)?.value.trim()||'',img:attachImg,submittedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};
   hw.submissions=hw.submissions||{}; hw.submissions[me]=submission; saveSData(); renderHomeworkStudent();
   sendSynced(teacherConn,{type:'homework_submit',hwId,studentName:me,submission},`課題提出:${hw.title}${attachMode==='merged'?'(まとめ画像)':''}`);
   alert(attachMode==='merged'?`全${pages.length}ページのまとめ画像付きで提出しました！`:'提出しました！');
 }
 
-/* ドリル（小1〜小6・中1〜中3・高1〜高3 学年別計算単元）・出題数管理 */
+/* ドリル（小1〜小6・中1〜中3・高1〜高3）＋復習キュー */
 const randInt=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
 const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;};
 const fracStr=(n,d)=>{if(d<0){n=-n;d=-d;}const g=gcd(n,d);n/=g;d/=g;return d===1?`${n}`:`${n}/${d}`;};
@@ -570,8 +578,25 @@ const DRILLS={
 };
 const ELEM_GRADES=["小1","小2","小3","小4","小5","小6"];
 const JHS_GRADES=["中1","中2","中3"];
-let curQ=null,uIn='',drillLimit=10,drillIndex=0,drillCorrect=0,drillAnswered=false,drillFinished=false;
+let curQ=null,uIn='',drillLimit=10,drillIndex=0,drillCorrect=0,drillAnswered=false,drillFinished=false,reviewMode=false,reviewDeck=[];
 
+function updateReviewQueueUI(){
+  const n=reviewQueue.length;
+  const hBtn=document.getElementById('homeReviewBtn');
+  const dBtn=document.getElementById('drillReviewBtn');
+  if(hBtn) hBtn.textContent=`🔁 復習キュー (${n})`;
+  if(dBtn) dBtn.textContent=`🔁 復習 (${n})`;
+}
+function openReviewQueue(){
+  if(!reviewQueue.length){ alert('復習キューは空です！間違えた問題が自動で入ります。'); return; }
+  reviewMode=true;
+  reviewDeck=reviewQueue.slice();
+  drillIndex=0; drillCorrect=0; drillFinished=false;
+  document.getElementById('retrySetBtn').style.display='none';
+  document.getElementById('nextQBtn').style.display='none';
+  showScreen('drillScreen');
+  goNextQuestion();
+}
 function setDrillLimit(val, restart=false){
   drillLimit=Number(val);
   if(Number.isNaN(drillLimit)) drillLimit=10;
@@ -580,6 +605,11 @@ function setDrillLimit(val, restart=false){
   if(restart) restartDrillSet();
 }
 function updateDrillMeta(){
+  if(reviewMode){
+    document.getElementById('drillProgress').textContent=`復習 ${drillIndex} / ${reviewDeck.length}問`;
+    document.getElementById('drillScore').textContent=`残キュー: ${reviewQueue.length}`;
+    return;
+  }
   const prog=drillLimit>0?`${drillIndex} / ${drillLimit}問`:`${drillIndex}問目（無制限）`;
   document.getElementById('drillProgress').textContent=prog;
   document.getElementById('drillScore').textContent=`正解: ${drillCorrect}`;
@@ -604,6 +634,7 @@ function normalizeMathInput(str){
     .replace(/\s+/g,'').toLowerCase();
 }
 function startDrill(lv,unitName=''){
+  reviewMode=false;
   const grade=DRILLS[lv]?lv:'小1';
   applyGradeTheme(grade);
   const l=document.getElementById('levelSelect');l.innerHTML='';
@@ -621,12 +652,37 @@ function updateUnits(preferredUnit=''){
   restartDrillSet();
 }
 function restartDrillSet(){
+  reviewMode=false;
   drillIndex=0; drillCorrect=0; drillFinished=false;
   document.getElementById('retrySetBtn').style.display='none';
   document.getElementById('nextQBtn').style.display='none';
   goNextQuestion();
 }
 function goNextQuestion(){
+  if(reviewMode){
+    if(drillIndex>=reviewDeck.length){
+      drillFinished=true;
+      document.getElementById('questionText').textContent=`復習完了！ 残りキュー: ${reviewQueue.length}問`;
+      document.getElementById('userInputDisplay').textContent=`今回正解: ${drillCorrect} / ${reviewDeck.length}`;
+      document.getElementById('resultText').textContent='間違えた問題が残っている場合はもう一度「復習キュー」を押してね';
+      document.getElementById('nextQBtn').style.display='none';
+      document.getElementById('retrySetBtn').style.display='block';
+      document.getElementById('retrySetBtn').textContent='残りを復習 ↺';
+      document.getElementById('retrySetBtn').onclick=openReviewQueue;
+      updateDrillMeta();
+      return;
+    }
+    const item=reviewDeck[drillIndex++];
+    curQ={lv:item.lv,u:item.u,q:item.q,a:item.a,id:item.id};
+    drillAnswered=false; drillFinished=false; uIn='';
+    document.getElementById('questionText').textContent=`[${item.lv}・${item.u}] ${item.q}`;
+    document.getElementById('userInputDisplay').textContent='';
+    document.getElementById('resultText').textContent='';
+    document.getElementById('nextQBtn').style.display='none';
+    document.getElementById('retrySetBtn').style.display='none';
+    updateDrillMeta();
+    return;
+  }
   if(drillLimit>0 && drillIndex>=drillLimit){
     drillFinished=true;
     document.getElementById('questionText').textContent=`お疲れさま！ ${drillLimit}問中 ${drillCorrect}問 正解`;
@@ -634,11 +690,15 @@ function goNextQuestion(){
     document.getElementById('resultText').textContent='「もう一度挑戦」で新しい問題に取り組めるよ';
     document.getElementById('nextQBtn').style.display='none';
     document.getElementById('retrySetBtn').style.display='block';
+    document.getElementById('retrySetBtn').textContent='もう一度挑戦 ↺';
+    document.getElementById('retrySetBtn').onclick=restartDrillSet;
     updateDrillMeta();
     return;
   }
   const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect').value;
-  curQ=DRILLS[lv][u](); drillIndex++; drillAnswered=false; drillFinished=false; uIn='';
+  const gen=DRILLS[lv][u]();
+  curQ={lv,u,q:gen.q,a:gen.a,id:`${lv}|${u}|${gen.q}`};
+  drillIndex++; drillAnswered=false; drillFinished=false; uIn='';
   document.getElementById('questionText').textContent=curQ.q;
   document.getElementById('userInputDisplay').textContent='';
   document.getElementById('resultText').textContent='';
@@ -653,24 +713,34 @@ function checkAnswer(){
   const userNorm=normalizeMathInput(uIn);
   const expectedList=Array.isArray(curQ.a)?curQ.a:[curQ.a];
   const ok=expectedList.some(ans=>normalizeMathInput(ans)===userNorm);
-  drillAnswered=true; if(ok) drillCorrect++;
-  document.getElementById('resultText').textContent=ok?'⭕ 正解！':`❌ 答え：${expectedList.join(' / ')}`;
-  const isLast=drillLimit>0 && drillIndex>=drillLimit;
+  drillAnswered=true;
+  if(ok){
+    drillCorrect++;
+    reviewQueue=reviewQueue.filter(r=>r.id!==curQ.id);
+    saveReviewQueue();
+    document.getElementById('resultText').textContent=reviewMode?'⭕ 正解！復習キューから外しました':'⭕ 正解！';
+  }else{
+    if(!reviewQueue.some(r=>r.id===curQ.id)){
+      reviewQueue.unshift({id:curQ.id,lv:curQ.lv,u:curQ.u,q:curQ.q,a:curQ.a});
+      saveReviewQueue();
+    }
+    document.getElementById('resultText').textContent=`❌ 答え：${expectedList.join(' / ')}（復習キューに追加）`;
+  }
   const nextBtn=document.getElementById('nextQBtn');
+  const isLast=reviewMode?(drillIndex>=reviewDeck.length):(drillLimit>0 && drillIndex>=drillLimit);
   nextBtn.textContent=isLast?'結果を見る ▶':'次の問題へ ▶';
   nextBtn.style.display='block';
   updateDrillMeta();
 }
 function sendDrillQuestionToNote(){
   if(!curQ)return;
-  const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect').value;
   pages[pageIdx].problemText=curQ.q;
-  if(!pages[pageIdx].pageTitle) pages[pageIdx].pageTitle=`${lv}・${u}`;
+  if(!pages[pageIdx].pageTitle) pages[pageIdx].pageTitle=`${curQ.lv}・${curQ.u}`;
   saveNotesAuto();
   openBoardScreen();
 }
 
-/* ノート・タイトル・削除/復元・複数ページまとめ・手ぶれ補正・Undo・複数PDF取込・自動保存 */
+/* ノート・自動保存・JSON控/戻・容量表示 */
 const NOTE_W=1200,NOTE_H=1680,ROWS=30,TOP_MARGIN=150,ROW_H=46,PEN_SIZES={thin:3,med:5.5,thick:10},MAX_UNDO=25;
 const boardCanvas=document.getElementById('boardCanvas'),zoomLayer=document.getElementById('zoomLayer'),boardStage=document.getElementById('boardStage'),laserDot=document.getElementById('laserDot');
 boardCanvas.width=NOTE_W;boardCanvas.height=NOTE_H;
@@ -684,45 +754,81 @@ function pushUndo(p){const snap=document.createElement('canvas');snap.width=NOTE
 function undoStroke(){const p=pages[pageIdx];if(!p.undoStack.length)return;const prev=p.undoStack.pop();const c=p.stroke.getContext('2d');c.clearRect(0,0,NOTE_W,NOTE_H);c.drawImage(prev,0,0);renderBoard();saveNotesAuto();}
 let pages=[createPage()],pageIdx=0,deletedPageBackup=null,mergedDataUrl='',viewMode='whiteboard',activePen='#0f172a',penSizeKey='med',stabilizeOn=true,zoomScale=1.0,panX=0,panY=0,camStream=null,rafId=null,drawing=false,lastPt=null,smoothPt=null,strokeMoved=false,isStartingCam=false,laserHideTimer=null;
 
+function buildNotesBackupPayload(){
+  return{
+    app:'michi-student-notes',
+    savedAt:new Date().toISOString(),
+    pageIdx,
+    pages:pages.slice(0,12).map(p=>({
+      pageTitle:p.pageTitle||'',
+      problemText:p.problemText||'',
+      problemImgSrc:p.problemImgSrc||'',
+      stroke:p.stroke.toDataURL('image/png')
+    }))
+  };
+}
+function updateStorageSizeLabel(){
+  const el=document.getElementById('noteStorageSize');
+  if(!el) return;
+  try{
+    const raw=localStorage.getItem(S_NOTE_SAVE_KEY)||'';
+    const kb=Math.round(raw.length/1024);
+    el.textContent=kb>=1024?`保存: ${(kb/1024).toFixed(1)}MB`:`保存: ${kb}KB`;
+  }catch(e){ el.textContent='保存: -'; }
+}
 function saveNotesAuto(){
   try{
-    const payload={
-      pageIdx,
-      pages:pages.slice(0,12).map(p=>({
-        pageTitle:p.pageTitle||'',
-        problemText:p.problemText||'',
-        problemImgSrc:p.problemImgSrc||'',
-        stroke:p.stroke.toDataURL('image/png')
-      }))
-    };
-    localStorage.setItem(S_NOTE_SAVE_KEY,JSON.stringify(payload));
+    localStorage.setItem(S_NOTE_SAVE_KEY,JSON.stringify(buildNotesBackupPayload()));
   }catch(e){}
+  updateStorageSizeLabel();
+}
+function applyNotesPayload(parsed){
+  if(!parsed||!Array.isArray(parsed.pages)||!parsed.pages.length) return;
+  pages=parsed.pages.map(item=>{
+    const p=createPage();
+    p.pageTitle=item.pageTitle||'';
+    p.problemText=item.problemText||'';
+    p.problemImgSrc=item.problemImgSrc||'';
+    if(item.stroke){
+      const si=new Image();
+      si.onload=()=>{ p.stroke.getContext('2d').drawImage(si,0,0); renderBoard(); };
+      si.src=item.stroke;
+    }
+    if(item.problemImgSrc){
+      const pi=new Image();
+      pi.onload=()=>{ p.problemImg=pi; renderBoard(); };
+      pi.src=item.problemImgSrc;
+    }
+    return p;
+  });
+  pageIdx=Math.min(Math.max(0,Number(parsed.pageIdx)||0),pages.length-1);
+  updatePageUI(); renderBoard(); saveNotesAuto();
 }
 function loadNotesAuto(){
   try{
     const raw=localStorage.getItem(S_NOTE_SAVE_KEY);
     if(!raw) return;
-    const parsed=JSON.parse(raw);
-    if(!Array.isArray(parsed.pages)||!parsed.pages.length) return;
-    pages=parsed.pages.map(item=>{
-      const p=createPage();
-      p.pageTitle=item.pageTitle||'';
-      p.problemText=item.problemText||'';
-      p.problemImgSrc=item.problemImgSrc||'';
-      if(item.stroke){
-        const si=new Image();
-        si.onload=()=>{ p.stroke.getContext('2d').drawImage(si,0,0); renderBoard(); };
-        si.src=item.stroke;
-      }
-      if(item.problemImgSrc){
-        const pi=new Image();
-        pi.onload=()=>{ p.problemImg=pi; renderBoard(); };
-        pi.src=item.problemImgSrc;
-      }
-      return p;
-    });
-    pageIdx=Math.min(Math.max(0,Number(parsed.pageIdx)||0),pages.length-1);
+    applyNotesPayload(JSON.parse(raw));
   }catch(e){}
+  updateStorageSizeLabel();
+}
+function exportNotesJson(){
+  const blob=new Blob([JSON.stringify(buildNotesBackupPayload())],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`michi_student_notes_${pages.length}p.json`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function importNotesJson(ev){
+  const f=ev.target.files&&ev.target.files[0];
+  if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{ applyNotesPayload(JSON.parse(String(r.result||''))); alert('ノート控を復元しました！'); }
+    catch(e){ alert('JSON形式が正しくありません'); }
+  };
+  r.readAsText(f);
+  ev.target.value='';
 }
 
 const activePointers=new Map();let pinchStartDist=0,pinchStartZoom=1.0,pinchStartCenter=null,pinchStartPan={x:0,y:0};
@@ -747,24 +853,19 @@ function deleteCurrentPage(){
   if(pages.length===1){
     if(!confirm('最後の1ページを白紙にリセットする？')) return;
     deletedPageBackup={page:clonePage(cur),index:0,wasOnlyPage:true};
-    pages[0]=createPage();
-    pageIdx=0;
-    updatePageUI(); renderBoard(); saveNotesAuto();
-    return;
+    pages[0]=createPage(); pageIdx=0; updatePageUI(); renderBoard(); saveNotesAuto(); return;
   }
   if(!confirm(`P.${pageIdx+1} を削除する？（あとで「♻ 復元」できます）`)) return;
   const [removed]=pages.splice(pageIdx,1);
   deletedPageBackup={page:clonePage(removed),index:pageIdx,wasOnlyPage:false};
-  pageIdx=Math.min(pageIdx,pages.length-1);
-  updatePageUI(); renderBoard(); saveNotesAuto();
+  pageIdx=Math.min(pageIdx,pages.length-1); updatePageUI(); renderBoard(); saveNotesAuto();
 }
 function restoreDeletedPage(){
   if(!deletedPageBackup) return;
   const {page,index,wasOnlyPage}=deletedPageBackup;
   if(wasOnlyPage){ pages=[clonePage(page)]; pageIdx=0; }
   else{ const insertAt=Math.min(index,pages.length); pages.splice(insertAt,0,clonePage(page)); pageIdx=insertAt; }
-  deletedPageBackup=null;
-  updatePageUI(); renderBoard(); saveNotesAuto();
+  deletedPageBackup=null; updatePageUI(); renderBoard(); saveNotesAuto();
 }
 function prevPage(){if(pageIdx>0){pageIdx--;updatePageUI();renderBoard();saveNotesAuto();}}
 function nextPage(){if(pageIdx<pages.length-1){pageIdx++;updatePageUI();renderBoard();saveNotesAuto();}}
@@ -800,10 +901,7 @@ async function importPdfPagesToNotes(file){
   }
   if(createdPages.length){ pages.splice(startIdx+1,0,...createdPages); }
   pageIdx=startIdx;
-  switchViewMode('whiteboard');
-  updatePageUI();
-  renderBoard();
-  saveNotesAuto();
+  switchViewMode('whiteboard'); updatePageUI(); renderBoard(); saveNotesAuto();
   if(numPages>1) alert(`PDF ${numPages}ページをノートP.${startIdx+1}〜P.${startIdx+numPages}に取り込みました！`);
 }
 async function loadProblemFile(ev){
@@ -844,8 +942,7 @@ function renderBoard(){renderPageToContext(boardCanvas.getContext('2d'),pages[pa
 function mergeAllPagesNote(showPanel=true){
   const total=pages.length;
   const merged=document.createElement('canvas');
-  merged.width=NOTE_W;
-  merged.height=NOTE_H*total;
+  merged.width=NOTE_W; merged.height=NOTE_H*total;
   const mctx=merged.getContext('2d');
   const lines=[`【ミチ塾 ノートまとめ】全${total}ページ (${sState.studentName||'生徒A'})`];
   pages.forEach((p,idx)=>{
@@ -857,25 +954,14 @@ function mergeAllPagesNote(showPanel=true){
   mergedDataUrl=merged.toDataURL('image/jpeg',0.7);
   if(showPanel){
     const img=document.getElementById('savedBoardPreview');
-    img.src=mergedDataUrl;
-    img.style.display='block';
+    img.src=mergedDataUrl; img.style.display='block';
     document.getElementById('summaryTitle').textContent=`📚 全${total}ページまとめ`;
     document.getElementById('summaryText').value=lines.join('\n');
     document.getElementById('summaryPanel').classList.add('show');
   }
 }
-function downloadMergedNote(){
-  if(!mergedDataUrl){ mergeAllPagesNote(true); }
-  const a=document.createElement('a');
-  a.href=mergedDataUrl;
-  a.download=`michi_note_summary_${pages.length}p.jpg`;
-  a.click();
-}
-function copySummaryText(){
-  const ta=document.getElementById('summaryText');
-  if(!ta.value) return;
-  navigator.clipboard?.writeText(ta.value).then(()=>alert('まとめメモをコピーしました！')).catch(()=>{ta.select();document.execCommand('copy');alert('まとめメモをコピーしました！');});
-}
+function downloadMergedNote(){ if(!mergedDataUrl) mergeAllPagesNote(true); const a=document.createElement('a'); a.href=mergedDataUrl; a.download=`michi_note_summary_${pages.length}p.jpg`; a.click(); }
+function copySummaryText(){ const ta=document.getElementById('summaryText'); if(!ta.value) return; navigator.clipboard?.writeText(ta.value).then(()=>alert('まとめメモをコピーしました！')).catch(()=>{ta.select();document.execCommand('copy');alert('まとめメモをコピーしました！');}); }
 function closeSummaryPanel(){ document.getElementById('summaryPanel').classList.remove('show'); }
 function showLaser(x,y){clearTimeout(laserHideTimer);laserDot.style.left=`${x}px`;laserDot.style.top=`${y}px`;laserDot.style.display='block';laserHideTimer=setTimeout(()=>laserDot.style.display='none',1200);}
 function getPoint(e){const r=boardCanvas.getBoundingClientRect();return{x:((e.clientX-r.left)/Math.max(1,r.width))*NOTE_W,y:((e.clientY-r.top)/Math.max(1,r.height))*NOTE_H};}
@@ -893,7 +979,7 @@ function stopBoardCamera(refresh=true){if(rafId){cancelAnimationFrame(rafId);raf
 function loopCameraBoard(){const v=document.getElementById('camVideo');if(!camStream){rafId=null;return;}if(viewMode==='camera'&&v.readyState>=2){const ctx=boardCanvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,NOTE_W,NOTE_H);ctx.drawImage(v,0,0,NOTE_W,NOTE_H);ctx.drawImage(pages[pageIdx].stroke,0,0);}rafId=requestAnimationFrame(loopCameraBoard);}
 function saveStudentBoard(){if(viewMode==='whiteboard')renderBoard();mergedDataUrl=boardCanvas.toDataURL('image/jpeg',0.75);const img=document.getElementById('savedBoardPreview');img.src=mergedDataUrl;img.style.display='block';alert('保存しました！');}
 
-/* PeerJS 同期（マイク失敗でもDC同期を継続） */
+/* PeerJS 同期（ワンタップ再接続対応） */
 let peer=null,localAudioStream=null,teacherConn=null,isMuted=false;
 function requestManualSync(){
   const me=currentStudent();
@@ -905,6 +991,7 @@ async function joinVoiceRoom(){
   const room=document.getElementById('roomIdInput').value.trim(); const me=currentStudent();
   if(!room){alert('合言葉を入力してね');return;}
   if(peer) peer.destroy();
+  teacherConn=null;
 
   localAudioStream=null;
   let micOk=false;
@@ -926,10 +1013,7 @@ async function joinVoiceRoom(){
       call.on('stream',rs=>{document.getElementById('remoteAudio').srcObject=rs;document.getElementById('callStatus').textContent='🟢 先生と通話中！';});
     }
     teacherConn=peer.connect(targetId);
-    teacherConn.on('open',()=>{
-      pushSyncLog('接続','先生DC接続完了');
-      requestManualSync();
-    });
+    teacherConn.on('open',()=>{ pushSyncLog('接続','先生DC接続完了'); requestManualSync(); });
     teacherConn.on('data',p=>{
       if(!p) return;
       if(p.type==='sync_state'){
@@ -960,9 +1044,7 @@ async function joinVoiceRoom(){
         pushSyncLog('受信',`登録取消:${p.role}:${p.targetName||p.targetId}`);
         if(p.role==='teacher'&&p.targetName){
           sState.teachers=(sState.teachers||[]).filter(t=>t!==p.targetName);
-          if(sState.dmTarget.role==='teacher'&&sState.dmTarget.name===p.targetName){
-            sState.dmTarget={role:'teacher',name:sState.teachers[0]||''};
-          }
+          if(sState.dmTarget.role==='teacher'&&sState.dmTarget.name===p.targetName){ sState.dmTarget={role:'teacher',name:sState.teachers[0]||''}; }
           saveSData(); renderStudentDM();
         }else if(p.role==='student'){
           const meCur=currentStudent();
@@ -970,8 +1052,7 @@ async function joinVoiceRoom(){
           sState.students=(sState.students||[]).filter(s=>s!==p.targetName);
           if(isSelf){
             if(meCur&&sAuth.students[meCur.id]) delete sAuth.students[meCur.id];
-            sAuth.sessionId=null;
-            saveSAuth(); saveSData();
+            sAuth.sessionId=null; saveSAuth(); saveSData();
             stopBoardCamera(false);
             if(peer){ peer.destroy(); peer=null; }
             document.getElementById('syncBadge').textContent='同期オフ';
@@ -985,14 +1066,19 @@ async function joinVoiceRoom(){
     });
     teacherConn.on('close',()=>{ document.getElementById('syncBadge').textContent='同期オフ'; pushSyncLog('切断','先生DC切断'); });
   });
+  peer.on('disconnected',()=>{ document.getElementById('syncBadge').textContent='再接続待ち'; pushSyncLog('切断','Peer切断→再接続可'); });
   peer.on('error',err=>pushSyncLog('エラー',err.type));
   document.getElementById('muteBtn').style.display=micOk?'inline-block':'none';
+}
+function reconnectStudentRoom(){
+  pushSyncLog('再接続','先生ルームへ再接続中');
+  joinVoiceRoom();
 }
 function toggleMute(){if(!localAudioStream)return;isMuted=!isMuted;localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);document.getElementById('muteBtn').textContent=isMuted?'ミュート解除':'ミュート';}
 
 loadStudent();
 loadNotesAuto();
-setPen('#0f172a'); setPenSize('med'); updatePageUI(); renderBoard();
+setPen('#0f172a'); setPenSize('med'); updatePageUI(); updateStorageSizeLabel(); renderBoard();
 </script>
 </body>
 </html>
