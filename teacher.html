@@ -85,6 +85,11 @@
   <button class="btn btn-sub" id="fs-pen-eraser" onclick="setPen('eraser')">消しゴム</button>
   <button class="btn btn-warn" id="fs-pen-pointer" onclick="setPen('pointer')">👉 ポインター</button>
   <span class="fs-sep">|</span>
+  <button class="btn btn-sub active" id="fs-shape-free" onclick="setShapeMode('free')">自由</button>
+  <button class="btn btn-sub" id="fs-shape-line" onclick="setShapeMode('line')">／直線</button>
+  <button class="btn btn-sub" id="fs-shape-circle" onclick="setShapeMode('circle')">○円</button>
+  <button class="btn btn-sub" id="fs-shape-numberline" onclick="setShapeMode('numberline')">📏数直線</button>
+  <span class="fs-sep">|</span>
   <button class="btn btn-sub" id="fs-size-thin" onclick="setPenSize('thin')">細</button>
   <button class="btn btn-sub active" id="fs-size-med" onclick="setPenSize('med')">中</button>
   <button class="btn btn-sub" id="fs-size-thick" onclick="setPenSize('thick')">太</button>
@@ -167,7 +172,7 @@
   </div>
 
   <div class="menu-grid">
-    <button class="menu-tile" onclick="openScreen('boardScreen')"><h3>📓 授業ボード</h3><p>ノート・カメラ・ペン・自動保存・控</p></button>
+    <button class="menu-tile" onclick="openScreen('boardScreen')"><h3>📓 授業ボード</h3><p>ノート・カメラ・図形アシスト・控</p></button>
     <button class="menu-tile" onclick="openScreen('hwScreen')"><h3>📝 課題作成・採点</h3><p>配信・提出物確認・再提出対応</p></button>
     <button class="menu-tile" onclick="openScreen('dmScreen')"><h3>💬 DM一覧</h3><p>先生・生徒ごとの個別メッセージ</p></button>
     <button class="menu-tile" onclick="openScreen('probScreen')"><h3>📄 問題取込</h3><p>テキスト・写真・複数PDFをノートへ</p></button>
@@ -206,6 +211,10 @@
       <button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button>
       <button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消ゴム</button>
       <button class="btn btn-warn" id="pen-pointer" onclick="setPen('pointer')">👉</button>
+      <button class="btn btn-sub active" id="shape-free" onclick="setShapeMode('free')">自由</button>
+      <button class="btn btn-sub" id="shape-line" onclick="setShapeMode('line')">／直線</button>
+      <button class="btn btn-sub" id="shape-circle" onclick="setShapeMode('circle')">○円</button>
+      <button class="btn btn-sub" id="shape-numberline" onclick="setShapeMode('numberline')">📏数直線</button>
       <button class="btn btn-sub" id="size-thin" onclick="setPenSize('thin')">細</button>
       <button class="btn btn-sub active" id="size-med" onclick="setPenSize('med')">中</button>
       <button class="btn btn-sub" id="size-thick" onclick="setPenSize('thick')">太</button>
@@ -473,7 +482,7 @@ function createHomework(){ const me=currentTeacher(); if(!me) return; const targ
 function saveGrade(hwId,studentName){ const me=currentTeacher(); if(!me) return; const hw=data.homeworks.find(h=>h.id===hwId); if(!hw||!hw.submissions[studentName]) return; const rank=document.getElementById(`rk_${hwId}_${studentName}`)?.value||'○'; hw.submissions[studentName].grade={score:document.getElementById(`sc_${hwId}_${studentName}`)?.value.trim()||'',rank,needsResubmit:rank==='再提出',comment:document.getElementById(`cm_${hwId}_${studentName}`)?.value.trim()||'',gradedBy:me.name,gradedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}; saveData(); renderHomeworkTeacher(); broadcastData({type:'homework_grade',hwId,studentName,grade:hw.submissions[studentName].grade},`採点:${studentName}(${rank})`); }
 function renderHomeworkTeacher(){ const box=document.getElementById('teacherHwList'); if(!data.homeworks.length){ box.innerHTML='<div class="status">課題なし</div>'; return; } box.innerHTML=data.homeworks.map(hw=>{ const targets=hw.target==='ALL'?Object.keys(data.students):[hw.target]; return `<div class="note-item"><div><strong>${hw.title}</strong> <span class="status">(${hw.target})</span></div>${targets.map(st=>{ const sub=hw.submissions&&hw.submissions[st], g=sub&&sub.grade; const badgeCls=!sub?'badge-wait':(g&&g.rank==='再提出'?'badge-retry':'badge-ok'); const badgeTxt=!sub?'未提出':(g?`採点済(${g.rank})`:'提出済'); return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px;margin-top:4px;"><div class="row" style="justify-content:space-between;"><strong>${st}</strong><span class="${badgeCls}">${badgeTxt}</span></div>${sub?`<div class="status">${sub.text||'（ノート画像）'} ${sub.submittedAt?`[${sub.submittedAt}]`:''}</div>${sub.img?`<img class="note-img" src="${sub.img}">`:''}`:''}<div class="row" style="margin-top:4px;"><input id="sc_${hw.id}_${st}" value="${g?g.score:''}" placeholder="点数" style="margin:0;"><select id="rk_${hw.id}_${st}" style="margin:0;">${['◎','○','△','×','再提出'].map(r=>`<option value="${r}" ${g&&g.rank===r?'selected':''}>${r}</option>`).join('')}</select></div><div class="row" style="margin-top:4px;"><input id="cm_${hw.id}_${st}" value="${g?g.comment:''}" placeholder="コメント" style="margin:0;"><button class="btn btn-green" onclick="saveGrade('${hw.id}','${st}')">採点保存</button></div></div>`; }).join('')}</div>`; }).join(''); }
 
-/* ノート・自動保存・JSON控/戻・容量表示 */
+/* ノート・自動保存・JSON控/戻・容量表示・図形アシスト */
 const NOTE_W=1200,NOTE_H=1680,ROWS=30,TOP_MARGIN=150,ROW_H=46,PEN_SIZES={thin:3,med:5.5,thick:10},MAX_UNDO=25;
 const boardCanvas=document.getElementById('boardCanvas'),zoomLayer=document.getElementById('zoomLayer'),boardStage=document.getElementById('boardStage'),laserDot=document.getElementById('laserDot');
 boardCanvas.width=NOTE_W;boardCanvas.height=NOTE_H;
@@ -485,7 +494,52 @@ function clonePage(src){
 }
 function pushUndo(p){const snap=document.createElement('canvas');snap.width=NOTE_W;snap.height=NOTE_H;snap.getContext('2d').drawImage(p.stroke,0,0);p.undoStack.push(snap);if(p.undoStack.length>MAX_UNDO)p.undoStack.shift();}
 function undoStroke(){const p=pages[pageIdx];if(!p.undoStack.length)return;const prev=p.undoStack.pop();const c=p.stroke.getContext('2d');c.clearRect(0,0,NOTE_W,NOTE_H);c.drawImage(prev,0,0);renderBoard();saveNotesAuto();}
-let pages=[createPage()],pageIdx=0,deletedPageBackup=null,mergedDataUrl='',viewMode='whiteboard',activePen='#0f172a',penSizeKey='med',stabilizeOn=true,zoomScale=1.0,panX=0,panY=0,camStream=null,rafId=null,drawing=false,lastPt=null,smoothPt=null,strokeMoved=false,isStartingCam=false,laserHideTimer=null;
+let pages=[createPage()],pageIdx=0,deletedPageBackup=null,mergedDataUrl='',viewMode='whiteboard',activePen='#0f172a',shapeMode='free',penSizeKey='med',stabilizeOn=true,zoomScale=1.0,panX=0,panY=0,camStream=null,rafId=null,drawing=false,shapeStart=null,shapePreview=null,lastPt=null,smoothPt=null,strokeMoved=false,isStartingCam=false,laserHideTimer=null;
+
+function setShapeMode(mode){
+  shapeMode=['free','line','circle','numberline'].includes(mode)?mode:'free';
+  ['free','line','circle','numberline'].forEach(k=>{
+    document.getElementById(`shape-${k}`)?.classList.toggle('active',k===shapeMode);
+    document.getElementById(`fs-shape-${k}`)?.classList.toggle('active',k===shapeMode);
+  });
+}
+function drawShapeOnContext(ctx,mode,start,end,color,width,dashed=false){
+  if(!start||!end) return;
+  ctx.save();
+  ctx.strokeStyle=color;
+  ctx.fillStyle=color;
+  ctx.lineWidth=width;
+  ctx.lineCap='round';
+  ctx.lineJoin='round';
+  if(dashed) ctx.setLineDash([12,8]);
+  if(mode==='line'){
+    ctx.beginPath(); ctx.moveTo(start.x,start.y); ctx.lineTo(end.x,end.y); ctx.stroke();
+  }else if(mode==='circle'){
+    const r=Math.hypot(end.x-start.x,end.y-start.y);
+    if(r>2){ ctx.beginPath(); ctx.arc(start.x,start.y,r,0,Math.PI*2); ctx.stroke(); }
+  }else if(mode==='numberline'){
+    const x1=Math.min(start.x,end.x), x2=Math.max(start.x,end.x);
+    const y=start.y;
+    const span=Math.max(80,x2-x1);
+    const endX=x1+span;
+    ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(endX,y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(endX-18,y-10); ctx.lineTo(endX,y); ctx.lineTo(endX-18,y+10); ctx.stroke();
+    const steps=10;
+    const mid=Math.floor(steps/2);
+    ctx.font='bold 20px sans-serif';
+    ctx.textAlign='center';
+    for(let i=0;i<=steps;i++){
+      const tx=x1+(span*i)/steps;
+      const isZero=i===mid;
+      const tickH=isZero?18:11;
+      ctx.beginPath(); ctx.moveTo(tx,y-tickH); ctx.lineTo(tx,y+tickH); ctx.stroke();
+      const label=String(i-mid);
+      ctx.fillText(label,tx,y+38);
+    }
+  }
+  ctx.restore();
+}
 
 function buildNotesBackupPayload(){
   return{
@@ -616,6 +670,10 @@ function renderPageToContext(ctx,p,pNum,offsetY=0){
   if(p.problemImg){const iw=NOTE_W-180,ih=Math.min(420,(p.problemImg.height/p.problemImg.width)*iw);ctx.drawImage(p.problemImg,130,offsetY+76,iw,ih);}
   if(p.problemText){ctx.fillStyle='#0f172a';ctx.font='bold 28px "Hiragino Sans",sans-serif';p.problemText.split('\n').slice(0,4).forEach((ln,i)=>ctx.fillText(`【問】${ln}`,130,offsetY+118+i*42));}
   ctx.drawImage(p.stroke,0,offsetY);
+  if(offsetY===0 && drawing && shapeStart && shapePreview && shapeMode!=='free' && activePen!=='eraser' && activePen!=='pointer'){
+    const color=activePen==='#0f172a'?'#0f172a':activePen;
+    drawShapeOnContext(ctx,shapeMode,shapeStart,shapePreview,color,PEN_SIZES[penSizeKey]||PEN_SIZES.med,true);
+  }
 }
 function renderBoard(){renderPageToContext(boardCanvas.getContext('2d'),pages[pageIdx],pageIdx+1,0);}
 function mergeAllPagesNote(){
@@ -716,9 +774,51 @@ async function loadProblemFile(ev){
 function showLaser(x,y){clearTimeout(laserHideTimer);laserDot.style.left=`${x}px`;laserDot.style.top=`${y}px`;laserDot.style.display='block';laserHideTimer=setTimeout(()=>laserDot.style.display='none',1200);}
 function getPoint(e){const r=boardCanvas.getBoundingClientRect();return{x:((e.clientX-r.left)/Math.max(1,r.width))*NOTE_W,y:((e.clientY-r.top)/Math.max(1,r.height))*NOTE_H};}
 function getPinchMetrics(){const pts=Array.from(activePointers.values());if(pts.length<2)return null;return{dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2}};}
-boardStage.addEventListener('pointerdown',e=>{activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2){drawing=false;lastPt=null;smoothPt=null;laserDot.style.display='none';const m=getPinchMetrics();if(m){pinchStartDist=m.dist;pinchStartZoom=zoomScale;pinchStartCenter=m.center;pinchStartPan={x:panX,y:panY};}return;}if(activePen==='pointer'){showLaser(e.clientX,e.clientY);return;}const pt=getPoint(e);pushUndo(pages[pageIdx]);drawing=true;lastPt=pt;smoothPt=pt;strokeMoved=false;});
-boardStage.addEventListener('pointermove',e=>{if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2&&pinchStartDist>0&&pinchStartCenter){const m=getPinchMetrics();if(!m)return;zoomScale=pinchStartZoom*(m.dist/pinchStartDist);panX=pinchStartPan.x+(m.center.x-pinchStartCenter.x);panY=pinchStartPan.y+(m.center.y-pinchStartCenter.y);applyTransform();return;}if(activePen==='pointer'&&activePointers.has(e.pointerId)){showLaser(e.clientX,e.clientY);return;}if(!drawing||!lastPt)return;const rawPt=getPoint(e),alpha=stabilizeOn?0.35:1.0;const pt=smoothPt?{x:smoothPt.x+(rawPt.x-smoothPt.x)*alpha,y:smoothPt.y+(rawPt.y-smoothPt.y)*alpha}:rawPt;if(stabilizeOn&&Math.hypot(pt.x-lastPt.x,pt.y-lastPt.y)<2.2)return;smoothPt=pt;strokeMoved=true;const sctx=pages[pageIdx].stroke.getContext('2d'),bw=PEN_SIZES[penSizeKey]||PEN_SIZES.med;sctx.save();if(activePen==='eraser'){sctx.globalCompositeOperation='destination-out';sctx.lineWidth=bw*6.5;}else{sctx.globalCompositeOperation='source-over';sctx.strokeStyle=activePen;sctx.lineWidth=bw;}sctx.lineCap='round';sctx.lineJoin='round';sctx.beginPath();sctx.moveTo(lastPt.x,lastPt.y);sctx.lineTo(pt.x,pt.y);sctx.stroke();sctx.restore();lastPt=pt;if(viewMode==='whiteboard')renderBoard();});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>boardStage.addEventListener(ev,e=>{activePointers.delete(e.pointerId);if(activePointers.size<2){pinchStartDist=0;pinchStartCenter=null;}if(drawing&&!strokeMoved&&pages[pageIdx].undoStack.length)pages[pageIdx].undoStack.pop();if(drawing&&strokeMoved)saveNotesAuto();drawing=false;lastPt=null;smoothPt=null;strokeMoved=false;}));
+boardStage.addEventListener('pointerdown',e=>{
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(activePointers.size>=2){drawing=false;shapeStart=null;shapePreview=null;lastPt=null;smoothPt=null;laserDot.style.display='none';const m=getPinchMetrics();if(m){pinchStartDist=m.dist;pinchStartZoom=zoomScale;pinchStartCenter=m.center;pinchStartPan={x:panX,y:panY};}return;}
+  if(activePen==='pointer'){showLaser(e.clientX,e.clientY);return;}
+  const pt=getPoint(e);
+  pushUndo(pages[pageIdx]);
+  drawing=true; lastPt=pt; smoothPt=pt; strokeMoved=false;
+  if(shapeMode!=='free' && activePen!=='eraser'){ shapeStart=pt; shapePreview=pt; }
+  else { shapeStart=null; shapePreview=null; }
+});
+boardStage.addEventListener('pointermove',e=>{
+  if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(activePointers.size>=2&&pinchStartDist>0&&pinchStartCenter){const m=getPinchMetrics();if(!m)return;zoomScale=pinchStartZoom*(m.dist/pinchStartDist);panX=pinchStartPan.x+(m.center.x-pinchStartCenter.x);panY=pinchStartPan.y+(m.center.y-pinchStartCenter.y);applyTransform();return;}
+  if(activePen==='pointer'&&activePointers.has(e.pointerId)){showLaser(e.clientX,e.clientY);return;}
+  if(!drawing||!lastPt)return;
+  const rawPt=getPoint(e);
+  if(shapeStart && shapeMode!=='free' && activePen!=='eraser'){
+    shapePreview=rawPt; strokeMoved=true;
+    if(viewMode==='whiteboard') renderBoard();
+    return;
+  }
+  const alpha=stabilizeOn?0.35:1.0;
+  const pt=smoothPt?{x:smoothPt.x+(rawPt.x-smoothPt.x)*alpha,y:smoothPt.y+(rawPt.y-smoothPt.y)*alpha}:rawPt;
+  if(stabilizeOn&&Math.hypot(pt.x-lastPt.x,pt.y-lastPt.y)<2.2)return;
+  smoothPt=pt; strokeMoved=true;
+  const sctx=pages[pageIdx].stroke.getContext('2d'),bw=PEN_SIZES[penSizeKey]||PEN_SIZES.med;
+  sctx.save();
+  if(activePen==='eraser'){sctx.globalCompositeOperation='destination-out';sctx.lineWidth=bw*6.5;}
+  else{sctx.globalCompositeOperation='source-over';sctx.strokeStyle=activePen;sctx.lineWidth=bw;}
+  sctx.lineCap='round';sctx.lineJoin='round';sctx.beginPath();sctx.moveTo(lastPt.x,lastPt.y);sctx.lineTo(pt.x,pt.y);sctx.stroke();sctx.restore();
+  lastPt=pt;if(viewMode==='whiteboard')renderBoard();
+});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>boardStage.addEventListener(ev,e=>{
+  activePointers.delete(e.pointerId);
+  if(activePointers.size<2){pinchStartDist=0;pinchStartCenter=null;}
+  if(drawing && shapeStart && shapePreview && shapeMode!=='free' && activePen!=='eraser'){
+    const sctx=pages[pageIdx].stroke.getContext('2d');
+    drawShapeOnContext(sctx,shapeMode,shapeStart,shapePreview,activePen,PEN_SIZES[penSizeKey]||PEN_SIZES.med,false);
+    strokeMoved=true;
+  }
+  if(drawing&&!strokeMoved&&pages[pageIdx].undoStack.length)pages[pageIdx].undoStack.pop();
+  if(drawing&&strokeMoved)saveNotesAuto();
+  drawing=false;shapeStart=null;shapePreview=null;lastPt=null;smoothPt=null;strokeMoved=false;
+  if(viewMode==='whiteboard')renderBoard();
+}));
 function toggleFullscreenBoard(){document.body.classList.toggle('board-fullscreen');laserDot.style.display='none';setTimeout(applyTransform,50);}
 function switchViewMode(mode){viewMode=mode;document.getElementById('tab-camera').className=mode==='camera'?'btn btn-blue active':'btn btn-sub';document.getElementById('tab-whiteboard').className=mode==='whiteboard'?'btn btn-blue active':'btn btn-sub';document.getElementById('pipCam').classList.toggle('show',mode==='whiteboard'&&!!camStream);if(mode==='whiteboard')renderBoard();}
 function setPen(pen){activePen=pen;const map={'#0f172a':'black','#dc2626':'red','#2563eb':'blue','eraser':'eraser','pointer':'pointer'};Object.values(map).forEach(k=>{document.getElementById(`pen-${k}`)?.classList.remove('active');document.getElementById(`fs-pen-${k}`)?.classList.remove('active');});const k=map[pen];if(k){document.getElementById(`pen-${k}`)?.classList.add('active');document.getElementById(`fs-pen-${k}`)?.classList.add('active');}if(pen!=='pointer')laserDot.style.display='none';}
@@ -807,7 +907,7 @@ function toggleMute(){if(!localAudioStream)return;isMuted=!isMuted;localAudioStr
 
 loadAll();
 loadNotesAuto();
-setPen('#0f172a'); setPenSize('med'); updatePageUI(); updateStorageSizeLabel(); renderBoard();
+setPen('#0f172a'); setShapeMode('free'); setPenSize('med'); updatePageUI(); updateStorageSizeLabel(); renderBoard();
 </script>
 </body>
 </html>
