@@ -268,7 +268,7 @@
     <button onclick="pressKey('7')">7</button><button onclick="pressKey('8')">8</button><button onclick="pressKey('9')">9</button><button onclick="pressKey('x')">x</button><button onclick="backspace()">削除</button>
     <button onclick="pressKey('4')">4</button><button onclick="pressKey('5')">5</button><button onclick="pressKey('6')">6</button><button onclick="pressKey('y')">y</button><button onclick="pressKey('z')">z</button>
     <button onclick="pressKey('1')">1</button><button onclick="pressKey('2')">2</button><button onclick="pressKey('3')">3</button><button onclick="pressKey('=')">=</button><button onclick="pressKey('+')">+</button>
-    <button onclick="pressKey('0')">0</button><button onclick="pressKey('-')">-</button><button onclick="pressKey('/')">/</button><button onclick="pressKey('√')">√</button><button class="pressKey('²')">²</button>
+    <button onclick="pressKey('0')">0</button><button onclick="pressKey('-')">-</button><button onclick="pressKey('/')">/</button><button onclick="pressKey('√')">√</button><button onclick="pressKey('²')">²</button>
     <button onclick="pressKey('(')">(</button><button onclick="pressKey(')')">)</button><button onclick="pressKey(',')">,</button><button class="submit" onclick="checkAnswer()">答え合わせ</button>
   </div>
 </div>
@@ -281,7 +281,7 @@
       <input id="pageTitleInput" class="page-title-in" placeholder="ページタイトル（例：数学・復習）" oninput="updateCurrentPageTitle(this.value)">
       <button class="btn btn-green" onclick="startBoardCamera()">カメラ起動</button>
       <button class="btn btn-red" onclick="stopBoardCamera()">カメラ停止</button>
-      <label class="btn btn-warn" style="margin:0;">📄 写真/PDF<input type="file" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="loadProblemFile(event)"></label>
+      <label class="btn btn-warn" style="margin:0;">📄 写真/複数PDF<input type="file" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="loadProblemFile(event)"></label>
       <button class="btn btn-sub" onclick="saveStudentBoard()">💾 保存</button>
       <button class="btn btn-blue" onclick="mergeAllPagesNote()">📚 まとめ</button>
       <button class="btn btn-sub" onclick="toggleFullscreenBoard()">⛶ 全画面</button>
@@ -668,7 +668,7 @@ function sendDrillQuestionToNote(){
   openBoardScreen();
 }
 
-/* ノート・タイトル・削除/復元・複数ページまとめ・手ぶれ補正・Undo・PDF */
+/* ノート・タイトル・削除/復元・複数ページまとめ・手ぶれ補正・Undo・複数PDF取込 */
 const NOTE_W=1200,NOTE_H=1680,ROWS=30,TOP_MARGIN=150,ROW_H=46,PEN_SIZES={thin:3,med:5.5,thick:10},MAX_UNDO=25;
 const boardCanvas=document.getElementById('boardCanvas'),zoomLayer=document.getElementById('zoomLayer'),boardStage=document.getElementById('boardStage'),laserDot=document.getElementById('laserDot');
 boardCanvas.width=NOTE_W;boardCanvas.height=NOTE_H;
@@ -725,7 +725,57 @@ function restoreDeletedPage(){
 function prevPage(){if(pageIdx>0){pageIdx--;updatePageUI();renderBoard();}}
 function nextPage(){if(pageIdx<pages.length-1){pageIdx++;updatePageUI();renderBoard();}}
 function clearCurrentPageStrokes(){const p=pages[pageIdx];pushUndo(p);p.stroke.getContext('2d').clearRect(0,0,NOTE_W,NOTE_H);renderBoard();}
-async function loadProblemFile(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){if(!window.pdfjsLib)return;const buf=await f.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;const pg=await pdf.getPage(1);const vp=pg.getViewport({scale:1.6});const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height;await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;const img=new Image();img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');renderBoard();};img.src=tmp.toDataURL('image/jpeg',0.88);return;}const img=new Image();img.onload=()=>{pages[pageIdx].problemImg=img;switchViewMode('whiteboard');renderBoard();};img.src=URL.createObjectURL(f);}
+function renderDataUrlToImage(dataUrl){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=reject;
+    img.src=dataUrl;
+  });
+}
+async function importPdfPagesToNotes(file){
+  if(!window.pdfjsLib){ alert('PDF読み込みライブラリを読み込めませんでした'); return; }
+  const baseName=file.name.replace(/\.pdf$/i,'');
+  const buf=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  const numPages=pdf.numPages||1;
+  const startIdx=pageIdx;
+  const createdPages=[];
+  for(let p=1;p<=numPages;p++){
+    const pg=await pdf.getPage(p);
+    const vp=pg.getViewport({scale:1.35});
+    const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height;
+    await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;
+    const img=await renderDataUrlToImage(tmp.toDataURL('image/jpeg',0.82));
+    const targetPage=(p===1)?pages[startIdx]:createPage();
+    targetPage.problemImg=img;
+    if(!targetPage.pageTitle) targetPage.pageTitle=`${baseName} P.${p}`;
+    if(p>1) createdPages.push(targetPage);
+  }
+  if(createdPages.length){ pages.splice(startIdx+1,0,...createdPages); }
+  pageIdx=startIdx;
+  switchViewMode('whiteboard');
+  updatePageUI();
+  renderBoard();
+  if(numPages>1) alert(`PDF ${numPages}ページをノートP.${startIdx+1}〜P.${startIdx+numPages}に取り込みました！`);
+}
+async function loadProblemFile(ev){
+  const f=ev.target.files&&ev.target.files[0];
+  if(!f)return;
+  if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){
+    await importPdfPagesToNotes(f);
+    ev.target.value='';
+    return;
+  }
+  const img=new Image();
+  img.onload=()=>{
+    pages[pageIdx].problemImg=img;
+    if(!pages[pageIdx].pageTitle) pages[pageIdx].pageTitle=f.name.replace(/\.[^.]+$/,'');
+    switchViewMode('whiteboard'); updatePageUI(); renderBoard();
+  };
+  img.src=URL.createObjectURL(f);
+  ev.target.value='';
+}
 function drawNotePaper(ctx,pNum,offsetY=0,title=''){
   ctx.fillStyle='#ffffff';ctx.fillRect(0,offsetY,NOTE_W,NOTE_H);
   ctx.strokeStyle='rgba(239,68,68,0.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(110,offsetY);ctx.lineTo(110,offsetY+NOTE_H);ctx.stroke();
