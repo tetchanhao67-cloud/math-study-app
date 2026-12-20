@@ -3,89 +3,97 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ミチ塾 学習＆ノート【生徒用】</title>
+<title>ミチ塾 計算ドリル＆ノートボード【生徒用】</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
-  :root { --primary:#1e293b; --accent:#2563eb; --bg:#e2e8f0; --card:#fff; --text:#0f172a; --muted:#64748b; --border:#cbd5e1; }
-  * { box-sizing:border-box; touch-action:manipulation; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; background:var(--bg); color:var(--text); height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
-  header { background:var(--primary); color:#fff; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; font-weight:bold; font-size:13px; flex-shrink:0; gap:6px; }
-  header button { background:rgba(255,255,255,0.18); border:none; color:#fff; padding:5px 8px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap; }
-  .screen { display:none; flex:1; min-height:0; flex-direction:column; overflow-y:auto; padding:10px; gap:10px; }
-  .screen.active { display:flex; }
-  #drillScreen { padding:0; overflow:hidden; gap:0; }
-  #cameraScreen { padding:6px; overflow:hidden; gap:6px; }
-  .scroll-body { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:10px; }
-  .card { background:var(--card); border-radius:12px; padding:12px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
-  .card-title { font-size:13px; font-weight:bold; color:var(--muted); margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:6px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
-  .subj-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(92px,1fr)); gap:6px; margin-bottom:8px; }
-  .btn { border:none; border-radius:10px; padding:10px 12px; font-size:13px; font-weight:bold; background:var(--primary); color:#fff; cursor:pointer; }
-  .btn:disabled { opacity:0.45; cursor:not-allowed; }
-  .btn-blue { background:var(--accent); }
-  .btn-green { background:#16a34a; }
-  .btn-red { background:#dc2626; }
-  .btn-warn { background:#d97706; color:#fff; }
-  .btn-sub { background:#e2e8f0; color:var(--text); }
-  .btn.active { outline:2px solid #0f172a; box-shadow:inset 0 0 0 2px #fff; }
-  input,textarea,select { width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); font-size:13px; margin-bottom:6px; }
-  textarea { min-height:64px; font-family:monospace; font-size:12px; }
-  .row { display:flex; gap:6px; align-items:center; }
-  .q-box { background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:12px; font-size:18px; font-weight:bold; text-align:center; }
-  .ans-box { background:#eff6ff; border:2px solid var(--accent); border-radius:10px; padding:8px 12px; font-size:20px; font-weight:bold; min-height:42px; display:flex; align-items:center; justify-content:space-between; }
-  .keypad { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; padding:6px; background:#cbd5e1; border-top:1px solid #94a3b8; flex-shrink:0; }
-  .keypad button { padding:10px 4px; font-size:15px; font-weight:bold; border:none; border-radius:8px; background:#fff; cursor:pointer; }
-  .keypad button.submit { background:var(--accent); color:#fff; grid-column:span 2; }
-  .stage-card { background:var(--card); border-radius:12px; padding:6px; display:flex; flex-direction:column; gap:6px; box-shadow:0 4px 14px rgba(15,23,42,0.1); flex:1; min-height:0; overflow-y:auto; }
-  .toolbar { display:flex; flex-wrap:wrap; gap:5px; align-items:center; flex-shrink:0; }
-  .page-title-in { flex:1; min-width:110px; max-width:200px; padding:5px 8px; border-radius:8px; border:1px solid var(--border); font-size:12px; font-weight:bold; background:#fff; margin:0; }
-  .board-stage { position:relative; flex:1; min-height:46dvh; background:#cbd5e1; border:2px solid #94a3b8; border-radius:10px; overflow:hidden; touch-action:none; display:flex; align-items:center; justify-content:center; }
-  .board-zoom-layer { transform-origin:center center; will-change:transform; box-shadow:0 8px 24px rgba(15,23,42,0.18); background:#fff; }
-  canvas#noteCanvas { display:block; width:100%; height:100%; touch-action:none; }
-  .laser-dot { position:fixed; width:22px; height:22px; border-radius:999px; background:rgba(239,68,68,0.85); border:3px solid #fff; box-shadow:0 0 16px rgba(239,68,68,0.95); pointer-events:none; transform:translate(-50%,-50%); z-index:2500; display:none; }
-  .pip-cam { position:absolute; right:10px; bottom:10px; width:112px; aspect-ratio:4/3; border-radius:8px; overflow:hidden; border:2px solid #0f172a; background:#0f172a; opacity:0.92; display:none; }
-  .pip-cam.show { display:block; }
-  .pip-cam video { width:100%; height:100%; object-fit:cover; display:block; }
-  .summary-panel { display:none; background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:8px; flex-shrink:0; }
-  .summary-panel.show { display:block; }
-  .summary-img { width:100%; max-height:260px; object-fit:contain; background:#fff; border-radius:8px; border:1px solid var(--border); margin-top:6px; display:none; }
-  .fs-dock { position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:2000; display:none; flex-wrap:wrap; gap:5px; align-items:center; background:rgba(15,23,42,0.92); padding:6px 8px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.35); max-width:96vw; }
-  .fs-sep { color:rgba(255,255,255,0.45); font-size:12px; padding:0 2px; }
-  body.note-fullscreen .fs-dock { display:flex; }
-  body.note-fullscreen header, body.note-fullscreen .toolbar, body.note-fullscreen .summary-panel { display:none !important; }
-  body.note-fullscreen #cameraScreen { padding:0; height:100dvh; width:100vw; }
-  body.note-fullscreen .stage-card { padding:0; border-radius:0; height:100dvh; overflow:hidden; }
-  body.note-fullscreen .board-stage { border:none; border-radius:0; min-height:100dvh; }
-  .dm-pinned-bar { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; padding:6px 8px; background:#fef9c3; border:1px solid #fde047; border-radius:10px; }
-  .dm-chips { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
-  .dm-chip-wrap { display:inline-flex; align-items:center; gap:2px; background:#f8fafc; border:1px solid var(--border); border-radius:999px; padding:2px 4px 2px 2px; }
-  .dm-chip-wrap.pinned { border-color:#eab308; background:#fefce8; }
-  .dm-chip { border:none; background:transparent; color:var(--text); border-radius:999px; padding:4px 8px; font-size:12px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }
-  .dm-chip.active { background:var(--accent); color:#fff; }
-  .dm-pin-btn { border:none; background:transparent; cursor:pointer; font-size:11px; padding:2px 5px; border-radius:999px; opacity:0.65; }
-  .dm-pin-btn.pinned { opacity:1; background:#fde047; color:#0f172a; }
-  .unread-badge { background:#dc2626; color:#fff; border-radius:999px; padding:1px 6px; font-size:10.5px; font-weight:bold; line-height:1.3; }
-  .dm-box { max-height:38dvh; overflow-y:auto; background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
-  .dm-msg { padding:6px 9px; border-radius:8px; font-size:12.5px; max-width:88%; word-break:break-word; }
-  .dm-me { background:#dbeafe; align-self:flex-end; }
-  .dm-other { background:#e2e8f0; align-self:flex-start; }
-  .log-box { max-height:140px; overflow-y:auto; background:#0f172a; color:#e2e8f0; border-radius:8px; padding:8px; font-family:monospace; font-size:11px; }
-  .log-row { padding:2px 0; border-bottom:1px solid rgba(148,163,184,0.2); }
-  .hw-item { border-bottom:1px solid #e2e8f0; padding:8px 0; }
-  .badge-ok { background:#dcfce7; color:#166534; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:bold; }
-  .badge-wait { background:#fef9c3; color:#854d0e; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:bold; }
-  .badge-retry { background:#fee2e2; color:#991b1b; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:bold; }
-  .status { font-size:11.5px; color:var(--muted); }
-  .code-pill { background:#f1f5f9; border:1px dashed #94a3b8; border-radius:8px; padding:6px 8px; font-family:monospace; font-size:12px; margin-top:4px; }
-  @media print { .no-print, .fs-dock, .laser-dot { display:none !important; } }
+  :root { --primary: #16a34a; --bg: #f8fafc; --card: #fff; --text: #1e293b; --muted: #64748b; --border: #cbd5e1; }
+  body.theme-elem { --primary: #16a34a; --bg: #f0fdf4; }
+  body.theme-jhs  { --primary: #2563eb; --bg: #eff6ff; }
+  body.theme-hs   { --primary: #7c3aed; --bg: #f5f3ff; }
+  * { box-sizing: border-box; touch-action: manipulation; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  header { background: var(--primary); color: #fff; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; flex-shrink: 0; gap: 6px; }
+  header button { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; white-space: nowrap; cursor: pointer; }
+  .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; min-height: 0; }
+  .screen.active { display: flex; }
+  .scroll-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  #cameraScreen .scroll-body { padding: 4px; gap: 4px; }
+  .card { background: var(--card); border-radius: 14px; padding: 11px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  #cameraScreen .card { padding: 6px; border-radius: 10px; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .btn { border: none; border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: bold; background: var(--primary); color: #fff; cursor: pointer; }
+  .btn-blue { background: #2563eb; color: #fff; }
+  .btn-green { background: #16a34a; color: #fff; }
+  .btn-red { background: #dc2626; color: #fff; }
+  .btn-sub { background: #e2e8f0; color: var(--text); }
+  .btn-warn { background: #f59e0b; color: #fff; }
+  .btn.active { outline: 2px solid #0f172a; box-shadow: inset 0 0 0 2px #fff; }
+  .fs-dock .btn.active { outline: 2px solid #facc15; box-shadow: inset 0 0 0 1px #0f172a; }
+  .grade-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .grade-card { border-radius: 12px; padding: 11px 10px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; min-height: 68px; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.1); text-align: left; border: none; }
+  .grade-card h3 { margin: 0; font-size: 15px; }
+  .grade-card span { font-size: 11px; opacity: 0.92; }
+  .grade-card.elem { background: linear-gradient(135deg, #16a34a, #22c55e); }
+  .grade-card.jhs  { background: linear-gradient(135deg, #2563eb, #3b82f6); }
+  .grade-card.hs   { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
+  .action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .unit-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+  .unit-btn { background: #f8fafc; border: 2px solid var(--border); border-radius: 12px; padding: 13px 12px; text-align: left; font-size: 13.5px; font-weight: bold; color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .unit-btn:hover { border-color: var(--primary); background: #ffffff; }
+  .controls { display: flex; gap: 6px; padding: 6px 10px; background: rgba(255,255,255,0.9); border-bottom: 1px solid var(--border); flex-shrink: 0; align-items: center; flex-wrap: wrap; }
+  .controls select, input.in, textarea.in { flex: 1; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; background: #fff; width: 100%; margin-bottom: 6px; min-width: 90px; }
+  .drill-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: bold; color: var(--muted); margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; }
+  .question-text { font-size: 19px; font-weight: bold; text-align: center; padding: 10px 6px; }
+  .answer-box { border: 2px solid var(--primary); border-radius: 10px; padding: 8px 12px; font-size: 18px; font-weight: bold; min-height: 42px; background: #f8fafc; display: flex; align-items: center; }
+  .drill-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .keypad { background: #cbd5e1; padding: 5px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; flex-shrink: 0; }
+  .keypad button { padding: 8px 0; font-size: 15px; font-weight: bold; border: none; border-radius: 7px; background: #fff; color: var(--text); cursor: pointer; }
+  .keypad button.submit { background: var(--primary); color: #fff; grid-column: span 2; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 5px; flex-shrink: 0; }
+  .page-title-in { flex: 1; min-width: 120px; max-width: 210px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; font-weight: bold; background: #fff; }
+  .board-stage { position: relative; flex: 1; min-height: 54dvh; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 10px; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
+  .board-zoom-layer { transform-origin: center center; will-change: transform; background: #fff; box-shadow: 0 8px 24px rgba(15,23,42,0.18); }
+  canvas#boardCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .laser-dot { position: fixed; width: 22px; height: 22px; border-radius: 999px; background: rgba(239,68,68,0.85); border: 3px solid #fff; box-shadow: 0 0 16px rgba(239,68,68,0.95); pointer-events: none; transform: translate(-50%, -50%); z-index: 2500; display: none; }
+  .pip-cam { position: absolute; right: 8px; bottom: 8px; width: 104px; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 2px solid #0f172a; background: #0f172a; display: none; }
+  .pip-cam.show { display: block; }
+  .pip-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .saved-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 6px; display: none; max-height: 260px; object-fit: contain; background: #fff; }
+  .summary-panel { display: none; margin-top: 6px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px; flex-shrink: 0; }
+  .summary-panel.show { display: block; }
+  .summary-text { width: 100%; min-height: 68px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; background: #fff; resize: vertical; }
+  .dm-pinned-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; padding: 5px 7px; background: #fef9c3; border: 1px solid #fde047; border-radius: 10px; }
+  .dm-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .dm-chip-wrap { display: inline-flex; align-items: center; gap: 2px; background: #f8fafc; border: 1px solid var(--border); border-radius: 999px; padding: 2px 4px 2px 2px; }
+  .dm-chip-wrap.pinned { border-color: #eab308; background: #fefce8; }
+  .dm-chip { border: none; background: transparent; color: var(--text); border-radius: 999px; padding: 3px 7px; font-size: 11px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .dm-chip.active { background: var(--primary); color: #fff; }
+  .dm-pin-btn { border: none; background: transparent; cursor: pointer; font-size: 10.5px; padding: 1px 4px; border-radius: 999px; opacity: 0.65; }
+  .dm-pin-btn.pinned { opacity: 1; background: #fde047; color: #0f172a; }
+  .unread-badge { background: #dc2626; color: #fff; border-radius: 999px; padding: 1px 6px; font-size: 10px; font-weight: bold; line-height: 1.3; }
+  .dm-box { max-height: 42dvh; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .dm-msg { padding: 6px 9px; border-radius: 8px; font-size: 12px; max-width: 88%; word-break: break-word; }
+  .dm-me { background: #dcfce7; align-self: flex-end; }
+  .dm-other { background: #e2e8f0; align-self: flex-start; }
+  .log-box { max-height: 130px; overflow-y: auto; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 6px; font-family: monospace; font-size: 10.5px; }
+  .log-row { padding: 2px 0; border-bottom: 1px solid rgba(148,163,184,0.2); }
+  .hw-item { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 12px; }
+  .grade-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 12px; }
+  .grade-retry { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .fs-dock { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2000; display: none; flex-wrap: wrap; gap: 5px; align-items: center; background: rgba(15,23,42,0.92); padding: 6px 8px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.35); max-width: 96vw; }
+  .fs-sep { color: rgba(255,255,255,0.45); font-size: 12px; padding: 0 2px; }
+  body.board-fullscreen .fs-dock { display: flex; }
+  body.board-fullscreen header, body.board-fullscreen .toolbar, body.board-fullscreen .saved-img, body.board-fullscreen .summary-panel { display: none !important; }
+  body.board-fullscreen #cameraScreen .scroll-body { padding: 0; }
+  body.board-fullscreen #cameraScreen .card { padding: 0; border-radius: 0; height: 100dvh; }
+  body.board-fullscreen .board-stage { height: 100dvh; min-height: 100dvh; border: none; border-radius: 0; }
 </style>
 </head>
-<body>
+<body class="theme-elem">
 <div class="laser-dot" id="laserDot"></div>
 
 <div class="fs-dock" id="fsDock">
-  <button class="btn btn-red" onclick="toggleFullscreenNote()">✕ 全画面解除</button>
+  <button class="btn btn-red" onclick="toggleFullscreenBoard()">✕ 全画面解除</button>
   <button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
   <button class="btn" id="fs-pen-black" onclick="setPen('#0f172a')">黒</button>
   <button class="btn btn-red" id="fs-pen-red" onclick="setPen('#dc2626')">赤</button>
@@ -107,596 +115,590 @@
   <button class="btn btn-sub" onclick="nextPage()">▶</button>
 </div>
 
-<header class="no-print">
-  <div class="row">
-    <button id="backBtn" style="display:none;" onclick="goBack()">◀ 戻る</button>
-    <span id="headerTitle">📘 ミチ塾【生徒用】</span>
+<header>
+  <div style="display:flex; align-items:center; gap:6px;">
+    <button id="menuBtn" style="display:none;" onclick="goHome()">◀ メニュー</button>
+    <span id="headerTitle">ミチ塾【生徒用】</span>
   </div>
-  <div class="row">
-    <span id="connCountBadge" style="font-size:11px; background:rgba(255,255,255,0.16); padding:3px 7px; border-radius:999px;">接続中: 0人</span>
-    <span id="syncBadge" style="font-size:11px; background:rgba(255,255,255,0.16); padding:3px 7px; border-radius:999px;">未接続</span>
+  <div style="display:flex; align-items:center; gap:6px;">
+    <span id="syncBadge" style="font-size:11px; background:rgba(255,255,255,0.18); padding:3px 7px; border-radius:999px;">同期オフ</span>
     <button id="logoutBtn" style="display:none;" onclick="logoutStudent()">ログアウト</button>
   </div>
 </header>
 
-<section id="authScreen" class="screen active">
-  <div class="card" style="max-width:460px; width:100%; margin:12px auto;">
-    <div class="row" style="margin-bottom:8px;">
-      <button class="btn btn-blue active" id="authTabLogin" style="flex:1;" onclick="switchAuthTab('login')">生徒ログイン</button>
-      <button class="btn btn-sub" id="authTabRegister" style="flex:1;" onclick="switchAuthTab('register')">生徒新規登録</button>
-      <button class="btn btn-sub" id="authTabReset" style="flex:1;" onclick="switchAuthTab('reset')">ID/パスリセット</button>
-    </div>
-    <div id="authPaneLogin">
-      <input id="loginId" placeholder="生徒ID（例：seito_a）">
-      <input id="loginPass" type="password" placeholder="パスワード">
-      <input id="loginRoom" placeholder="合言葉（例：michi123）">
-      <button class="btn btn-blue" style="width:100%;" onclick="loginStudent()">ログイン</button>
-    </div>
-    <div id="authPaneRegister" style="display:none;">
-      <input id="regId" placeholder="生徒ID（例：seito_b）">
-      <input id="regName" placeholder="表示名（例：生徒B）">
-      <input id="regPass" type="password" placeholder="パスワード（4文字以上）">
-      <input id="regRoom" placeholder="合言葉（例：michi123）">
-      <button class="btn btn-green" style="width:100%;" onclick="registerStudent()">新規登録する</button>
-    </div>
-    <div id="authPaneReset" style="display:none;">
-      <input id="rstRoom" placeholder="合言葉">
-      <input id="rstDisplayName" placeholder="表示名（ID確認用）">
-      <button class="btn btn-sub" style="width:100%; margin-bottom:6px;" onclick="lookupStudentId()">IDを確認する</button>
-      <div id="rstIdResult" class="status" style="margin-bottom:6px;"></div>
-      <input id="rstTargetId" placeholder="生徒ID">
-      <input id="rstCode" placeholder="先生発行の仮リセットコード">
-      <input id="rstNewPass" type="password" placeholder="新しいパスワード">
-      <button class="btn btn-warn" style="width:100%;" onclick="resetStudentPassword()">パスワードをリセット</button>
-    </div>
-    <div id="authMsg" class="status" style="margin-top:8px; color:#0f172a; font-weight:bold;"></div>
-  </div>
-</section>
-
-<section id="homeScreen" class="screen">
-  <div class="card">
-    <div class="card-title"><span id="studentGreeting">生徒ホーム</span><span id="studentRoomBadge" class="badge-ok">合言葉: 未設定</span></div>
-    <div class="row" style="flex-wrap:wrap;">
-      <input id="roomInput" placeholder="合言葉（例：michi123）" style="margin:0; flex:1; min-width:130px;">
-      <button class="btn btn-green" style="white-space:nowrap;" onclick="connectStudentRoom()">通話＆同期接続</button>
-      <button class="btn btn-blue" style="white-space:nowrap;" onclick="reconnectStudentRoom()">↻ 再接続</button>
-      <button class="btn btn-sub" id="muteBtn" style="display:none; white-space:nowrap;" onclick="toggleMute()">消音</button>
-    </div>
-    <div class="status" id="callStatus" style="margin-top:5px;">合言葉を入れて接続すると先生と通話＋DM/課題同期</div>
-    <audio id="remoteAudio" autoplay playsinline></audio>
-  </div>
-
-  <div class="card">
-    <div class="card-title"><span>📚 5教科を選ぶ（数学・算数はキーパッド／他4教科は選択・記述）</span></div>
-    <div class="subj-grid" id="subjectGrid"></div>
-    <div class="grid" id="gradeGrid"></div>
-    <div class="row" style="margin-top:8px; flex-wrap:wrap;">
-      <button class="btn btn-warn" style="flex:1;" id="reviewBtn" onclick="startReviewMode()">🔁 復習キュー (0)</button>
-      <button class="btn btn-sub" style="flex:1;" onclick="openScreen('cameraScreen')">📓 ノートボード</button>
-      <button class="btn btn-sub" style="flex:1;" onclick="openScreen('hwScreen')">📝 課題提出</button>
-      <button class="btn btn-sub" style="flex:1;" onclick="openScreen('dmScreen')">💬 DM <span id="homeDmUnread" class="unread-badge" style="display:none;">0</span></button>
-      <button class="btn btn-sub" style="flex:1;" onclick="openScreen('logScreen')">📡 同期ログ</button>
+<div id="authScreen" class="screen active">
+  <div class="scroll-body">
+    <div class="card" style="max-width:460px; width:100%; margin:8px auto;">
+      <div style="display:flex; gap:5px; margin-bottom:8px;">
+        <button class="btn btn-blue active" id="sTabLogin" style="flex:1;" onclick="switchSAuthTab('login')">ログイン</button>
+        <button class="btn btn-sub" id="sTabRegister" style="flex:1;" onclick="switchSAuthTab('register')">初回新規登録</button>
+        <button class="btn btn-sub" id="sTabReset" style="flex:1;" onclick="switchSAuthTab('reset')">ID/パス再設定</button>
+      </div>
+      <div id="sPaneLogin">
+        <input id="sLoginId" class="in" placeholder="ユーザー名（ID・例：seito_a）">
+        <input id="sLoginPass" class="in" type="password" placeholder="パスワード">
+        <input id="sLoginRoom" class="in" placeholder="合言葉（例：michi123）">
+        <button class="btn btn-blue" style="width:100%;" onclick="loginStudent()">ログイン</button>
+      </div>
+      <div id="sPaneRegister" style="display:none;">
+        <input id="sRegId" class="in" placeholder="ユーザー名（ID・例：seito_a）">
+        <input id="sRegName" class="in" placeholder="表示名（例：生徒A）">
+        <input id="sRegPass" class="in" type="password" placeholder="パスワード（4文字以上）">
+        <input id="sRegRoom" class="in" placeholder="合言葉（例：michi123）">
+        <button class="btn btn-green" style="width:100%;" onclick="registerStudent()">新規登録</button>
+      </div>
+      <div id="sPaneReset" style="display:none;">
+        <input id="sRstRoom" class="in" placeholder="登録済みの合言葉">
+        <input id="sRstName" class="in" placeholder="表示名（ID確認用）">
+        <button class="btn btn-sub" style="width:100%; margin-bottom:6px;" onclick="lookupStudentId()">IDを確認</button>
+        <div id="sRstIdOut" style="font-size:12px; margin-bottom:6px;"></div>
+        <input id="sRstId" class="in" placeholder="自分のID">
+        <input id="sRstCode" class="in" placeholder="先生発行の仮リセットコード（6桁）">
+        <input id="sRstPass" class="in" type="password" placeholder="新しいパスワード">
+        <button class="btn btn-warn" style="width:100%;" onclick="resetStudentPassword()">パスワード再設定</button>
+      </div>
+      <div id="sAuthMsg" style="font-size:12px; font-weight:bold; margin-top:8px;"></div>
     </div>
   </div>
-</section>
+</div>
 
-<section id="unitScreen" class="screen">
-  <div class="card">
-    <div class="card-title"><span id="unitTitle">単元選択</span></div>
-    <div class="row" style="margin-bottom:8px;">
-      <select id="drillCountSelect" style="margin:0;">
-        <option value="5">5問</option>
-        <option value="10" selected>10問</option>
-        <option value="20">20問</option>
-        <option value="0">無制限</option>
-      </select>
-    </div>
-    <div class="grid" id="unitGrid"></div>
-  </div>
-</section>
-
-<section id="drillScreen" class="screen">
+<div id="homeScreen" class="screen">
   <div class="scroll-body">
     <div class="card">
-      <div class="card-title"><span id="drillMeta">問題</span><span id="drillScore">0/0</span></div>
-      <div class="q-box" id="questionText">問題文</div>
-      <div class="ans-box" id="userInputDisplay" style="margin-top:8px;"><span></span><button class="btn btn-sub" style="padding:3px 8px; font-size:11px;" onclick="sendDrillQuestionToNote()">📓 ノートへ送る</button></div>
-      <div class="row" style="margin-top:8px; justify-content:space-between;">
-        <div class="status" id="resultText" style="font-weight:bold;"></div>
-        <button class="btn btn-sub" style="padding:4px 8px; font-size:11px;" onclick="sendDrillQuestionToNote()">📓 ノートへ送る</button>
+      <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+        <input id="roomIdInput" class="in" style="margin:0; flex:1; min-width:130px;" placeholder="合言葉（例：michi123）">
+        <button class="btn" style="white-space:nowrap;" onclick="joinVoiceRoom()">通話/同期</button>
+        <button class="btn-blue btn" style="white-space:nowrap;" onclick="reconnectStudentRoom()">↻ 再接続</button>
+        <button class="btn-sub btn" id="muteBtn" style="display:none; white-space:nowrap;" onclick="toggleMute()">ミュート</button>
       </div>
-      <button class="btn btn-green" id="nextQBtn" style="display:none; width:100%; margin-top:8px;" onclick="nextQuestion()">次の問題へ ▶</button>
+      <div id="callStatus" style="font-size:11px; color:#64748b;">待機中：先生と同じ合言葉で通話＋課題/DM/名簿同期</div>
+      <audio id="remoteAudio" autoplay playsinline></audio>
     </div>
 
-    <div class="card" id="nonMathInputBox" style="display:none;">
-      <div id="choiceGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;"></div>
-      <div class="row">
-        <input id="textAnswerInput" style="margin:0;" placeholder="記述・穴埋め解答を入力（選択式でも補助可）">
-        <button class="btn btn-blue" style="white-space:nowrap;" onclick="checkAnswer()">答え合わせ</button>
+    <div class="card">
+      <div style="font-size:12px; font-weight:bold; color:#475569; margin-bottom:8px;">📚 学年を選んで単元へ（全12学年）</div>
+      <div class="grade-grid">
+        <button class="grade-card elem" onclick="openUnitScreen('小1')"><h3>小1</h3><span>小学校1年</span></button>
+        <button class="grade-card elem" onclick="openUnitScreen('小2')"><h3>小2</h3><span>小学校2年</span></button>
+        <button class="grade-card elem" onclick="openUnitScreen('小3')"><h3>小3</h3><span>小学校3年</span></button>
+        <button class="grade-card elem" onclick="openUnitScreen('小4')"><h3>小4</h3><span>小学校4年</span></button>
+        <button class="grade-card elem" onclick="openUnitScreen('小5')"><h3>小5</h3><span>小学校5年</span></button>
+        <button class="grade-card elem" onclick="openUnitScreen('小6')"><h3>小6</h3><span>小学校6年</span></button>
+        <button class="grade-card jhs" onclick="openUnitScreen('中1')"><h3>中1</h3><span>中学校1年</span></button>
+        <button class="grade-card jhs" onclick="openUnitScreen('中2')"><h3>中2</h3><span>中学校2年</span></button>
+        <button class="grade-card jhs" onclick="openUnitScreen('中3')"><h3>中3</h3><span>中学校3年</span></button>
+        <button class="grade-card hs" onclick="openUnitScreen('高1')"><h3>高1</h3><span>高校1年</span></button>
+        <button class="grade-card hs" onclick="openUnitScreen('高2')"><h3>高2</h3><span>高校2年</span></button>
+        <button class="grade-card hs" onclick="openUnitScreen('高3')"><h3>高3</h3><span>高校3年</span></button>
       </div>
-      <div id="explainBox" style="display:none; margin-top:8px; padding:8px; border-radius:8px; background:#f8fafc; border:1px solid var(--border); font-size:12px;"></div>
+    </div>
+
+    <div class="action-grid">
+      <button class="btn" style="padding:12px; font-size:13px; background:#0f172a;" onclick="openBoardScreen()">📓 ノートボード</button>
+      <button class="btn btn-blue" style="padding:12px; font-size:13px;" onclick="openHomeworkScreen()">📝 課題の提出・結果</button>
+      <button class="btn btn-green" id="homeDmBtn" style="padding:12px; font-size:13px;" onclick="openDMScreen()">💬 DM一覧 <span id="homeDmUnread" class="unread-badge" style="display:none;">0</span></button>
+      <button class="btn btn-warn" id="homeReviewBtn" style="padding:12px; font-size:13px;" onclick="openReviewQueue()">🔁 復習キュー (0)</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:12px;">📡 同期ログ</strong>
+        <button class="btn btn-sub" style="padding:3px 7px; font-size:11px;" onclick="requestManualSync()">再同期</button>
+      </div>
+      <div id="syncLogBox" class="log-box"></div>
     </div>
   </div>
+</div>
 
-  <div class="keypad" id="mathKeypadBox">
+<div id="unitScreen" class="screen">
+  <div class="scroll-body">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px; flex-wrap:wrap;">
+        <strong id="unitScreenTitle" style="font-size:14px;">単元を選択</strong>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <label for="unitCountSelect" style="font-size:12px; font-weight:bold; color:#475569;">出題数:</label>
+          <select id="unitCountSelect" class="in" style="width:auto; margin:0; padding:5px 8px;" onchange="setDrillLimit(this.value)">
+            <option value="5">5問</option>
+            <option value="10" selected>10問</option>
+            <option value="20">20問</option>
+            <option value="0">無制限</option>
+          </select>
+          <button class="btn btn-sub" onclick="goHome()">学年一覧へ</button>
+        </div>
+      </div>
+      <div class="unit-list" id="unitCardList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="homeworkScreen" class="screen">
+  <div class="scroll-body"><div class="card" id="studentHwList"></div></div>
+</div>
+
+<div id="dmScreen" class="screen">
+  <div class="scroll-body">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong id="dmHeaderCount" style="font-size:12px;">💬 DM一覧</strong>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span id="dmActiveName" style="font-size:12px; font-weight:bold; color:#64748b;">先生A</span>
+          <button class="btn btn-sub" style="padding:3px 7px; font-size:11px;" onclick="markAllStudentDmRead()">すべて既読</button>
+        </div>
+      </div>
+      <div style="font-size:11px; color:#64748b;">📌 ピン留め固定</div>
+      <div class="dm-pinned-bar" id="sDmPinnedBar"></div>
+      <div style="font-size:11px; color:#64748b;">登録先生</div><div class="dm-chips" id="sDmTeacherChips"></div>
+      <div style="font-size:11px; color:#64748b;">登録生徒</div><div class="dm-chips" id="sDmStudentChips"></div>
+      <div class="dm-box" id="studentDmList"></div>
+      <div style="display:flex; gap:6px;"><input id="studentDmInput" class="in" style="margin:0;" placeholder="メッセージを入力"><button class="btn btn-green" style="white-space:nowrap;" onclick="sendStudentDM()">送信</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="drillScreen" class="screen">
+  <div class="controls">
+    <button class="btn btn-sub" style="white-space:nowrap;" onclick="openUnitScreen(document.getElementById('levelSelect').value)">◀ 単元一覧</button>
+    <select id="levelSelect" style="margin:0;" onchange="updateUnits()"></select>
+    <select id="unitSelect" style="margin:0;" onchange="restartDrillSet()"></select>
+    <select id="drillCountSelect" style="margin:0; max-width:92px;" onchange="setDrillLimit(this.value, true)">
+      <option value="5">5問</option>
+      <option value="10" selected>10問</option>
+      <option value="20">20問</option>
+      <option value="0">無制限</option>
+    </select>
+    <button class="btn btn-warn" id="drillReviewBtn" style="white-space:nowrap;" onclick="openReviewQueue()">🔁 復習 (0)</button>
+    <button class="btn btn-sub" style="white-space:nowrap;" onclick="sendDrillQuestionToNote()">📓 ノートへ</button>
+  </div>
+  <div class="scroll-body">
+    <div class="card">
+      <div class="drill-meta">
+        <span id="drillProgress">1 / 10問</span>
+        <span id="drillScore">正解: 0</span>
+      </div>
+      <div class="question-text" id="questionText">読み込み中...</div>
+      <div class="answer-box" id="userInputDisplay"></div>
+      <div id="resultText" style="margin-top:8px; font-size:13px; font-weight:bold;"></div>
+      <div class="drill-actions">
+        <button class="btn btn-blue" id="nextQBtn" style="flex:1; display:none;" onclick="goNextQuestion()">次の問題へ ▶</button>
+        <button class="btn btn-green" id="retrySetBtn" style="flex:1; display:none;" onclick="restartDrillSet()">もう一度挑戦 ↺</button>
+      </div>
+    </div>
+  </div>
+  <div class="keypad">
     <button onclick="pressKey('7')">7</button><button onclick="pressKey('8')">8</button><button onclick="pressKey('9')">9</button><button onclick="pressKey('x')">x</button><button onclick="backspace()">削除</button>
     <button onclick="pressKey('4')">4</button><button onclick="pressKey('5')">5</button><button onclick="pressKey('6')">6</button><button onclick="pressKey('y')">y</button><button onclick="pressKey('z')">z</button>
     <button onclick="pressKey('1')">1</button><button onclick="pressKey('2')">2</button><button onclick="pressKey('3')">3</button><button onclick="pressKey('=')">=</button><button onclick="pressKey('+')">+</button>
     <button onclick="pressKey('0')">0</button><button onclick="pressKey('-')">-</button><button onclick="pressKey('/')">/</button><button onclick="pressKey('√')">√</button><button onclick="pressKey('²')">²</button>
     <button onclick="pressKey('(')">(</button><button onclick="pressKey(')')">)</button><button onclick="pressKey(',')">,</button><button class="submit" onclick="checkAnswer()">答え合わせ</button>
   </div>
-</section>
+</div>
 
-<section id="cameraScreen" class="screen">
-  <section class="stage-card">
-    <div class="toolbar no-print">
+<div id="cameraScreen" class="screen">
+  <div class="scroll-body"><div class="card">
+    <div class="toolbar">
       <button class="btn btn-blue active" id="tab-camera" onclick="switchViewMode('camera')">📷 カメラ</button>
       <button class="btn btn-sub" id="tab-whiteboard" onclick="switchViewMode('whiteboard')">📓 ノート</button>
-      <input id="pageTitleInput" class="page-title-in" placeholder="ページタイトル" oninput="updateCurrentPageTitle(this.value)">
+      <input id="pageTitleInput" class="page-title-in" placeholder="ページタイトル（例：数学・復習）" oninput="updateCurrentPageTitle(this.value)">
       <select id="paperStyleSelect" class="page-title-in" style="max-width:124px; min-width:98px;" onchange="setCurrentPagePaperStyle(this.value)">
-        <option value="ruled7">罫線: 7mm罫</option>
+        <option value="ruled10">罫線: 10mm罫</option>
         <option value="genkou">原稿用紙</option>
         <option value="tategaki">縦罫</option>
         <option value="grid5">方眼</option>
         <option value="ruled4">英語4線</option>
       </select>
-      <button class="btn btn-green" onclick="startNoteCamera()">カメラ起動</button>
-      <button class="btn btn-red" onclick="stopNoteCamera()">停止</button>
-      <label class="btn btn-warn" style="margin:0;">📄 写真/PDF<input type="file" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="loadNoteFile(event)"></label>
+      <button class="btn btn-green" onclick="startBoardCamera()">カメラ起動</button>
+      <button class="btn btn-red" onclick="stopBoardCamera()">カメラ停止</button>
+      <label class="btn btn-warn" style="margin:0;">📄 写真/複数PDF<input type="file" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="loadProblemFile(event)"></label>
+      <button class="btn btn-sub" onclick="saveStudentBoard()">💾 保存</button>
       <button class="btn btn-blue" onclick="mergeAllPagesNote()">📚 まとめ</button>
       <button class="btn btn-sub" onclick="exportNotesJson()">📤 控</button>
       <label class="btn btn-sub" style="margin:0;">📥 戻<input type="file" accept="application/json,.json" style="display:none;" onchange="importNotesJson(event)"></label>
-      <span class="status" id="noteStorageSize" style="font-weight:bold;">保存: 0KB</span>
-      <button class="btn btn-sub" onclick="toggleFullscreenNote()">⛶ 全画面</button>
-      <button class="btn btn-sub" onclick="window.print()">🖨️ 印刷</button>
+      <span id="noteStorageSize" style="font-size:11px;font-weight:bold;color:#64748b;">保存: 0KB</span>
+      <button class="btn btn-sub" onclick="toggleFullscreenBoard()">⛶ 全画面</button>
     </div>
-    <div class="toolbar no-print">
-      <button class="btn btn-sub" onclick="prevPage()">◀</button>
-      <span class="status" id="pageIndicator" style="font-weight:bold; color:#0f172a;">1/1</span>
-      <button class="btn btn-sub" onclick="nextPage()">▶</button>
+    <div class="toolbar">
+      <button class="btn btn-sub" onclick="prevPage()">◀</button><span id="pageIndicator" style="font-size:12px;font-weight:bold;">1/1</span><button class="btn btn-sub" onclick="nextPage()">▶</button>
       <button class="btn btn-blue" onclick="addNewPage()">＋新頁</button>
       <button class="btn btn-red" onclick="deleteCurrentPage()">🗑 削除</button>
       <button class="btn btn-sub" id="restorePageBtn" style="display:none;" onclick="restoreDeletedPage()">♻ 復元</button>
       <button class="btn btn-sub" onclick="undoStroke()">↩ 戻す</button>
-      <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button>
-      <button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button>
-      <button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button>
-      <button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消ゴム</button>
-      <button class="btn btn-warn" id="pen-pointer" onclick="setPen('pointer')">👉</button>
-      <button class="btn btn-sub active" id="shape-free" onclick="setShapeMode('free')">自由</button>
-      <button class="btn btn-sub" id="shape-line" onclick="setShapeMode('line')">／直線</button>
-      <button class="btn btn-sub" id="shape-circle" onclick="setShapeMode('circle')">○円</button>
-      <button class="btn btn-sub" id="shape-numberline" onclick="setShapeMode('numberline')">📏数直線</button>
-      <button class="btn btn-sub" id="size-thin" onclick="setPenSize('thin')">細</button>
-      <button class="btn btn-sub active" id="size-med" onclick="setPenSize('med')">中</button>
-      <button class="btn btn-sub" id="size-thick" onclick="setPenSize('thick')">太</button>
-      <button class="btn btn-sub" id="stabilizeToggle" onclick="toggleStabilize()">補正:ON</button>
-      <button class="btn btn-sub" onclick="clearCurrentPageStrokes()">消去</button>
-      <button class="btn btn-sub" onclick="adjustZoom(-0.2)">－</button>
-      <button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button>
-      <button class="btn btn-sub" onclick="adjustZoom(0.2)">＋</button>
+      <button class="btn" id="pen-black" onclick="setPen('#0f172a')">黒</button><button class="btn btn-red" id="pen-red" onclick="setPen('#dc2626')">赤</button><button class="btn btn-blue" id="pen-blue" onclick="setPen('#2563eb')">青</button><button class="btn btn-sub" id="pen-eraser" onclick="setPen('eraser')">消ゴム</button><button class="btn btn-warn" id="pen-pointer" onclick="setPen('pointer')">👉</button>
+      <button class="btn btn-sub active" id="shape-free" onclick="setShapeMode('free')">自由</button><button class="btn btn-sub" id="shape-line" onclick="setShapeMode('line')">／直線</button><button class="btn btn-sub" id="shape-circle" onclick="setShapeMode('circle')">○円</button><button class="btn btn-sub" id="shape-numberline" onclick="setShapeMode('numberline')">📏数直線</button>
+      <button class="btn btn-sub" id="size-thin" onclick="setPenSize('thin')">細</button><button class="btn btn-sub active" id="size-med" onclick="setPenSize('med')">中</button><button class="btn btn-sub" id="size-thick" onclick="setPenSize('thick')">太</button>
+      <button class="btn btn-sub" id="stabilizeToggle" onclick="toggleStabilize()">補正:ON</button><button class="btn btn-sub" onclick="clearCurrentPageStrokes()">消去</button>
+      <button class="btn btn-sub" onclick="adjustZoom(-0.2)">－</button><button class="btn btn-sub" id="zoomLabel" onclick="resetView()">100%</button><button class="btn btn-sub" onclick="adjustZoom(0.2)">＋</button>
     </div>
-    <div class="board-stage" id="noteStage">
-      <div class="board-zoom-layer" id="zoomLayer"><canvas id="noteCanvas"></canvas></div>
-      <div class="pip-cam no-print" id="pipCam"><video id="camVideo" autoplay playsinline muted></video></div>
-    </div>
-    <div class="summary-panel no-print" id="summaryPanel">
-      <div class="row" style="justify-content:space-between; flex-wrap:wrap; margin-bottom:6px;">
+    <div class="board-stage" id="boardStage"><div class="board-zoom-layer" id="zoomLayer"><canvas id="boardCanvas"></canvas></div><div class="pip-cam" id="pipCam"><video id="camVideo" autoplay playsinline muted></video></div></div>
+    <div class="summary-panel" id="summaryPanel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
         <strong id="summaryTitle" style="font-size:12px;">📚 全ページまとめ</strong>
-        <div class="row" style="flex-wrap:wrap;">
-          <button class="btn btn-sub" onclick="copySummaryText()">📋 メモコピー</button>
-          <button class="btn btn-green" onclick="downloadMergedNote()">⬇ 画像保存</button>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button class="btn btn-sub" onclick="copySummaryText()">📋 メモをコピー</button>
+          <button class="btn btn-green" onclick="downloadMergedNote()">⬇ まとめ画像保存</button>
+          <button class="btn btn-blue" onclick="openHomeworkScreen()">📝 課題提出へ</button>
           <button class="btn btn-sub" onclick="closeSummaryPanel()">✕ 閉じる</button>
         </div>
       </div>
-      <textarea id="summaryText" readonly></textarea>
-      <img id="mergedNotePreview" class="summary-img" alt="全ページまとめ画像">
+      <textarea id="summaryText" class="summary-text" readonly></textarea>
+      <img id="savedBoardPreview" class="saved-img" alt="保存・まとめノート">
     </div>
-  </section>
-</section>
-
-<section id="hwScreen" class="screen">
-  <div class="card"><div class="card-title"><span>📝 課題一覧・提出</span></div><div id="studentHwList"></div></div>
-</section>
-
-<section id="dmScreen" class="screen">
-  <div class="card">
-    <div class="card-title">
-      <span id="dmRosterCount">💬 DM</span>
-      <button class="btn btn-sub" style="padding:3px 8px; font-size:11px;" onclick="markAllDmRead()">すべて既読</button>
-    </div>
-    <div class="status">📌 ピン留め固定</div>
-    <div class="dm-pinned-bar" id="dmPinnedBar"></div>
-    <div class="status">先生</div><div class="dm-chips" id="dmTeacherChips"></div>
-    <div class="status">クラスメイト</div><div class="dm-chips" id="dmStudentChips"></div>
-    <div class="status" id="dmActiveTargetLabel" style="font-weight:bold; color:#0f172a; margin-bottom:6px;">相手未選択</div>
-    <div class="dm-box" id="dmList"></div>
-    <div class="row"><input id="dmInput" placeholder="DMメッセージ" style="margin:0;"><button class="btn btn-blue" style="white-space:nowrap;" onclick="sendDM()">送信</button></div>
-  </div>
-</section>
-
-<section id="logScreen" class="screen">
-  <div class="card">
-    <div class="card-title"><span>📡 同期ログ</span><button class="btn btn-sub" style="padding:3px 7px; font-size:11px;" onclick="requestSyncNow()">今すぐ同期</button></div>
-    <div id="syncLogBox" class="log-box"></div>
-  </div>
-  <div class="card">
-    <div class="card-title"><span>🎟️ 発行されたリセットコード</span></div>
-    <div id="studentResetCodeBox"></div>
-  </div>
-</section>
+  </div></div>
+</div>
 
 <script>
 if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
 
-const AUTH_KEY = "michi_student_auth_v1";
-const STATE_KEY = "michi_student_state_v1";
-const NOTE_SAVE_KEY = "michi_student_notes_v1";
-const REVIEW_KEY = "michi_student_review_queue_v1";
+const S_AUTH_KEY = "michi_student_auth_v1";
+const S_DATA_KEY = "michi_student_data_v1";
+const S_NOTE_SAVE_KEY = "michi_student_notes_v1";
+const S_REVIEW_KEY = "michi_student_review_queue_v1";
 
-const SUBJECT_META = {
-  math:     { label: '数学・算数', paper: 'ruled7',   inputMode: 'keypad' },
-  japanese: { label: '国語',       paper: 'genkou',   inputMode: 'choice_text' },
-  science:  { label: '理科',       paper: 'grid5',    inputMode: 'choice_text' },
-  social:   { label: '社会',       paper: 'grid5',    inputMode: 'choice_text' },
-  english:  { label: '英語',       paper: 'ruled4',   inputMode: 'choice_text' }
-};
-
-const GRADES = ['小1','小2','小3','小4','小5','小6','中1','中2','中3'];
-const CURRICULUM = {
-  math: {
-    'たし算・ひき算': () => { const a=Math.floor(Math.random()*20)+1, b=Math.floor(Math.random()*15)+1; return { type:'keypad', q:`${a} + ${b} = ?`, a:[String(a+b)], explain:`${a} + ${b} = ${a+b}` }; },
-    '一次方程式': () => { const x=Math.floor(Math.random()*9)+1, b=Math.floor(Math.random()*9)+1; return { type:'keypad', q:`2x + ${b} = ${2*x+b} のとき x は？`, a:[String(x),`x=${x}`], explain:`2x = ${2*x} なので x = ${x}` }; }
-  },
-  japanese: {
-    '文法・品詞': () => ({ type:'choice', q:'「花が 美しく 咲く」の「美しく」の品詞は？', choices:['形容詞','形容動詞','副詞','連体詞'], a:['形容詞'], explain:'言い切りが「美しい」になる形容詞。' }),
-    '漢字・ことわざ': () => ({ type:'text', q:'「石の上にも三年」の「年」の読み方は？', a:['ねん'], explain:'石の上にも三年（いしのうえにもさんねん）。' })
-  },
-  science: {
-    '光の性質': () => ({ type:'hybrid', q:'鏡で光が反射するとき、入射角と反射角の関係は？', choices:['入射角＝反射角','入射角＞反射角','入射角＜反射角','常に90°'], a:['入射角＝反射角','等しい'], explain:'反射の法則により入射角と反射角は等しい。' }),
-    '植物のつくり': () => ({ type:'choice', q:'葉緑体があり、光合成が主に行われる部分は？', choices:['葉','根','茎','花びら'], a:['葉'], explain:'葉の細胞にある葉緑体で光合成が行われる。' })
-  },
-  social: {
-    '地理・日本の地域': () => ({ type:'text', q:'九州地方で最も人口が多い県はどこ？', a:['福岡県','福岡'], explain:'福岡県は九州・沖縄地方で最大の人口。' }),
-    '歴史・時代': () => ({ type:'choice', q:'源頼朝が鎌倉幕府を開いたとされる年は？', choices:['1185年','1192年','1603年','1868年'], a:['1192年','1185年'], explain:'テストでは1192年（または1185年）として出題される。' })
-  },
-  english: {
-    '基本動詞・時制': () => ({ type:'choice', q:'"I ___ to school every day." 空欄に入る語は？', choices:['go','goes','going','went'], a:['go'], explain:'主語がIの現在形なので原型のgoを使う。' }),
-    '英単語・意味': () => ({ type:'text', q:'"library" の意味を日本語で書こう', a:['図書館','としょかん'], explain:'library は「図書館」。' })
-  }
-};
-
-let authState = { sessionStudentId:null, accounts:{} };
-let state = { name:'生徒A', room:'michi123', grade:'中1', subject:'math', unit:'', teachers:[], students:[], homeworks:[], dmTarget:{role:'teacher',name:'先生'}, dmThreads:{}, dmUnread:{}, dmPinned:[], resetCodes:[] };
+let sAuth = { sessionId: null, students: {}, resetCodes: [] };
+let sState = { studentName: "生徒A", teachers: ["先生A", "先生B"], students: ["生徒A", "生徒B"], dmTarget: { role: "teacher", name: "先生A" }, homeworks: [], dmThreads: {}, dmUnread: {}, dmPinned: [] };
 let reviewQueue = [];
-let historyStack = [];
 
 const syncLogs = [];
 const pendingOutbox = [];
-function pushSyncLog(level, text){ const time=new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); syncLogs.unshift({time,level,text}); if(syncLogs.length>20) syncLogs.pop(); renderSyncLogs(); }
-function renderSyncLogs(){ const box=document.getElementById('syncLogBox'); if(!box) return; box.innerHTML=syncLogs.length?syncLogs.map(l=>`<div class="log-row"><span>[${l.time}]</span> <strong>${l.level}</strong> ${l.text}</div>`).join(''):'<div class="status">同期ログはまだありません</div>'; }
-function dmKey(r1,n1,r2,n2){ const a=`${r1}:${n1}`, b=`${r2}:${n2}`; return a<b?`${a}__${b}`:`${b}__${a}`; }
-function peerKey(role,name){ return `${role}:${name}`; }
-async function hashPass(password,salt){ const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${salt}:${password}`)); return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+function pushSyncLog(level, text){ const time = new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); syncLogs.unshift({time, level, text}); if(syncLogs.length>20) syncLogs.pop(); renderSyncLogs(); }
+function renderSyncLogs(){ const box = document.getElementById('syncLogBox'); if(!box) return; box.innerHTML = syncLogs.length ? syncLogs.map(l=>`<div class="log-row"><span>[${l.time}]</span> <strong>${l.level}</strong> ${l.text}</div>`).join('') : '<div style="font-size:11px;color:#94a3b8;">同期ログはまだありません</div>'; }
+function mergeRoster(targetTeachers, targetStudents, incomingTeachers=[], incomingStudents=[]){ const tSet = new Set(targetTeachers); incomingTeachers.forEach(t=>{if(t)tSet.add(t);}); const sSet = new Set(targetStudents); incomingStudents.forEach(s=>{if(s)sSet.add(s);}); return { teachers: Array.from(tSet), students: Array.from(sSet) }; }
+function flushOutbox(conn, labelPrefix='再送'){ if(!conn||!conn.open||!pendingOutbox.length) return; let count=0; while(pendingOutbox.length){ conn.send(pendingOutbox.shift()); count++; } pushSyncLog(labelPrefix, `未送信キュー ${count}件を送信完了`); }
+function sendSynced(conn, payload, label=''){ if(conn&&conn.open){ conn.send(payload); pushSyncLog('送信', label || payload.type); return true; } if(payload && (payload.type==='dm'||payload.type==='homework_submit'||payload.type==='register_student')){ pendingOutbox.push(payload); pushSyncLog('待機キュー', `${label||payload.type}（残り${pendingOutbox.length}件）`); } return false; }
+
+function dmKey(r1, n1, r2, n2){ const a=`${r1}:${n1}`, b=`${r2}:${n2}`; return a<b?`${a}__${b}`:`${b}__${a}`; }
+function peerKey(role, name){ return `${role}:${name}`; }
+async function hashPass(password, salt){ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${password}`)); return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
 function randomSalt(){ return Math.random().toString(36).slice(2)+Date.now().toString(36); }
-function currentAccount(){ return authState.sessionStudentId?authState.accounts[authState.sessionStudentId]:null; }
 
-function loadAll(){
-  try{ const r=localStorage.getItem(AUTH_KEY); if(r) authState=Object.assign(authState,JSON.parse(r)); }catch(e){}
-  try{ const r=localStorage.getItem(STATE_KEY); if(r) state=Object.assign(state,JSON.parse(r)); }catch(e){}
-  try{ const r=localStorage.getItem(REVIEW_KEY); if(r) reviewQueue=JSON.parse(r)||[]; }catch(e){}
-  state.dmUnread = state.dmUnread || {};
-  state.dmPinned = Array.isArray(state.dmPinned) ? state.dmPinned : [];
-  const acc=currentAccount();
-  if(acc){ state.name=acc.name; state.room=acc.room||state.room; document.getElementById('roomInput').value=state.room||''; updateHeaderAuth(); openScreen('homeScreen',false); }
-  else{ openScreen('authScreen',false); }
-  renderSyncLogs(); updateReviewBtn(); updateHomeDmUnreadBadge();
+const S_SCREEN_TITLES = { authScreen:'ミチ塾【生徒用】ログイン', homeScreen:'ミチ塾【生徒用】メニュー', unitScreen:'📚 単元選択', homeworkScreen:'📝 課題の提出・結果', dmScreen:'💬 DM一覧', drillScreen:'🧮 計算ドリル', cameraScreen:'📓 ノートボード' };
+function showScreen(id){
+  stopBoardCamera(false); document.body.classList.remove('board-fullscreen'); document.getElementById('laserDot').style.display='none';
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
+  const me=currentStudent();
+  document.getElementById('headerTitle').textContent = id==='homeScreen' && me ? `${me.name} (${me.id})` : (S_SCREEN_TITLES[id] || 'ミチ塾');
+  document.getElementById('menuBtn').style.display = (me && id!=='homeScreen') ? 'inline-block' : 'none';
+  document.getElementById('logoutBtn').style.display = me ? 'inline-block' : 'none';
+  if(id==='homeScreen'){ updateReviewQueueUI(); updateHomeDmUnreadBadge(); renderSyncLogs(); }
+  if(id==='homeworkScreen') renderHomeworkStudent();
+  if(id==='dmScreen'){ clearStudentDmUnread(sState.dmTarget?.role, sState.dmTarget?.name); renderStudentDM(); }
+  if(id==='cameraScreen'){ updatePageUI(); updateStorageSizeLabel(); setTimeout(applyTransform,50); renderBoard(); }
 }
-function saveAuth(){ try{ localStorage.setItem(AUTH_KEY,JSON.stringify(authState)); }catch(e){} }
-function saveState(){ try{ localStorage.setItem(STATE_KEY,JSON.stringify(state)); }catch(e){} }
-function saveReviewQueue(){ try{ localStorage.setItem(REVIEW_KEY,JSON.stringify(reviewQueue)); }catch(e){} updateReviewBtn(); }
-function updateHeaderAuth(){ document.getElementById('logoutBtn').style.display=currentAccount()?'inline-block':'none'; }
-function switchAuthTab(tab){ ['login','register','reset'].forEach(k=>{ document.getElementById(`authTab${k[0].toUpperCase()+k.slice(1)}`).className=k===tab?'btn btn-blue active':'btn btn-sub'; document.getElementById(`authPane${k[0].toUpperCase()+k.slice(1)}`).style.display=k===tab?'block':'none'; }); }
+function goHome(){ showScreen('homeScreen'); }
 
-async function registerStudent(){
-  const id=document.getElementById('regId').value.trim(), name=document.getElementById('regName').value.trim()||id, pass=document.getElementById('regPass').value, room=document.getElementById('regRoom').value.trim()||'michi123';
-  if(!id||pass.length<4){ document.getElementById('authMsg').textContent='IDとパスワード（4文字以上）を入力してね'; return; }
-  if(authState.accounts[id]){ document.getElementById('authMsg').textContent='その生徒IDは登録済みです'; return; }
-  const salt=randomSalt();
-  authState.accounts[id]={id,name,room,salt,hash:await hashPass(pass,salt)};
-  saveAuth();
-  switchAuthTab('login'); document.getElementById('loginId').value=id; document.getElementById('loginRoom').value=room;
-  document.getElementById('authMsg').textContent='登録完了！ログインしてください。';
+function loadStudent(){
+  try{ const r=localStorage.getItem(S_AUTH_KEY); if(r) sAuth=Object.assign(sAuth, JSON.parse(r)); }catch(e){}
+  try{ const r=localStorage.getItem(S_DATA_KEY); if(r) sState=Object.assign(sState, JSON.parse(r)); }catch(e){}
+  try{ const r=localStorage.getItem(S_REVIEW_KEY); if(r) reviewQueue=JSON.parse(r)||[]; }catch(e){}
+  sState.dmUnread = sState.dmUnread || {};
+  sState.dmPinned = Array.isArray(sState.dmPinned) ? sState.dmPinned : [];
+  const me=currentStudent();
+  if(me){ sState.studentName=me.name; document.getElementById('roomIdInput').value=me.room||''; showScreen('homeScreen'); }
+  else{ showScreen('authScreen'); }
+  updateReviewQueueUI(); updateHomeDmUnreadBadge(); renderSyncLogs();
 }
-async function loginStudent(){
-  const id=document.getElementById('loginId').value.trim(), pass=document.getElementById('loginPass').value, room=document.getElementById('loginRoom').value.trim();
-  const acc=authState.accounts[id];
-  if(!acc||(await hashPass(pass,acc.salt))!==acc.hash){ document.getElementById('authMsg').textContent='IDまたはパスワードが違います'; return; }
-  if(room) acc.room=room;
-  authState.sessionStudentId=id; state.name=acc.name; state.room=acc.room||'michi123';
-  saveAuth(); saveState();
-  document.getElementById('roomInput').value=state.room;
-  updateHeaderAuth(); openScreen('homeScreen',false);
-}
-function logoutStudent(){ stopNoteCamera(false); authState.sessionStudentId=null; saveAuth(); updateHeaderAuth(); openScreen('authScreen',false); }
-function lookupStudentId(){ const room=document.getElementById('rstRoom').value.trim(), name=document.getElementById('rstDisplayName').value.trim(); const hits=Object.values(authState.accounts).filter(a=>(!room||a.room===room)&&(!name||a.name===name)); document.getElementById('rstIdResult').textContent=hits.length?`一致候補ID: ${hits.map(h=>`${h.id}（${h.name}）`).join(', ')}`:'見つかりませんでした'; }
-async function resetStudentPassword(){ const id=document.getElementById('rstTargetId').value.trim(), code=document.getElementById('rstCode').value.trim(), np=document.getElementById('rstNewPass').value; const acc=authState.accounts[id]; if(!acc||np.length<4){ document.getElementById('authMsg').textContent='入力を確認してね'; return; } const codeObj=(state.resetCodes||[]).find(c=>!c.used&&c.role==='student'&&c.targetId===id&&c.code===code&&Date.now()<c.expiresAt); if(!codeObj){ document.getElementById('authMsg').textContent='仮リセットコードが一致しません'; return; } codeObj.used=true; const salt=randomSalt(); acc.salt=salt; acc.hash=await hashPass(np,salt); saveAuth(); saveState(); document.getElementById('authMsg').textContent='パスワードをリセットしました'; switchAuthTab('login'); }
+function saveSAuth(){ try{ localStorage.setItem(S_AUTH_KEY, JSON.stringify(sAuth)); }catch(e){} }
+function saveSData(){ try{ localStorage.setItem(S_DATA_KEY, JSON.stringify(sState)); }catch(e){} }
+function saveReviewQueue(){ try{ localStorage.setItem(S_REVIEW_KEY, JSON.stringify(reviewQueue)); }catch(e){} updateReviewQueueUI(); }
+function currentStudent(){ return sAuth.sessionId?sAuth.students[sAuth.sessionId]:null; }
 
-const SCREEN_TITLES = { authScreen:'📘 ミチ塾【生徒用】', homeScreen:'📘 生徒ホーム', unitScreen:'📚 単元選択', drillScreen:'✏️ 学習ドリル', cameraScreen:'📓 ノートボード', hwScreen:'📝 課題提出', dmScreen:'💬 DM', logScreen:'📡 同期ログ' };
-function openScreen(id, pushHist=true){
-  if(pushHist){ const cur=document.querySelector('.screen.active'); if(cur&&cur.id!==id) historyStack.push(cur.id); }
-  document.body.classList.remove('note-fullscreen'); document.getElementById('laserDot').style.display='none';
-  Object.keys(SCREEN_TITLES).forEach(s=>document.getElementById(s).classList.toggle('active',s===id));
-  document.getElementById('headerTitle').textContent=SCREEN_TITLES[id]||'ミチ塾';
-  document.getElementById('backBtn').style.display=(currentAccount()&&id!=='homeScreen')?'inline-block':'none';
-  if(id==='homeScreen'){ renderHome(); updateHomeDmUnreadBadge(); }
-  if(id==='hwScreen') renderHomeworkStudent();
-  if(id==='dmScreen'){ clearDmUnread(state.dmTarget?.role,state.dmTarget?.name); renderDMView(); }
-  if(id==='logScreen'){ renderSyncLogs(); renderStudentResetCodes(); }
-  if(id==='cameraScreen'){ updatePageUI(); updateStorageSizeLabel(); setTimeout(applyTransform,50); renderNoteBoard(); }
-}
-function goBack(){ const prev=historyStack.pop()||'homeScreen'; openScreen(prev,false); }
+function switchSAuthTab(tab){ ['login','register','reset'].forEach(k=>{ document.getElementById(`sTab${k[0].toUpperCase()+k.slice(1)}`).className=k===tab?'btn btn-blue active':'btn btn-sub'; document.getElementById(`sPane${k[0].toUpperCase()+k.slice(1)}`).style.display=k===tab?'block':'none'; }); }
 
-function renderHome(){
-  document.getElementById('studentGreeting').textContent=`${state.name} さん（${state.grade}・${SUBJECT_META[state.subject]?.label||'数学・算数'}）`;
-  document.getElementById('studentRoomBadge').textContent=`合言葉: ${state.room||'未設定'}`;
-  const sg=document.getElementById('subjectGrid'); sg.innerHTML='';
-  Object.entries(SUBJECT_META).forEach(([key,meta])=>{
-    const b=document.createElement('button');
-    b.className=key===state.subject?'btn btn-blue active':'btn btn-sub';
-    b.textContent=meta.label;
-    b.onclick=()=>{ state.subject=key; saveState(); renderHome(); };
-    sg.appendChild(b);
+async function registerStudent(){ const id=document.getElementById('sRegId').value.trim(), name=document.getElementById('sRegName').value.trim()||id, pass=document.getElementById('sRegPass').value, room=document.getElementById('sRegRoom').value.trim()||'michi123'; if(!id||pass.length<4){ document.getElementById('sAuthMsg').textContent='IDとパスワード（4文字以上）を入力してね'; return; } const salt=randomSalt(); sAuth.students[id]={id,name,room,salt,hash:await hashPass(pass,salt)}; if(!sState.students.includes(name)) sState.students.push(name); saveSAuth(); saveSData(); document.getElementById('sAuthMsg').textContent='登録完了！ログインしてね。'; switchSAuthTab('login'); document.getElementById('sLoginId').value=id; document.getElementById('sLoginRoom').value=room; }
+async function loginStudent(){ const id=document.getElementById('sLoginId').value.trim(), pass=document.getElementById('sLoginPass').value, room=document.getElementById('sLoginRoom').value.trim(); const st=sAuth.students[id]; if(!st||(await hashPass(pass,st.salt))!==st.hash){ document.getElementById('sAuthMsg').textContent='IDまたはパスワードが一致しません'; return; } if(room) st.room=room; sAuth.sessionId=id; sState.studentName=st.name; saveSAuth(); saveSData(); document.getElementById('roomIdInput').value=st.room||''; showScreen('homeScreen'); }
+function logoutStudent(){ stopBoardCamera(false); sAuth.sessionId=null; saveSAuth(); showScreen('authScreen'); }
+function lookupStudentId(){ const room=document.getElementById('sRstRoom').value.trim(), name=document.getElementById('sRstName').value.trim(); const hits=Object.values(sAuth.students).filter(s=>(!room||s.room===room)&&(!name||s.name===name)); document.getElementById('sRstIdOut').textContent=hits.length?`一致候補ID: ${hits.map(h=>h.id).join(', ')}`:'見つかりませんでした'; }
+async function resetStudentPassword(){ const id=document.getElementById('sRstId').value.trim(), code=document.getElementById('sRstCode').value.trim(), np=document.getElementById('sRstPass').value; const st=sAuth.students[id]; if(!st||np.length<4){ document.getElementById('sAuthMsg').textContent='IDと新パスワードを確認してね'; return; } const cObj=sAuth.resetCodes.find(c=>!c.used&&c.role==='student'&&c.targetId===id&&c.code===code&&Date.now()<c.expiresAt); if(!cObj){ document.getElementById('sAuthMsg').textContent='仮リセットコードが一致しません'; return; } cObj.used=true; const salt=randomSalt(); st.salt=salt; st.hash=await hashPass(np,salt); saveSAuth(); document.getElementById('sAuthMsg').textContent='パスワードを再設定しました！'; switchSAuthTab('login'); }
+
+function openHomeworkScreen(){ showScreen('homeworkScreen'); }
+function openDMScreen(){ showScreen('dmScreen'); }
+
+/* DM 未読バッジ・ピン留め固定表示（生徒用） */
+function totalStudentDmUnread(){ return Object.values(sState.dmUnread||{}).reduce((sum,n)=>sum+(Number(n)||0),0); }
+function updateHomeDmUnreadBadge(){
+  const total=totalStudentDmUnread();
+  const badge=document.getElementById('homeDmUnread');
+  if(!badge) return;
+  if(total>0){ badge.textContent=String(total); badge.style.display='inline-block'; }
+  else{ badge.style.display='none'; }
+}
+function clearStudentDmUnread(role, name){
+  if(!role||!name) return;
+  const k=peerKey(role,name);
+  if(sState.dmUnread && sState.dmUnread[k]){ delete sState.dmUnread[k]; saveSData(); }
+  updateHomeDmUnreadBadge();
+}
+function markAllStudentDmRead(){ sState.dmUnread={}; saveSData(); updateHomeDmUnreadBadge(); renderStudentDM(); }
+function isStudentPinnedPeer(role, name){ return (sState.dmPinned||[]).includes(peerKey(role,name)); }
+function toggleStudentPinPeer(role, name){
+  const k=peerKey(role,name);
+  const pins=new Set(sState.dmPinned||[]);
+  if(pins.has(k)) pins.delete(k); else pins.add(k);
+  sState.dmPinned=Array.from(pins);
+  saveSData(); renderStudentDM();
+}
+function renderStudentChipHtml(role, name, labelPrefix=''){
+  const k=peerKey(role,name);
+  const unread=Number((sState.dmUnread||{})[k]||0);
+  const pinned=isStudentPinnedPeer(role,name);
+  const active=sState.dmTarget.role===role&&sState.dmTarget.name===name;
+  const safeName=name.replace(/'/g,"\\'");
+  return `<div class="dm-chip-wrap ${pinned?'pinned':''}">
+    <button class="dm-chip ${active?'active':''}" onclick="selectStudentDmTarget('${role}','${safeName}')">${labelPrefix}${name}${unread>0?` <span class="unread-badge">${unread}</span>`:''}</button>
+    <button class="dm-pin-btn ${pinned?'pinned':''}" title="ピン留め" onclick="toggleStudentPinPeer('${role}','${safeName}')">📌</button>
+  </div>`;
+}
+function selectStudentDmTarget(role,name){
+  sState.dmTarget={role,name};
+  clearStudentDmUnread(role,name);
+  saveSData(); renderStudentDM();
+}
+function renderStudentDM(){
+  const tList=sState.teachers||[], sList=sState.students||[];
+  const totalUnread=totalStudentDmUnread();
+  document.getElementById('dmHeaderCount').innerHTML=`💬 DM（先生${tList.length}・生徒${sList.length}）${totalUnread>0?` <span class="unread-badge">未読 ${totalUnread}</span>`:''}`;
+  document.getElementById('dmActiveName').textContent=sState.dmTarget.name||'未選択';
+
+  const pinnedEntries=[];
+  (sState.dmPinned||[]).forEach(k=>{
+    const [role,...rest]=k.split(':');
+    const name=rest.join(':');
+    if(!name) return;
+    if(role==='teacher'&&tList.includes(name)) pinnedEntries.push({role:'teacher',name});
+    if(role==='student'&&sList.includes(name)) pinnedEntries.push({role:'student',name});
   });
-  const gg=document.getElementById('gradeGrid'); gg.innerHTML='';
-  GRADES.forEach(g=>{
-    const b=document.createElement('button');
-    b.className=g===state.grade?'btn btn-blue':'btn btn-sub';
-    b.textContent=g;
-    b.onclick=()=>{ state.grade=g; saveState(); openUnitScreen(); };
-    gg.appendChild(b);
-  });
-  updateReviewBtn();
+  document.getElementById('sDmPinnedBar').innerHTML=pinnedEntries.length
+    ? pinnedEntries.map(p=>renderStudentChipHtml(p.role,p.name,p.role==='teacher'?'[先] ':'[生] ')).join('')
+    : '<span style="font-size:11px;color:#64748b;">📌 ボタンで重要な相手をここに固定できます</span>';
+
+  document.getElementById('sDmTeacherChips').innerHTML=tList.map(t=>renderStudentChipHtml('teacher',t)).join('');
+  document.getElementById('sDmStudentChips').innerHTML=sList.map(s=>renderStudentChipHtml('student',s)).join('');
+  updateHomeDmUnreadBadge();
+
+  const me=sState.studentName||'生徒A';
+  const msgs=sState.dmTarget.name?(sState.dmThreads[dmKey('student',me,sState.dmTarget.role,sState.dmTarget.name)]||[]):[];
+  const box=document.getElementById('studentDmList');
+  box.innerHTML=msgs.length?msgs.map(m=>`<div class="dm-msg ${m.fromRole==='student'&&m.fromName===me?'dm-me':'dm-other'}"><div><strong>${m.fromName}</strong> <span style="font-size:10px;color:#64748b;">${m.time}</span></div><div>${m.text}</div></div>`).join(''):'<div style="font-size:12px;color:#64748b;">まだDMはありません</div>';
+  box.scrollTop=box.scrollHeight;
 }
-function openUnitScreen(){
-  const meta=SUBJECT_META[state.subject]||SUBJECT_META.math;
-  document.getElementById('unitTitle').textContent=`${state.grade} / ${meta.label} — 単元選択`;
-  const ug=document.getElementById('unitGrid'); ug.innerHTML='';
-  const units=Object.keys(CURRICULUM[state.subject]||CURRICULUM.math);
-  units.forEach(u=>{
-    const b=document.createElement('button'); b.className='btn btn-sub'; b.textContent=u;
-    b.onclick=()=>startDrill(state.subject,u,false);
-    ug.appendChild(b);
-  });
-  openScreen('unitScreen');
+function sendStudentDM(){
+  const inp=document.getElementById('studentDmInput'); const text=inp.value.trim(); if(!text)return;
+  const me=sState.studentName||'生徒A';
+  const msg={fromRole:'student',fromName:me,toRole:sState.dmTarget.role,toName:sState.dmTarget.name,text,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})};
+  const k=dmKey('student',me,sState.dmTarget.role,sState.dmTarget.name);
+  sState.dmThreads[k]=sState.dmThreads[k]||[]; sState.dmThreads[k].push(msg);
+  inp.value=''; saveSData(); renderStudentDM();
+  sendSynced(teacherConn,{type:'dm',msg},`DM→${msg.toName}`);
 }
 
-/* ドリル（5教科UI切替＋復習キュー） */
-let reviewMode=false, drillSubject='math', drillUnit='', drillLimit=10, drillIndex=0, drillCorrect=0, drillDeck=[], curQ=null, drillAnswered=false, drillFinished=false, uIn='', selectedChoice='';
-function updateReviewBtn(){ const el=document.getElementById('reviewBtn'); if(el) el.textContent=`🔁 復習キュー (${reviewQueue.length})`; }
-function setSubjectDrillUI(subj){
-  const isMath=subj==='math';
-  document.getElementById('mathKeypadBox').style.display=isMath?'grid':'none';
-  document.getElementById('nonMathInputBox').style.display=isMath?'none':'block';
-  document.getElementById('userInputDisplay').style.display=isMath?'flex':'none';
+function renderHomeworkStudent(){
+  const me=sState.studentName||'生徒A'; const mine=(sState.homeworks||[]).filter(h=>h.target==='ALL'||h.target===me);
+  const box=document.getElementById('studentHwList'); if(!mine.length){box.innerHTML='<div style="font-size:12px;color:#64748b;">課題はありません</div>';return;}
+  box.innerHTML=mine.map(hw=>{ const sub=hw.submissions&&hw.submissions[me], g=sub&&sub.grade; const isRetry=!!(g&&g.rank==='再提出'); return `<div class="hw-item"><div><strong>${hw.title}</strong> (${hw.teacherName||'先生A'}) ${isRetry?'<span style="background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:bold;">要再提出</span>':''}</div>${hw.desc?`<div>${hw.desc}</div>`:''}<textarea class="in" id="st_${hw.id}" placeholder="解答メモ">${sub?(sub.text||''):''}</textarea><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-blue" onclick="submitHomework('${hw.id}','none')">${isRetry?'再提出する':'解答を提出'}</button><button class="btn btn-green" onclick="submitHomework('${hw.id}','current')">📓 今の頁付きで${isRetry?'再提出':'提出'}</button><button class="btn btn-warn" onclick="submitHomework('${hw.id}','merged')">📚 まとめ画像付きで${isRetry?'再提出':'提出'}</button></div>${g?`<div class="grade-box ${isRetry?'grade-retry':''}"><strong>採点結果：${g.rank} ${g.score?`(${g.score})`:''}</strong><br>${g.comment||''}</div>`:''}</div>`; }).join('');
 }
-function startDrill(subj, unit, isReview){
-  reviewMode=!!isReview; drillSubject=subj||'math'; drillUnit=unit||'復習';
-  drillLimit=reviewMode?0:Number(document.getElementById('drillCountSelect')?.value||10);
-  drillIndex=0; drillCorrect=0; drillFinished=false;
-  drillDeck=reviewMode?reviewQueue.slice():[];
-  openScreen('drillScreen');
-  nextQuestion();
+function submitHomework(hwId,attachMode='none'){
+  const me=sState.studentName||'生徒A'; const hw=sState.homeworks.find(h=>h.id===hwId); if(!hw)return;
+  let attachImg=null;
+  if(attachMode==='current'){ renderBoard(); attachImg=boardCanvas.toDataURL('image/jpeg',0.65); }
+  else if(attachMode==='merged'){ mergeAllPagesNote(false); attachImg=mergedDataUrl; }
+  const submission={text:document.getElementById(`st_${hwId}`)?.value.trim()||'',img:attachImg,submittedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};
+  hw.submissions=hw.submissions||{}; hw.submissions[me]=submission; saveSData(); renderHomeworkStudent();
+  sendSynced(teacherConn,{type:'homework_submit',hwId,studentName:me,submission},`課題提出:${hw.title}${attachMode==='merged'?'(まとめ画像)':''}`);
+  alert(attachMode==='merged'?`全${pages.length}ページのまとめ画像付きで提出しました！`:'提出しました！');
 }
-function startReviewMode(){ if(!reviewQueue.length){ alert('復習キューは空です！'); return; } startDrill(reviewQueue[0].subject||'math','復習キュー',true); }
-function nextQuestion(){
-  drillAnswered=false;
-  document.getElementById('nextQBtn').style.display='none';
-  document.getElementById('resultText').textContent='';
-  document.getElementById('explainBox').style.display='none';
-  if(reviewMode){
-    if(drillIndex>=drillDeck.length){ drillFinished=true; document.getElementById('questionText').textContent=`復習完了！ ${drillCorrect}/${drillDeck.length} 問正解`; setSubjectDrillUI('math'); return; }
-    const item=drillDeck[drillIndex++];
-    curQ={ id:item.id, subject:item.subject||'math', u:item.u||'復習', q:item.q, a:item.a, choices:item.choices||[], explain:item.explain||'' };
-  } else {
-    if(drillLimit>0 && drillIndex>=drillLimit){ drillFinished=true; document.getElementById('questionText').textContent=`おつかれさま！ ${drillCorrect}/${drillLimit} 問正解`; setSubjectDrillUI('math'); return; }
-    const gen=(CURRICULUM[drillSubject]&&CURRICULUM[drillSubject][drillUnit])||CURRICULUM.math['たし算・ひき算'];
-    const raw=gen();
-    curQ={ id:`${drillSubject}_${drillUnit}_${Date.now()}_${drillIndex}`, subject:drillSubject, u:drillUnit, ...raw };
-    drillIndex++;
-  }
-  drillSubject=curQ.subject||'math';
-  setSubjectDrillUI(drillSubject);
-  document.getElementById('drillMeta').textContent=`${state.grade}・${SUBJECT_META[drillSubject]?.label||'数学'}・${curQ.u}`;
-  document.getElementById('drillScore').textContent=`${drillCorrect}/${drillIndex}`;
-  document.getElementById('questionText').textContent=curQ.q;
-  uIn=''; selectedChoice='';
-  const disp=document.querySelector('#userInputDisplay span'); if(disp) disp.textContent='';
-  const cg=document.getElementById('choiceGrid'), ti=document.getElementById('textAnswerInput');
-  if(ti) ti.value='';
-  if(Array.isArray(curQ.choices)&&curQ.choices.length){
-    cg.style.display='grid';
-    cg.innerHTML=curQ.choices.map(ch=>`<button type="button" class="btn btn-sub" data-c="${ch}" onclick="selectChoice('${ch.replace(/'/g,"\\'")}')">${ch}</button>`).join('');
-  } else { cg.style.display='none'; cg.innerHTML=''; }
+
+/* ドリル（小1〜小6・中1〜中3・高1〜高3）＋復習キュー */
+const randInt=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;};
+const fracStr=(n,d)=>{if(d<0){n=-n;d=-d;}const g=gcd(n,d);n/=g;d/=g;return d===1?`${n}`:`${n}/${d}`;};
+const DRILLS={
+  "小1":{"10までのたし算・ひき算":()=>{if(randInt(0,1)){const a=randInt(1,9),b=randInt(1,10-a);return{q:`${a} + ${b}`,a:[`${a+b}`]};}const a=randInt(2,10),b=randInt(1,a-1);return{q:`${a} - ${b}`,a:[`${a-b}`]};},"20までのくりあがり・くりさがり":()=>{if(randInt(0,1)){const a=randInt(6,9),b=randInt(11-a,9);return{q:`${a} + ${b}`,a:[`${a+b}`]};}const a=randInt(11,18),b=randInt(a-9,9);return{q:`${a} - ${b}`,a:[`${a-b}`]};}},
+  "小2":{"2桁のたし算・ひき算":()=>{if(randInt(0,1)){const a=randInt(12,68),b=randInt(11,29);return{q:`${a} + ${b}`,a:[`${a+b}`]};}const a=randInt(35,95),b=randInt(12,a-10);return{q:`${a} - ${b}`,a:[`${a-b}`]};},"かけ算九九":()=>{const a=randInt(2,9),b=randInt(2,9);return{q:`${a} × ${b}`,a:[`${a*b}`]};}},
+  "小3":{"3桁のたし算・ひき算":()=>{if(randInt(0,1)){const a=randInt(120,650),b=randInt(110,320);return{q:`${a} + ${b}`,a:[`${a+b}`]};}const a=randInt(400,900),b=randInt(120,a-100);return{q:`${a} - ${b}`,a:[`${a-b}`]};},"わり算（あまりのある計算）":()=>{const d=randInt(3,9),q=randInt(2,9),r=randInt(1,d-1);return{q:`${d*q+r} ÷ ${d}`,a:[`${q}あまり${r}`,`${q},${r}`]};},"かけ算の筆算":()=>{const a=randInt(12,48),b=randInt(3,9);return{q:`${a} × ${b}`,a:[`${a*b}`]};}},
+  "小4":{"大きい数の計算":()=>{const a=randInt(2,9)*10000,b=randInt(1,5)*10000;return{q:`${a} + ${b}`,a:[`${a+b}`]};},"小数のたし算・ひき算":()=>{const a=(randInt(12,65)/10).toFixed(1),b=(randInt(5,32)/10).toFixed(1);return{q:`${a} + ${b}`,a:[`${(Number(a)+Number(b)).toFixed(1)}`,`${Number((Number(a)+Number(b)).toFixed(1))}`]};},"わり算の筆算":()=>{const d=randInt(2,9),q=randInt(12,45);return{q:`${d*q} ÷ ${d}`,a:[`${q}`]};},"分数のたし算・ひき算":()=>{const d=randInt(4,9),a=randInt(1,d-2),b=randInt(1,d-a-1);return{q:`${a}/${d} + ${b}/${d}`,a:[fracStr(a+b,d)]};}},
+  "小5":{"小数のかけ算・わり算":()=>{const a=(randInt(12,45)/10).toFixed(1),b=randInt(2,6);return{q:`${a} × ${b}`,a:[`${(Number(a)*b).toFixed(1)}`,`${Number((Number(a)*b).toFixed(1))}`]};},"分数のたし算・ひき算（通分）":()=>{const a=randInt(1,3),b=randInt(1,3);return{q:`${a}/2 + ${b}/3`,a:[fracStr(3*a+2*b,6)]};},"平均・単位量あたり":()=>{const total=randInt(6,12)*50,n=5;return{q:`${total}円を${n}人で均等にわけると1人分`,a:[`${total/n}`]};},"割合・百分率":()=>{const base=randInt(2,6)*10,rate=randInt(2,8)*10;return{q:`${base}の${rate}%は？`,a:[`${base*rate/100}`]};}},
+  "小6":{"分数のかけ算":()=>{const a=randInt(1,4),b=randInt(2,5),c=randInt(1,3),d=randInt(2,5);return{q:`${a}/${b} × ${c}/${d}`,a:[fracStr(a*c,b*d)]};},"分数のかけ算・わり算":()=>{const a=randInt(2,6),b=randInt(3,7),c=randInt(1,3),d=randInt(2,5);return{q:`${a}/${b} ÷ ${c}/${d}`,a:[fracStr(a*d,b*c)]};},"比と比の値":()=>{const a=randInt(2,6)*2,b=randInt(2,6)*2;const g=gcd(a,b);return{q:`${a}:${b} を簡単にして`,a:[`${a/g}:${b/g}`]};},"文字と式（xを使った計算）":()=>{const x=randInt(2,9),a=randInt(2,5),b=randInt(1,10);return{q:`${a}x + ${b} で x = ${x} のとき`,a:[`${a*x+b}`]};}},
+  "中1":{"正負の計算":()=>{const a=randInt(-15,15),b=randInt(-15,15);return{q:`(${a}) + (${b})`,a:[`${a+b}`]};},"文字式の計算":()=>{const a=randInt(2,7),b=randInt(1,6),c=randInt(1,5);return{q:`${a}x + ${b} + ${c}x`,a:[`${a+c}x+${b}`]};},"一次方程式":()=>{const x=randInt(-9,9),a=randInt(2,6),b=randInt(-8,8);const rhs=a*x+b;return{q:`${a}x ${b>=0?'+ '+b:'- '+Math.abs(b)} = ${rhs}`,a:[`${x}`,`x=${x}`]};},"比例と反比例の式":()=>{const a=randInt(2,8),x=randInt(2,6);return{q:`y = ${a}x で x = ${x} のとき y`,a:[`${a*x}`]};}},
+  "中2":{"式の計算（多項式）":()=>{const a=randInt(2,6),b=randInt(1,5),c=randInt(1,5);return{q:`(${a}x + ${b}y) + (${c}x - ${b}y)`,a:[`${a+c}x`]};},"連立方程式":()=>{const x=randInt(-5,5),y=randInt(-5,5);return{q:`x + y = ${x+y}, x - y = ${x-y}`,a:[`x=${x},y=${y}`,`(${x},${y})`]};},"一次関数・変化の割合":()=>{const a=randInt(-5,5)||2,x1=randInt(1,4),x2=x1+randInt(2,5);return{q:`y = ${a}x + 3 で xが${x1}から${x2}へ増加`,a:[`${a}`]};}},
+  "中3":{"展開・因数分解":()=>{const a=randInt(1,6),b=randInt(1,6);return{q:`(x+${a})(x+${b}) を展開`,a:[`x²+${a+b}x+${a*b}`,`x^2+${a+b}x+${a*b}`]};},"平方根の計算":()=>{const k=randInt(2,6);return{q:`√${k*k}`,a:[`${k}`]};},"二次方程式":()=>{const r=randInt(1,7);return{q:`x² = ${r*r}`,a:[`±${r}`,`${r},-${r}`,`x=±${r}`]};},"二次関数の式":()=>{const a=randInt(1,4),x=randInt(2,5);return{q:`y = ${a}x² で x = ${x} のとき y = ?`,a:[`${a*x*x}`]};}},
+  "高1":{"数と式（展開・因数分解）":()=>{const a=randInt(1,4);return{q:`(x+${a})² を展開`,a:[`x²+${2*a}x+${a*a}`,`x^2+${2*a}x+${a*a}`]};},"二次方程式・不等式":()=>{const a=randInt(1,5),b=randInt(a+1,a+6);return{q:`(x-${a})(x-${b}) = 0`,a:[`x=${a},${b}`,`${a},${b}`]};},"三角比":()=>{const tbl=[['30°','1/2'],['45°','1/√2'],['60°','√3/2']];const [deg,val]=tbl[randInt(0,2)];return{q:`sin ${deg}`,a:[val]};}},
+  "高2":{"指数・対数":()=>{const b=randInt(2,5),e=randInt(2,4);return{q:`log_${b}(${b**e})`,a:[`${e}`]};},"微分法":()=>{const a=randInt(2,5),n=randInt(2,4);return{q:`(${a}x^${n})'`,a:[`${a*n}x^${n-1}`,`${a*n}x²`,`${a*n}x³`]};},"積分法":()=>{const a=randInt(1,4)*2;return{q:`∫ ${a}x dx`,a:[`${a/2}x²+c`,`${a/2}x^2+c`,`${a/2}x²`]};},"複素数計算":()=>{const a=randInt(1,5),b=randInt(1,5);return{q:`(${a}+${b}i) + (${a}-${b}i)`,a:[`${2*a}`]};}},
+  "高3":{"数列・和":()=>{const a1=randInt(1,5),d=randInt(2,4),n=randInt(4,7);const sum=n*(2*a1+(n-1)*d)/2;return{q:`初項${a1},公差${d}の等差数列の第${n}項までの和`,a:[`${sum}`]};},"ベクトル・内積":()=>{const ax=randInt(1,4),ay=randInt(1,4),bx=randInt(1,4),by=randInt(1,4);return{q:`(${ax},${ay})・(${bx},${by})`,a:[`${ax*bx+ay*by}`]};},"微積分の計算（応用）":()=>{const n=randInt(2,4);return{q:`(x^${n+1})'`,a:[`${n+1}x^${n}`,`${n+1}x²`,`${n+1}x³`,`${n+1}x⁴`]};}}
+};
+const ELEM_GRADES=["小1","小2","小3","小4","小5","小6"];
+const JHS_GRADES=["中1","中2","中3"];
+let curQ=null,uIn='',drillLimit=10,drillIndex=0,drillCorrect=0,drillAnswered=false,drillFinished=false,reviewMode=false,reviewDeck=[];
+
+function updateReviewQueueUI(){ const n=reviewQueue.length; const hBtn=document.getElementById('homeReviewBtn'); const dBtn=document.getElementById('drillReviewBtn'); if(hBtn) hBtn.textContent=`🔁 復習キュー (${n})`; if(dBtn) dBtn.textContent=`🔁 復習 (${n})`; }
+function openReviewQueue(){ if(!reviewQueue.length){ alert('復習キューは空です！間違えた問題が自動で入ります。'); return; } reviewMode=true; reviewDeck=reviewQueue.slice(); drillIndex=0; drillCorrect=0; drillFinished=false; document.getElementById('retrySetBtn').style.display='none'; document.getElementById('nextQBtn').style.display='none'; showScreen('drillScreen'); goNextQuestion(); }
+function setDrillLimit(val, restart=false){ drillLimit=Number(val); if(Number.isNaN(drillLimit)) drillLimit=10; document.getElementById('unitCountSelect').value=String(drillLimit); document.getElementById('drillCountSelect').value=String(drillLimit); if(restart) restartDrillSet(); }
+function updateDrillMeta(){ if(reviewMode){ document.getElementById('drillProgress').textContent=`復習 ${drillIndex} / ${reviewDeck.length}問`; document.getElementById('drillScore').textContent=`残キュー: ${reviewQueue.length}`; return; } const prog=drillLimit>0?`${drillIndex} / ${drillLimit}問`:`${drillIndex}問目（無制限）`; document.getElementById('drillProgress').textContent=prog; document.getElementById('drillScore').textContent=`正解: ${drillCorrect}`; }
+function applyGradeTheme(lv){ document.body.className=ELEM_GRADES.includes(lv)?'theme-elem':JHS_GRADES.includes(lv)?'theme-jhs':'theme-hs'; }
+function openUnitScreen(lv){ const grade=DRILLS[lv]?lv:'小1'; applyGradeTheme(grade); document.getElementById('unitScreenTitle').textContent=`📚 ${grade} の単元を選択`; const units=Object.keys(DRILLS[grade]); document.getElementById('unitCardList').innerHTML=units.map(u=>`<button class="unit-btn" onclick="startDrill('${grade}','${u.replace(/'/g,"\\'")}')"><span>${u}</span><span>▶</span></button>`).join(''); showScreen('unitScreen'); }
+function normalizeMathInput(str){ return String(str||'').replace(/[Ａ-Ｚａ-ｚ０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).replace(/（/g,'(').replace(/）/g,')').replace(/＝/g,'=').replace(/[−ー―]/g,'-').replace(/／/g,'/').replace(/＋/g,'+').replace(/，/g,',').replace(/\s+/g,'').toLowerCase(); }
+function startDrill(lv,unitName=''){ reviewMode=false; const grade=DRILLS[lv]?lv:'小1'; applyGradeTheme(grade); const l=document.getElementById('levelSelect');l.innerHTML=''; Object.keys(DRILLS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;l.appendChild(o);}); l.value=grade; updateUnits(unitName); showScreen('drillScreen'); }
+function updateUnits(preferredUnit=''){ const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect'); const units=Object.keys(DRILLS[lv]); u.innerHTML=''; units.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;u.appendChild(o);}); if(preferredUnit && units.includes(preferredUnit)) u.value=preferredUnit; restartDrillSet(); }
+function restartDrillSet(){ reviewMode=false; drillIndex=0; drillCorrect=0; drillFinished=false; document.getElementById('retrySetBtn').style.display='none'; document.getElementById('nextQBtn').style.display='none'; goNextQuestion(); }
+function goNextQuestion(){
+  if(reviewMode){ if(drillIndex>=reviewDeck.length){ drillFinished=true; document.getElementById('questionText').textContent=`復習完了！ 残りキュー: ${reviewQueue.length}問`; document.getElementById('userInputDisplay').textContent=`今回正解: ${drillCorrect} / ${reviewDeck.length}`; document.getElementById('resultText').textContent='間違えた問題が残っている場合はもう一度「復習キュー」を押してね'; document.getElementById('nextQBtn').style.display='none'; document.getElementById('retrySetBtn').style.display='block'; document.getElementById('retrySetBtn').textContent='残りを復習 ↺'; document.getElementById('retrySetBtn').onclick=openReviewQueue; updateDrillMeta(); return; } const item=reviewDeck[drillIndex++]; curQ={lv:item.lv,u:item.u,q:item.q,a:item.a,id:item.id}; drillAnswered=false; drillFinished=false; uIn=''; document.getElementById('questionText').textContent=`[${item.lv}・${item.u}] ${item.q}`; document.getElementById('userInputDisplay').textContent=''; document.getElementById('resultText').textContent=''; document.getElementById('nextQBtn').style.display='none'; document.getElementById('retrySetBtn').style.display='none'; updateDrillMeta(); return; }
+  if(drillLimit>0 && drillIndex>=drillLimit){ drillFinished=true; document.getElementById('questionText').textContent=`お疲れさま！ ${drillLimit}問中 ${drillCorrect}問 正解`; document.getElementById('userInputDisplay').textContent=`正答率: ${Math.round((drillCorrect/drillLimit)*100)}%`; document.getElementById('resultText').textContent='「もう一度挑戦」で新しい問題に取り組めるよ'; document.getElementById('nextQBtn').style.display='none'; document.getElementById('retrySetBtn').style.display='block'; document.getElementById('retrySetBtn').textContent='もう一度挑戦 ↺'; document.getElementById('retrySetBtn').onclick=restartDrillSet; updateDrillMeta(); return; }
+  const lv=document.getElementById('levelSelect').value,u=document.getElementById('unitSelect').value; const gen=DRILLS[lv][u](); curQ={lv,u,q:gen.q,a:gen.a,id:`${lv}|${u}|${gen.q}`}; drillIndex++; drillAnswered=false; drillFinished=false; uIn=''; document.getElementById('questionText').textContent=curQ.q; document.getElementById('userInputDisplay').textContent=''; document.getElementById('resultText').textContent=''; document.getElementById('nextQBtn').style.display='none'; document.getElementById('retrySetBtn').style.display='none'; updateDrillMeta();
 }
-function selectChoice(val){ if(drillFinished||drillAnswered) return; selectedChoice=val; document.getElementById('textAnswerInput').value=val; document.querySelectorAll('#choiceGrid button').forEach(b=>{ const act=b.dataset.c===val; b.className=act?'btn btn-blue active':'btn btn-sub'; }); }
-function pressKey(k){ if(drillFinished||drillAnswered) return; uIn+=k; const disp=document.querySelector('#userInputDisplay span'); if(disp) disp.textContent=uIn; }
-function backspace(){ if(drillFinished||drillAnswered) return; uIn=uIn.slice(0,-1); const disp=document.querySelector('#userInputDisplay span'); if(disp) disp.textContent=uIn; }
-function normalizeAns(s,subj){ const b=String(s||'').replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\s+/g,'').trim(); return subj==='english'?b.replace(/[.。!?！？]+$/g,'').toLowerCase():b.toLowerCase(); }
+function pressKey(c){if(drillFinished||drillAnswered)return;uIn+=c;document.getElementById('userInputDisplay').textContent=uIn;}
+function backspace(){if(drillFinished||drillAnswered)return;uIn=uIn.slice(0,-1);document.getElementById('userInputDisplay').textContent=uIn;}
 function checkAnswer(){
-  if(!curQ||drillFinished||drillAnswered) return;
-  const raw=drillSubject==='math'?uIn:(document.getElementById('textAnswerInput').value||selectedChoice);
-  const expected=Array.isArray(curQ.a)?curQ.a:[curQ.a];
-  const ok=expected.some(ans=>normalizeAns(ans,drillSubject)===normalizeAns(raw,drillSubject));
-  drillAnswered=true;
-  if(ok){
-    drillCorrect++;
-    reviewQueue=reviewQueue.filter(r=>r.id!==curQ.id); saveReviewQueue();
-    document.getElementById('resultText').textContent=reviewMode?'⭕ 正解！復習キューから外しました':'⭕ 正解！';
-  } else {
-    if(!reviewQueue.some(r=>r.id===curQ.id)){
-      reviewQueue.unshift({id:curQ.id,subject:drillSubject,u:curQ.u,q:curQ.q,a:curQ.a,choices:curQ.choices||[],explain:curQ.explain||''});
-      saveReviewQueue();
-    }
-    document.getElementById('resultText').textContent=`❌ 答え：${expected.join(' / ')}（復習キューに追加）`;
-  }
-  if(drillSubject!=='math'&&curQ.explain){ const eb=document.getElementById('explainBox'); eb.textContent=`解説：${curQ.explain}`; eb.style.display='block'; }
-  document.getElementById('drillScore').textContent=`${drillCorrect}/${drillIndex}`;
-  const isLast=reviewMode?(drillIndex>=drillDeck.length):(drillLimit>0&&drillIndex>=drillLimit);
-  const nb=document.getElementById('nextQBtn'); nb.textContent=isLast?'結果を見る ▶':'次の問題へ ▶'; nb.style.display='block';
+  if(!curQ||drillFinished||drillAnswered)return; const userNorm=normalizeMathInput(uIn); const expectedList=Array.isArray(curQ.a)?curQ.a:[curQ.a]; const ok=expectedList.some(ans=>normalizeMathInput(ans)===userNorm); drillAnswered=true;
+  if(ok){ drillCorrect++; reviewQueue=reviewQueue.filter(r=>r.id!==curQ.id); saveReviewQueue(); document.getElementById('resultText').textContent=reviewMode?'⭕ 正解！復習キューから外しました':'⭕ 正解！'; }
+  else{ if(!reviewQueue.some(r=>r.id===curQ.id)){ reviewQueue.unshift({id:curQ.id,lv:curQ.lv,u:curQ.u,q:curQ.q,a:curQ.a}); saveReviewQueue(); } document.getElementById('resultText').textContent=`❌ 答え：${expectedList.join(' / ')}（復習キューに追加）`; }
+  const nextBtn=document.getElementById('nextQBtn'); const isLast=reviewMode?(drillIndex>=reviewDeck.length):(drillLimit>0 && drillIndex>=drillLimit); nextBtn.textContent=isLast?'結果を見る ▶':'次の問題へ ▶'; nextBtn.style.display='block'; updateDrillMeta();
 }
-function sendDrillQuestionToNote(){
-  if(!curQ) return;
-  const paper=(SUBJECT_META[drillSubject]||SUBJECT_META.math).paper;
-  pages[pageIdx].paperStyle=paper;
-  pages[pageIdx].problemText=curQ.q;
-  pages[pageIdx].pageTitle=`${SUBJECT_META[drillSubject]?.label||''}・${curQ.u}`;
-  openScreen('cameraScreen');
-}
+function sendDrillQuestionToNote(){ if(!curQ)return; pages[pageIdx].problemText=curQ.q; if(!pages[pageIdx].pageTitle) pages[pageIdx].pageTitle=`${curQ.lv}・${curQ.u}`; saveNotesAuto(); openBoardScreen(); }
 
-/* DM 未読バッジ・ピン留め固定表示 */
-function totalDmUnread(){ return Object.values(state.dmUnread||{}).reduce((s,n)=>s+(Number(n)||0),0); }
-function updateHomeDmUnreadBadge(){ const t=totalDmUnread(); const el=document.getElementById('homeDmUnread'); if(!el) return; if(t>0){el.textContent=String(t);el.style.display='inline-block';}else el.style.display='none'; }
-function clearDmUnread(role,name){ if(!role||!name) return; const k=peerKey(role,name); if(state.dmUnread&&state.dmUnread[k]){ delete state.dmUnread[k]; saveState(); } updateHomeDmUnreadBadge(); }
-function markAllDmRead(){ state.dmUnread={}; saveState(); updateHomeDmUnreadBadge(); renderDMView(); }
-function isPinnedPeer(role,name){ return (state.dmPinned||[]).includes(peerKey(role,name)); }
-function togglePinPeer(role,name){ const k=peerKey(role,name); const s=new Set(state.dmPinned||[]); if(s.has(k)) s.delete(k); else s.add(k); state.dmPinned=Array.from(s); saveState(); renderDMView(); }
-function renderChipHtml(role,name,prefix=''){
-  const k=peerKey(role,name), unread=Number((state.dmUnread||{})[k]||0), pinned=isPinnedPeer(role,name), active=state.dmTarget.role===role&&state.dmTarget.name===name, safe=name.replace(/'/g,"\\'");
-  return `<div class="dm-chip-wrap ${pinned?'pinned':''}"><button class="dm-chip ${active?'active':''}" onclick="selectDmTarget('${role}','${safe}')">${prefix}${name}${unread>0?` <span class="unread-badge">${unread}</span>`:''}</button><button class="dm-pin-btn ${pinned?'pinned':''}" onclick="togglePinPeer('${role}','${safe}')">📌</button></div>`;
-}
-function renderDMView(){
-  const tList=state.teachers||[], sList=(state.students||[]).filter(n=>n!==state.name), total=totalDmUnread();
-  document.getElementById('dmRosterCount').innerHTML=`💬 DM（先生${tList.length}・生徒${sList.length}）${total>0?` <span class="unread-badge">未読 ${total}</span>`:''}`;
-  const pins=[];
-  (state.dmPinned||[]).forEach(k=>{ const [role,...r]=k.split(':'); const name=r.join(':'); if(!name) return; if(role==='teacher'&&tList.includes(name)) pins.push({role,name}); if(role==='student'&&sList.includes(name)) pins.push({role,name}); });
-  document.getElementById('dmPinnedBar').innerHTML=pins.length?pins.map(p=>renderChipHtml(p.role,p.name,p.role==='teacher'?'[先] ':'[生] ')).join(''):'<span class="status">📌 で相手を固定できます</span>';
-  document.getElementById('dmTeacherChips').innerHTML=tList.map(n=>renderChipHtml('teacher',n)).join('');
-  document.getElementById('dmStudentChips').innerHTML=sList.map(n=>renderChipHtml('student',n)).join('');
-  updateHomeDmUnreadBadge(); renderDM();
-}
-function selectDmTarget(role,name){ state.dmTarget={role,name}; clearDmUnread(role,name); saveState(); renderDMView(); }
-function renderDM(){ const t=state.dmTarget; document.getElementById('dmActiveTargetLabel').textContent=`${state.name} ⇄ ${t.name||'未選択'}`; const msgs=t.name?(state.dmThreads[dmKey('student',state.name,t.role,t.name)]||[]):[]; const box=document.getElementById('dmList'); box.innerHTML=msgs.length?msgs.map(m=>`<div class="dm-msg ${m.fromRole==='student'&&m.fromName===state.name?'dm-me':'dm-other'}"><div><strong>${m.fromName}</strong> <span class="status">${m.time}</span></div><div>${m.text}</div></div>`).join(''):'<div class="status">まだDMはありません</div>'; box.scrollTop=box.scrollHeight; }
-function sendDM(){ const inp=document.getElementById('dmInput'); const text=inp.value.trim(); if(!text) return; const t=state.dmTarget; const msg={fromRole:'student',fromName:state.name,toRole:t.role,toName:t.name,text,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}; const k=dmKey('student',state.name,t.role,t.name); state.dmThreads[k]=state.dmThreads[k]||[]; state.dmThreads[k].push(msg); inp.value=''; saveState(); renderDM(); sendToTeacher({type:'dm',msg},`DM→${t.name}`); }
-
-/* 課題 */
-function renderHomeworkStudent(){ const box=document.getElementById('studentHwList'); const mine=(state.homeworks||[]).filter(h=>h.target==='ALL'||h.target===state.name); if(!mine.length){ box.innerHTML='<div class="status">課題はありません</div>'; return; } box.innerHTML=mine.map(hw=>{ const sub=hw.submissions&&hw.submissions[state.name], g=sub&&sub.grade; const cls=!sub?'badge-wait':(g&&g.rank==='再提出'?'badge-retry':'badge-ok'); const txt=!sub?'未提出':(g?`採点済(${g.rank})`:'提出済'); return `<div class="hw-item"><div class="row" style="justify-content:space-between;"><strong>${hw.title}</strong><span class="${cls}">${txt}</span></div><div class="status">${hw.desc||''}</div>${g?`<div class="status" style="color:#0f172a;font-weight:bold;">先生コメント: ${g.comment||''} ${g.score?`(${g.score}点)`:''}</div>`:''}<input id="hwt_${hw.id}" value="${sub?sub.text||'':''}" placeholder="解答メモ"><button class="btn btn-blue" onclick="submitHomework('${hw.id}')">${sub?'再提出する':'提出する'}</button></div>`; }).join(''); }
-function submitHomework(hwId){ const hw=(state.homeworks||[]).find(h=>h.id===hwId); if(!hw) return; const text=document.getElementById(`hwt_${hwId}`)?.value.trim()||''; const img=noteCanvas.toDataURL('image/jpeg',0.65); const submission={text,img,submittedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}; hw.submissions=hw.submissions||{}; hw.submissions[state.name]=submission; saveState(); renderHomeworkStudent(); sendToTeacher({type:'homework_submit',hwId,studentName:state.name,submission},`課題提出:${hw.title}`); alert('提出しました！'); }
-function renderStudentResetCodes(){ const box=document.getElementById('studentResetCodeBox'); const codes=(state.resetCodes||[]).filter(c=>c.role==='student'); box.innerHTML=codes.length?codes.map(c=>`<div class="code-pill">${c.targetId} → <strong>${c.code}</strong> (${c.used?'使用済':'有効'})</div>`).join(''):'<div class="status">発行されたコードはありません</div>'; }
-
-/* ノート・用紙切替 */
+/* ノート・用紙切替（10mm罫・30行既定）・自動保存・JSON控/戻・容量表示・図形アシスト */
 const NOTE_W=1200,NOTE_H=1680,ROWS=30,TOP_MARGIN=150,ROW_H=46,PEN_SIZES={thin:3,med:5.5,thick:10},MAX_UNDO=25;
-const PAPER_STYLES={ ruled7:{label:'7mm罫',short:'7mm罫'}, genkou:{label:'原稿用紙',short:'原稿'}, tategaki:{label:'縦罫',short:'縦罫'}, grid5:{label:'方眼',short:'方眼'}, ruled4:{label:'英語4線',short:'4線'} };
-const noteCanvas=document.getElementById('noteCanvas'),zoomLayer=document.getElementById('zoomLayer'),noteStage=document.getElementById('noteStage'),laserDot=document.getElementById('laserDot');
-noteCanvas.width=NOTE_W;noteCanvas.height=NOTE_H;
-function createPage(paperStyle='ruled7'){const s=document.createElement('canvas');s.width=NOTE_W;s.height=NOTE_H;return{stroke:s,undoStack:[],pageTitle:'',paperStyle:PAPER_STYLES[paperStyle]?paperStyle:'ruled7',problemText:'',problemImg:null,problemImgSrc:''};}
-function clonePage(src){const s=document.createElement('canvas');s.width=NOTE_W;s.height=NOTE_H;s.getContext('2d').drawImage(src.stroke,0,0);const undoStack=src.undoStack.map(u=>{const uc=document.createElement('canvas');uc.width=NOTE_W;uc.height=NOTE_H;uc.getContext('2d').drawImage(u,0,0);return uc;});return{stroke:s,undoStack,pageTitle:src.pageTitle||'',paperStyle:src.paperStyle||'ruled7',problemText:src.problemText||'',problemImg:src.problemImg||null,problemImgSrc:src.problemImgSrc||''};}
+const PAPER_STYLES={
+  ruled10:{label:'10mm罫',short:'10mm罫'},
+  genkou:{label:'原稿用紙',short:'原稿'},
+  tategaki:{label:'縦罫',short:'縦罫'},
+  grid5:{label:'方眼',short:'方眼'},
+  ruled4:{label:'英語4線',short:'4線'}
+};
+const boardCanvas=document.getElementById('boardCanvas'),zoomLayer=document.getElementById('zoomLayer'),boardStage=document.getElementById('boardStage'),laserDot=document.getElementById('laserDot');
+boardCanvas.width=NOTE_W;boardCanvas.height=NOTE_H;
+function createPage(paperStyle='ruled10'){const s=document.createElement('canvas');s.width=NOTE_W;s.height=NOTE_H;return{stroke:s,undoStack:[],pageTitle:'',paperStyle:PAPER_STYLES[paperStyle]?paperStyle:'ruled10',problemText:'',problemImg:null,problemImgSrc:''};}
+function clonePage(src){ const s=document.createElement('canvas');s.width=NOTE_W;s.height=NOTE_H;s.getContext('2d').drawImage(src.stroke,0,0); const undoStack=src.undoStack.map(u=>{const uc=document.createElement('canvas');uc.width=NOTE_W;uc.height=NOTE_H;uc.getContext('2d').drawImage(u,0,0);return uc;}); return{stroke:s,undoStack,pageTitle:src.pageTitle||'',paperStyle:src.paperStyle||'ruled10',problemText:src.problemText||'',problemImg:src.problemImg||null,problemImgSrc:src.problemImgSrc||''}; }
 function pushUndo(p){const snap=document.createElement('canvas');snap.width=NOTE_W;snap.height=NOTE_H;snap.getContext('2d').drawImage(p.stroke,0,0);p.undoStack.push(snap);if(p.undoStack.length>MAX_UNDO)p.undoStack.shift();}
-function undoStroke(){const p=pages[pageIdx];if(!p.undoStack.length)return;const prev=p.undoStack.pop();const c=p.stroke.getContext('2d');c.clearRect(0,0,NOTE_W,NOTE_H);c.drawImage(prev,0,0);renderNoteBoard();saveNotesAuto();}
+function undoStroke(){const p=pages[pageIdx];if(!p.undoStack.length)return;const prev=p.undoStack.pop();const c=p.stroke.getContext('2d');c.clearRect(0,0,NOTE_W,NOTE_H);c.drawImage(prev,0,0);renderBoard();saveNotesAuto();}
 let pages=[createPage()],pageIdx=0,deletedPageBackup=null,mergedDataUrl='',viewMode='whiteboard',activePen='#0f172a',shapeMode='free',penSizeKey='med',stabilizeOn=true,zoomScale=1.0,panX=0,panY=0,camStream=null,rafId=null,drawing=false,shapeStart=null,shapePreview=null,lastPt=null,smoothPt=null,strokeMoved=false,isStartingCam=false,laserHideTimer=null;
 
-function setShapeMode(mode){shapeMode=['free','line','circle','numberline'].includes(mode)?mode:'free';['free','line','circle','numberline'].forEach(k=>{document.getElementById(`shape-${k}`)?.classList.toggle('active',k===shapeMode);document.getElementById(`fs-shape-${k}`)?.classList.toggle('active',k===shapeMode);});}
-function drawShapeOnContext(ctx,mode,start,end,color,width,dashed=false){if(!start||!end)return;ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';if(dashed)ctx.setLineDash([12,8]);if(mode==='line'){ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(end.x,end.y);ctx.stroke();}else if(mode==='circle'){const r=Math.hypot(end.x-start.x,end.y-start.y);if(r>2){ctx.beginPath();ctx.arc(start.x,start.y,r,0,Math.PI*2);ctx.stroke();}}else if(mode==='numberline'){const x1=Math.min(start.x,end.x),x2=Math.max(start.x,end.x),y=start.y,span=Math.max(80,x2-x1),endX=x1+span;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(endX,y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(endX-18,y-10);ctx.lineTo(endX,y);ctx.lineTo(endX-18,y+10);ctx.stroke();const steps=10,mid=Math.floor(steps/2);ctx.font='bold 20px sans-serif';ctx.textAlign='center';for(let i=0;i<=steps;i++){const tx=x1+(span*i)/steps,tickH=i===mid?18:11;ctx.beginPath();ctx.moveTo(tx,y-tickH);ctx.lineTo(tx,y+tickH);ctx.stroke();ctx.fillText(String(i-mid),tx,y+38);}}ctx.restore();}
-function buildNotesBackupPayload(){return{app:'michi-student-notes',savedAt:new Date().toISOString(),pageIdx,pages:pages.slice(0,12).map(p=>({pageTitle:p.pageTitle||'',paperStyle:p.paperStyle||'ruled7',problemText:p.problemText||'',problemImgSrc:p.problemImgSrc||'',stroke:p.stroke.toDataURL('image/png')}))};}
-function updateStorageSizeLabel(){const el=document.getElementById('noteStorageSize');if(!el)return;try{const raw=localStorage.getItem(NOTE_SAVE_KEY)||'';const kb=Math.round(raw.length/1024);el.textContent=kb>=1024?`保存: ${(kb/1024).toFixed(1)}MB`:`保存: ${kb}KB`;}catch(e){el.textContent='保存: -';}}
-function saveNotesAuto(){try{localStorage.setItem(NOTE_SAVE_KEY,JSON.stringify(buildNotesBackupPayload()));}catch(e){}updateStorageSizeLabel();}
-function applyNotesPayload(parsed){if(!parsed||!Array.isArray(parsed.pages)||!parsed.pages.length)return;pages=parsed.pages.map(item=>{const p=createPage(item.paperStyle||'ruled7');p.pageTitle=item.pageTitle||'';p.problemText=item.problemText||'';p.problemImgSrc=item.problemImgSrc||'';if(item.stroke){const si=new Image();si.onload=()=>{p.stroke.getContext('2d').drawImage(si,0,0);renderNoteBoard();};si.src=item.stroke;}if(item.problemImgSrc){const pi=new Image();pi.onload=()=>{p.problemImg=pi;renderNoteBoard();};pi.src=item.problemImgSrc;}return p;});pageIdx=Math.min(Math.max(0,Number(parsed.pageIdx)||0),pages.length-1);updatePageUI();renderNoteBoard();saveNotesAuto();}
-function loadNotesAuto(){try{const raw=localStorage.getItem(NOTE_SAVE_KEY);if(raw)applyNotesPayload(JSON.parse(raw));}catch(e){}updateStorageSizeLabel();}
-function exportNotesJson(){const blob=new Blob([JSON.stringify(buildNotesBackupPayload())],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`michi_student_notes_${pages.length}p.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function importNotesJson(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{applyNotesPayload(JSON.parse(String(r.result||'')));alert('ノート控を復元しました！');}catch(e){alert('JSON形式が正しくありません');}};r.readAsText(f);ev.target.value='';}
+function setShapeMode(mode){ shapeMode=['free','line','circle','numberline'].includes(mode)?mode:'free'; ['free','line','circle','numberline'].forEach(k=>{ document.getElementById(`shape-${k}`)?.classList.toggle('active',k===shapeMode); document.getElementById(`fs-shape-${k}`)?.classList.toggle('active',k===shapeMode); }); }
+function drawShapeOnContext(ctx,mode,start,end,color,width,dashed=false){
+  if(!start||!end) return; ctx.save(); ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=width; ctx.lineCap='round'; ctx.lineJoin='round'; if(dashed) ctx.setLineDash([12,8]);
+  if(mode==='line'){ ctx.beginPath(); ctx.moveTo(start.x,start.y); ctx.lineTo(end.x,end.y); ctx.stroke(); }
+  else if(mode==='circle'){ const r=Math.hypot(end.x-start.x,end.y-start.y); if(r>2){ ctx.beginPath(); ctx.arc(start.x,start.y,r,0,Math.PI*2); ctx.stroke(); } }
+  else if(mode==='numberline'){ const x1=Math.min(start.x,end.x), x2=Math.max(start.x,end.x), y=start.y, span=Math.max(80,x2-x1), endX=x1+span; ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(endX,y); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(endX-18,y-10); ctx.lineTo(endX,y); ctx.lineTo(endX-18,y+10); ctx.stroke(); const steps=10, mid=Math.floor(steps/2); ctx.font='bold 20px sans-serif'; ctx.textAlign='center'; for(let i=0;i<=steps;i++){ const tx=x1+(span*i)/steps, isZero=i===mid, tickH=isZero?18:11; ctx.beginPath(); ctx.moveTo(tx,y-tickH); ctx.lineTo(tx,y+tickH); ctx.stroke(); ctx.fillText(String(i-mid),tx,y+38); } }
+  ctx.restore();
+}
+function buildNotesBackupPayload(){ return{app:'michi-student-notes',savedAt:new Date().toISOString(),pageIdx,pages:pages.slice(0,12).map(p=>({pageTitle:p.pageTitle||'',paperStyle:p.paperStyle||'ruled10',problemText:p.problemText||'',problemImgSrc:p.problemImgSrc||'',stroke:p.stroke.toDataURL('image/png')}))}; }
+function updateStorageSizeLabel(){ const el=document.getElementById('noteStorageSize'); if(!el) return; try{ const raw=localStorage.getItem(S_NOTE_SAVE_KEY)||''; const kb=Math.round(raw.length/1024); el.textContent=kb>=1024?`保存: ${(kb/1024).toFixed(1)}MB`:`保存: ${kb}KB`; }catch(e){ el.textContent='保存: -'; } }
+function saveNotesAuto(){ try{ localStorage.setItem(S_NOTE_SAVE_KEY,JSON.stringify(buildNotesBackupPayload())); }catch(e){} updateStorageSizeLabel(); }
+function applyNotesPayload(parsed){ if(!parsed||!Array.isArray(parsed.pages)||!parsed.pages.length) return; pages=parsed.pages.map(item=>{ const st=(item.paperStyle==='ruled7')?'ruled10':(item.paperStyle||'ruled10'); const p=createPage(st); p.pageTitle=item.pageTitle||''; p.problemText=item.problemText||''; p.problemImgSrc=item.problemImgSrc||''; if(item.stroke){ const si=new Image(); si.onload=()=>{ p.stroke.getContext('2d').drawImage(si,0,0); renderBoard(); }; si.src=item.stroke; } if(item.problemImgSrc){ const pi=new Image(); pi.onload=()=>{ p.problemImg=pi; renderBoard(); }; pi.src=item.problemImgSrc; } return p; }); pageIdx=Math.min(Math.max(0,Number(parsed.pageIdx)||0),pages.length-1); updatePageUI(); renderBoard(); saveNotesAuto(); }
+function loadNotesAuto(){ try{ const raw=localStorage.getItem(S_NOTE_SAVE_KEY); if(raw) applyNotesPayload(JSON.parse(raw)); }catch(e){} updateStorageSizeLabel(); }
+function exportNotesJson(){ const blob=new Blob([JSON.stringify(buildNotesBackupPayload())],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=`michi_student_notes_${pages.length}p.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+function importNotesJson(ev){ const f=ev.target.files&&ev.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ applyNotesPayload(JSON.parse(String(r.result||''))); alert('ノート控を復元しました！'); }catch(e){ alert('JSON形式が正しくありません'); } }; r.readAsText(f); ev.target.value=''; }
 
 const activePointers=new Map();let pinchStartDist=0,pinchStartZoom=1.0,pinchStartCenter=null,pinchStartPan={x:0,y:0};
-function fitCanvasSize(){const r=noteStage.getBoundingClientRect(),ratio=NOTE_W/NOTE_H;let w=r.width-12,h=w/ratio;if(h>r.height-12){h=r.height-12;w=h*ratio;}zoomLayer.style.width=`${Math.max(220,w)}px`;zoomLayer.style.height=`${Math.max(300,h)}px`;}
+function fitCanvasSize(){const r=boardStage.getBoundingClientRect(),ratio=NOTE_W/NOTE_H;let w=r.width-12,h=w/ratio;if(h>r.height-12){h=r.height-12;w=h*ratio;}zoomLayer.style.width=`${Math.max(220,w)}px`;zoomLayer.style.height=`${Math.max(300,h)}px`;}
 function applyTransform(){fitCanvasSize();zoomScale=Math.max(0.6,Math.min(2.6,Number(zoomScale.toFixed(2))));zoomLayer.style.transform=`translate(${panX}px,${panY}px) scale(${zoomScale})`;document.getElementById('zoomLabel').textContent=`${Math.round(zoomScale*100)}%`;}
 function adjustZoom(d){zoomScale+=d;applyTransform();}
 function resetView(){zoomScale=1.0;panX=0;panY=0;applyTransform();}
-noteStage.addEventListener('wheel',e=>{e.preventDefault();adjustZoom(e.deltaY<0?0.15:-0.15);},{passive:false});
+boardStage.addEventListener('wheel',e=>{e.preventDefault();adjustZoom(e.deltaY<0?0.15:-0.15);},{passive:false});
 window.addEventListener('resize',applyTransform);
 function toggleStabilize(){stabilizeOn=!stabilizeOn;document.getElementById('stabilizeToggle').textContent=`補正:${stabilizeOn?'ON':'OFF'}`;}
-function updateCurrentPageTitle(val){pages[pageIdx].pageTitle=val;renderNoteBoard();saveNotesAuto();}
-function setCurrentPagePaperStyle(style){const p=pages[pageIdx];if(!p)return;p.paperStyle=PAPER_STYLES[style]?style:'ruled7';renderNoteBoard();saveNotesAuto();}
-function syncPaperStyleUI(){const sel=document.getElementById('paperStyleSelect');const p=pages[pageIdx];if(sel&&p)sel.value=p.paperStyle||'ruled7';}
-function updatePageUI(){document.getElementById('pageIndicator').textContent=`${pageIdx+1}/${pages.length}`;document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`;document.getElementById('restorePageBtn').style.display=deletedPageBackup?'inline-block':'none';const ti=document.getElementById('pageTitleInput');if(ti)ti.value=pages[pageIdx].pageTitle||'';syncPaperStyleUI();}
-function addNewPage(){pages.push(createPage(pages[pageIdx]?.paperStyle||'ruled7'));pageIdx=pages.length-1;updatePageUI();renderNoteBoard();saveNotesAuto();}
-function deleteCurrentPage(){const cur=pages[pageIdx];if(pages.length===1){if(!confirm('最後の1ページを白紙にリセットする？'))return;deletedPageBackup={page:clonePage(cur),index:0,wasOnlyPage:true};pages[0]=createPage(cur.paperStyle||'ruled7');pageIdx=0;updatePageUI();renderNoteBoard();saveNotesAuto();return;}if(!confirm(`P.${pageIdx+1} を削除する？`))return;const [removed]=pages.splice(pageIdx,1);deletedPageBackup={page:clonePage(removed),index:pageIdx,wasOnlyPage:false};pageIdx=Math.min(pageIdx,pages.length-1);updatePageUI();renderNoteBoard();saveNotesAuto();}
-function restoreDeletedPage(){if(!deletedPageBackup)return;const{page,index,wasOnlyPage}=deletedPageBackup;if(wasOnlyPage){pages=[clonePage(page)];pageIdx=0;}else{const at=Math.min(index,pages.length);pages.splice(at,0,clonePage(page));pageIdx=at;}deletedPageBackup=null;updatePageUI();renderNoteBoard();saveNotesAuto();}
-function prevPage(){if(pageIdx>0){pageIdx--;updatePageUI();renderNoteBoard();saveNotesAuto();}}
-function nextPage(){if(pageIdx<pages.length-1){pageIdx++;updatePageUI();renderNoteBoard();saveNotesAuto();}}
-function clearCurrentPageStrokes(){const p=pages[pageIdx];pushUndo(p);p.stroke.getContext('2d').clearRect(0,0,NOTE_W,NOTE_H);renderNoteBoard();saveNotesAuto();}
-
-function drawGenkouPaper(ctx,offsetY){const cols=20,rows=16,cell=52,startX=(NOTE_W-cols*cell)/2,startY=offsetY+100;ctx.strokeStyle='#ef4444';ctx.lineWidth=1.6;for(let r=0;r<rows;r++){const y=startY+r*(cell+34);for(let c=0;c<cols;c++)ctx.strokeRect(startX+c*cell,y,cell,cell);}}
+function updateCurrentPageTitle(val){ pages[pageIdx].pageTitle=val; renderBoard(); saveNotesAuto(); }
+function setCurrentPagePaperStyle(style){ const p=pages[pageIdx]; if(!p) return; p.paperStyle=PAPER_STYLES[style]?style:'ruled10'; renderBoard(); saveNotesAuto(); }
+function syncPaperStyleUI(){ const sel=document.getElementById('paperStyleSelect'); const p=pages[pageIdx]; if(sel&&p) sel.value=p.paperStyle||'ruled10'; }
+function updatePageUI(){ document.getElementById('pageIndicator').textContent=`${pageIdx+1}/${pages.length}`; document.getElementById('fsPageIndicator').textContent=`${pageIdx+1}/${pages.length}`; document.getElementById('restorePageBtn').style.display=deletedPageBackup?'inline-block':'none'; const ti=document.getElementById('pageTitleInput'); if(ti) ti.value=pages[pageIdx].pageTitle||''; syncPaperStyleUI(); }
+function addNewPage(){pages.push(createPage(pages[pageIdx]?.paperStyle||'ruled10'));pageIdx=pages.length-1;updatePageUI();renderBoard();saveNotesAuto();}
+function deleteCurrentPage(){ const cur=pages[pageIdx]; if(pages.length===1){ if(!confirm('最後の1ページを白紙にリセットする？')) return; deletedPageBackup={page:clonePage(cur),index:0,wasOnlyPage:true}; pages[0]=createPage(cur.paperStyle||'ruled10'); pageIdx=0; updatePageUI(); renderBoard(); saveNotesAuto(); return; } if(!confirm(`P.${pageIdx+1} を削除する？（あとで「♻ 復元」できます）`)) return; const [removed]=pages.splice(pageIdx,1); deletedPageBackup={page:clonePage(removed),index:pageIdx,wasOnlyPage:false}; pageIdx=Math.min(pageIdx,pages.length-1); updatePageUI(); renderBoard(); saveNotesAuto(); }
+function restoreDeletedPage(){ if(!deletedPageBackup) return; const {page,index,wasOnlyPage}=deletedPageBackup; if(wasOnlyPage){ pages=[clonePage(page)]; pageIdx=0; } else{ const insertAt=Math.min(index,pages.length); pages.splice(insertAt,0,clonePage(page)); pageIdx=insertAt; } deletedPageBackup=null; updatePageUI(); renderBoard(); saveNotesAuto(); }
+function prevPage(){if(pageIdx>0){pageIdx--;updatePageUI();renderBoard();saveNotesAuto();}}
+function nextPage(){if(pageIdx<pages.length-1){pageIdx++;updatePageUI();renderBoard();saveNotesAuto();}}
+function clearCurrentPageStrokes(){const p=pages[pageIdx];pushUndo(p);p.stroke.getContext('2d').clearRect(0,0,NOTE_W,NOTE_H);renderBoard();saveNotesAuto();}
+function renderDataUrlToImage(dataUrl){ return new Promise((resolve,reject)=>{ const img=new Image(); img.onload=()=>resolve(img); img.onerror=reject; img.src=dataUrl; }); }
+async function importPdfPagesToNotes(file){ if(!window.pdfjsLib){ alert('PDF読み込みライブラリを読み込めませんでした'); return; } const baseName=file.name.replace(/\.pdf$/i,''); const buf=await file.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buf}).promise; const numPages=pdf.numPages||1; const startIdx=pageIdx; const createdPages=[]; for(let p=1;p<=numPages;p++){ const pg=await pdf.getPage(p); const vp=pg.getViewport({scale:1.35}); const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height; await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise; const dataUrl=tmp.toDataURL('image/jpeg',0.82); const img=await renderDataUrlToImage(dataUrl); const targetPage=(p===1)?pages[startIdx]:createPage(pages[startIdx]?.paperStyle||'ruled10'); targetPage.problemImg=img; targetPage.problemImgSrc=dataUrl; if(!targetPage.pageTitle) targetPage.pageTitle=`${baseName} P.${p}`; if(p>1) createdPages.push(targetPage); } if(createdPages.length){ pages.splice(startIdx+1,0,...createdPages); } pageIdx=startIdx; switchViewMode('whiteboard'); updatePageUI(); renderBoard(); saveNotesAuto(); if(numPages>1) alert(`PDF ${numPages}ページをノートP.${startIdx+1}〜P.${startIdx+numPages}に取り込みました！`); }
+async function loadProblemFile(ev){ const f=ev.target.files&&ev.target.files[0]; if(!f)return; if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){ await importPdfPagesToNotes(f); ev.target.value=''; return; } const reader=new FileReader(); reader.onload=async()=>{ const dataUrl=String(reader.result||''); const img=await renderDataUrlToImage(dataUrl); pages[pageIdx].problemImg=img; pages[pageIdx].problemImgSrc=dataUrl; if(!pages[pageIdx].pageTitle) pages[pageIdx].pageTitle=f.name.replace(/\.[^.]+$/,''); switchViewMode('whiteboard'); updatePageUI(); renderBoard(); saveNotesAuto(); }; reader.readAsDataURL(f); ev.target.value=''; }
+function drawGenkouPaper(ctx,offsetY){const cols=20,rows=16,cell=52,startX=(NOTE_W-cols*cell)/2,startY=offsetY+100;ctx.strokeStyle='#ef4444';ctx.lineWidth=1.6;for(let r=0;r<rows;r++){const y=startY+r*(cell+34);for(let c=0;c<cols;c++){ctx.strokeRect(startX+c*cell,y,cell,cell);}}}
 function drawTategakiPaper(ctx,offsetY){const step=76,topY=offsetY+90,botY=offsetY+NOTE_H-60;for(let x=64,i=0;x<=NOTE_W-64;x+=step,i++){ctx.strokeStyle=i%5===0?'#94a3b8':'#cbd5e1';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,topY);ctx.lineTo(x,botY);ctx.stroke();}}
 function drawGridPaper(ctx,offsetY){const step=40,startY=offsetY+86,endY=offsetY+NOTE_H-40;ctx.save();for(let x=40,ix=0;x<=NOTE_W-40;x+=step,ix++){ctx.strokeStyle=ix%5===0?'#94a3b8':'#e2e8f0';ctx.lineWidth=ix%5===0?1.6:1;ctx.beginPath();ctx.moveTo(x,startY);ctx.lineTo(x,endY);ctx.stroke();}for(let y=startY,iy=0;y<=endY;y+=step,iy++){ctx.strokeStyle=iy%5===0?'#94a3b8':'#e2e8f0';ctx.lineWidth=iy%5===0?1.6:1;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(NOTE_W-40,y);ctx.stroke();}ctx.restore();}
 function drawEnglish4LinePaper(ctx,offsetY){const blockH=156,gap=46,leftX=56,rightX=NOTE_W-56;let y=offsetY+110;while(y+blockH<NOTE_H-40){[0,blockH*0.33,blockH*0.66,blockH].forEach((dy,idx)=>{ctx.strokeStyle=idx===2?'#ef4444':'#94a3b8';ctx.lineWidth=idx===2?1.8:1.2;ctx.setLineDash(idx===1?[8,6]:[]);ctx.beginPath();ctx.moveTo(leftX,y+dy);ctx.lineTo(rightX,y+dy);ctx.stroke();});ctx.setLineDash([]);y+=blockH+gap;}}
-function drawNotePaper(ctx,pNum,offsetY=0,title='',paperStyle='ruled7'){ctx.fillStyle='#ffffff';ctx.fillRect(0,offsetY,NOTE_W,NOTE_H);const shortLabel=(PAPER_STYLES[paperStyle]||PAPER_STYLES.ruled7).short;ctx.font='bold 22px "Hiragino Sans",sans-serif';ctx.fillStyle='#475569';ctx.fillText(title?`ミチ塾 ノート (${shortLabel})  P.${pNum}｜${title}`:`ミチ塾 ノート (${shortLabel})  P.${pNum}`,128,offsetY+52);if(paperStyle==='genkou'){drawGenkouPaper(ctx,offsetY);return;}if(paperStyle==='tategaki'){drawTategakiPaper(ctx,offsetY);return;}if(paperStyle==='grid5'){drawGridPaper(ctx,offsetY);return;}if(paperStyle==='ruled4'){drawEnglish4LinePaper(ctx,offsetY);return;}ctx.strokeStyle='rgba(239,68,68,0.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(110,offsetY);ctx.lineTo(110,offsetY+NOTE_H);ctx.stroke();for(let i=0;i<ROWS;i++){const y=offsetY+TOP_MARGIN+i*ROW_H;ctx.strokeStyle=(i+1)%5===0?'#94a3b8':'#cbd5e1';ctx.lineWidth=(i+1)%5===0?2:1.2;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(NOTE_W-40,y);ctx.stroke();ctx.fillStyle='#94a3b8';ctx.font='16px sans-serif';ctx.fillText(String(i+1),54,y-8);}}
-function renderPageToContext(ctx,p,pNum,offsetY=0){drawNotePaper(ctx,pNum,offsetY,p.pageTitle||'',p.paperStyle||'ruled7');if(p.problemImg){const iw=NOTE_W-180,ih=Math.min(420,(p.problemImg.height/p.problemImg.width)*iw);ctx.drawImage(p.problemImg,130,offsetY+76,iw,ih);}if(p.problemText){ctx.fillStyle='#0f172a';ctx.font='bold 28px "Hiragino Sans",sans-serif';p.problemText.split('\n').slice(0,4).forEach((ln,i)=>ctx.fillText(`【問】${ln}`,130,offsetY+118+i*42));}ctx.drawImage(p.stroke,0,offsetY);if(offsetY===0&&drawing&&shapeStart&&shapePreview&&shapeMode!=='free'&&activePen!=='eraser'&&activePen!=='pointer')drawShapeOnContext(ctx,shapeMode,shapeStart,shapePreview,activePen,PEN_SIZES[penSizeKey]||PEN_SIZES.med,true);}
-function renderNoteBoard(){renderPageToContext(noteCanvas.getContext('2d'),pages[pageIdx],pageIdx+1,0);}
-function mergeAllPagesNote(){const total=pages.length,merged=document.createElement('canvas');merged.width=NOTE_W;merged.height=NOTE_H*total;const mctx=merged.getContext('2d');const lines=[`【ミチ塾 ノートまとめ】全${total}ページ (${state.name})`];pages.forEach((p,i)=>{renderPageToContext(mctx,p,i+1,i*NOTE_H);lines.push(`P.${i+1}: (${(PAPER_STYLES[p.paperStyle]||PAPER_STYLES.ruled7).short}) ${p.pageTitle?`[${p.pageTitle}] `:''}${p.problemText||''}`);});mergedDataUrl=merged.toDataURL('image/jpeg',0.72);const img=document.getElementById('mergedNotePreview');img.src=mergedDataUrl;img.style.display='block';document.getElementById('summaryTitle').textContent=`📚 全${total}ページまとめ`;document.getElementById('summaryText').value=lines.join('\n');document.getElementById('summaryPanel').classList.add('show');}
-function downloadMergedNote(){if(!mergedDataUrl)mergeAllPagesNote();const a=document.createElement('a');a.href=mergedDataUrl;a.download=`michi_student_summary_${pages.length}p.jpg`;a.click();}
-function copySummaryText(){const ta=document.getElementById('summaryText');if(!ta.value)return;navigator.clipboard?.writeText(ta.value).then(()=>alert('コピーしました！')).catch(()=>{ta.select();document.execCommand('copy');alert('コピーしました！');});}
-function closeSummaryPanel(){document.getElementById('summaryPanel').classList.remove('show');}
-function renderDataUrlToImage(u){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>res(img);img.onerror=rej;img.src=u;});}
-async function loadNoteFile(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){if(!window.pdfjsLib)return;const buf=await f.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;const startIdx=pageIdx;const created=[];for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const vp=pg.getViewport({scale:1.3});const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height;await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;const du=tmp.toDataURL('image/jpeg',0.8);const img=await renderDataUrlToImage(du);const tp=p===1?pages[startIdx]:createPage(pages[startIdx]?.paperStyle||'ruled7');tp.problemImg=img;tp.problemImgSrc=du;if(p>1)created.push(tp);}if(created.length)pages.splice(startIdx+1,0,...created);pageIdx=startIdx;switchViewMode('whiteboard');updatePageUI();renderNoteBoard();saveNotesAuto();ev.target.value='';return;}const r=new FileReader();r.onload=async()=>{const du=String(r.result||'');const img=await renderDataUrlToImage(du);pages[pageIdx].problemImg=img;pages[pageIdx].problemImgSrc=du;switchViewMode('whiteboard');updatePageUI();renderNoteBoard();saveNotesAuto();};r.readAsDataURL(f);ev.target.value='';}
+function drawNotePaper(ctx,pNum,offsetY=0,title='',paperStyle='ruled10'){
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,offsetY,NOTE_W,NOTE_H);
+  const shortLabel=(PAPER_STYLES[paperStyle]||PAPER_STYLES.ruled10).short;
+  ctx.font='bold 22px "Hiragino Sans",sans-serif';ctx.fillStyle='#475569';
+  const headText=title?`ミチ塾 ノート (${shortLabel}・${ROWS}行)  P.${pNum}｜${title}`:`ミチ塾 ノート (${shortLabel}・${ROWS}行)  P.${pNum}`;
+  ctx.fillText(headText,128,offsetY+52);
+  if(paperStyle==='genkou'){ drawGenkouPaper(ctx,offsetY); return; }
+  if(paperStyle==='tategaki'){ drawTategakiPaper(ctx,offsetY); return; }
+  if(paperStyle==='grid5'){ drawGridPaper(ctx,offsetY); return; }
+  if(paperStyle==='ruled4'){ drawEnglish4LinePaper(ctx,offsetY); return; }
+  ctx.strokeStyle='rgba(239,68,68,0.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(110,offsetY);ctx.lineTo(110,offsetY+NOTE_H);ctx.stroke();
+  for(let i=0;i<ROWS;i++){const y=offsetY+TOP_MARGIN+i*ROW_H;ctx.strokeStyle=(i+1)%5===0?'#94a3b8':'#cbd5e1';ctx.lineWidth=(i+1)%5===0?2:1.2;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(NOTE_W-40,y);ctx.stroke();ctx.fillStyle='#94a3b8';ctx.font='16px sans-serif';ctx.fillText(String(i+1),54,y-8);}
+}
+function renderPageToContext(ctx,p,pNum,offsetY=0){ drawNotePaper(ctx,pNum,offsetY,p.pageTitle||'',p.paperStyle||'ruled10'); if(p.problemImg){const iw=NOTE_W-180,ih=Math.min(420,(p.problemImg.height/p.problemImg.width)*iw);ctx.drawImage(p.problemImg,130,offsetY+76,iw,ih);} if(p.problemText){ctx.fillStyle='#0f172a';ctx.font='bold 28px "Hiragino Sans",sans-serif';ctx.fillText(`【問】${p.problemText}`,130,offsetY+118);} ctx.drawImage(p.stroke,0,offsetY); if(offsetY===0 && drawing && shapeStart && shapePreview && shapeMode!=='free' && activePen!=='eraser' && activePen!=='pointer'){ drawShapeOnContext(ctx,shapeMode,shapeStart,shapePreview,activePen,PEN_SIZES[penSizeKey]||PEN_SIZES.med,true); } }
+function renderBoard(){renderPageToContext(boardCanvas.getContext('2d'),pages[pageIdx],pageIdx+1,0);}
+function mergeAllPagesNote(showPanel=true){ const total=pages.length; const merged=document.createElement('canvas'); merged.width=NOTE_W; merged.height=NOTE_H*total; const mctx=merged.getContext('2d'); const lines=[`【ミチ塾 ノートまとめ】全${total}ページ (${sState.studentName||'生徒A'})`]; pages.forEach((p,idx)=>{ renderPageToContext(mctx,p,idx+1,idx*NOTE_H); const tLabel=p.pageTitle?`[${p.pageTitle}] `:''; const qLabel=p.problemText?`【問】${p.problemText}`:'（手書きノート）'; lines.push(`P.${idx+1}: ${tLabel}${qLabel}`); }); mergedDataUrl=merged.toDataURL('image/jpeg',0.7); if(showPanel){ const img=document.getElementById('savedBoardPreview'); img.src=mergedDataUrl; img.style.display='block'; document.getElementById('summaryTitle').textContent=`📚 全${total}ページまとめ`; document.getElementById('summaryText').value=lines.join('\n'); document.getElementById('summaryPanel').classList.add('show'); } }
+function downloadMergedNote(){ if(!mergedDataUrl) mergeAllPagesNote(true); const a=document.createElement('a'); a.href=mergedDataUrl; a.download=`michi_note_summary_${pages.length}p.jpg`; a.click(); }
+function copySummaryText(){ const ta=document.getElementById('summaryText'); if(!ta.value) return; navigator.clipboard?.writeText(ta.value).then(()=>alert('まとめメモをコピーしました！')).catch(()=>{ta.select();document.execCommand('copy');alert('まとめメモをコピーしました！');}); }
+function closeSummaryPanel(){ document.getElementById('summaryPanel').classList.remove('show'); }
 function showLaser(x,y){clearTimeout(laserHideTimer);laserDot.style.left=`${x}px`;laserDot.style.top=`${y}px`;laserDot.style.display='block';laserHideTimer=setTimeout(()=>laserDot.style.display='none',1200);}
-function getPoint(e){const r=noteCanvas.getBoundingClientRect();return{x:((e.clientX-r.left)/Math.max(1,r.width))*NOTE_W,y:((e.clientY-r.top)/Math.max(1,r.height))*NOTE_H};}
+function getPoint(e){const r=boardCanvas.getBoundingClientRect();return{x:((e.clientX-r.left)/Math.max(1,r.width))*NOTE_W,y:((e.clientY-r.top)/Math.max(1,r.height))*NOTE_H};}
 function getPinchMetrics(){const pts=Array.from(activePointers.values());if(pts.length<2)return null;return{dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2}};}
-noteStage.addEventListener('pointerdown',e=>{activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2){drawing=false;shapeStart=null;shapePreview=null;lastPt=null;smoothPt=null;laserDot.style.display='none';const m=getPinchMetrics();if(m){pinchStartDist=m.dist;pinchStartZoom=zoomScale;pinchStartCenter=m.center;pinchStartPan={x:panX,y:panY};}return;}if(activePen==='pointer'){showLaser(e.clientX,e.clientY);return;}const pt=getPoint(e);pushUndo(pages[pageIdx]);drawing=true;lastPt=pt;smoothPt=pt;strokeMoved=false;if(shapeMode!=='free'&&activePen!=='eraser'){shapeStart=pt;shapePreview=pt;}else{shapeStart=null;shapePreview=null;}});
-noteStage.addEventListener('pointermove',e=>{if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2&&pinchStartDist>0&&pinchStartCenter){const m=getPinchMetrics();if(!m)return;zoomScale=pinchStartZoom*(m.dist/pinchStartDist);panX=pinchStartPan.x+(m.center.x-pinchStartCenter.x);panY=pinchStartPan.y+(m.center.y-pinchStartCenter.y);applyTransform();return;}if(activePen==='pointer'&&activePointers.has(e.pointerId)){showLaser(e.clientX,e.clientY);return;}if(!drawing||!lastPt)return;const rawPt=getPoint(e);if(shapeStart&&shapeMode!=='free'&&activePen!=='eraser'){shapePreview=rawPt;strokeMoved=true;if(viewMode==='whiteboard')renderNoteBoard();return;}const alpha=stabilizeOn?0.35:1.0;const pt=smoothPt?{x:smoothPt.x+(rawPt.x-smoothPt.x)*alpha,y:smoothPt.y+(rawPt.y-smoothPt.y)*alpha}:rawPt;if(stabilizeOn&&Math.hypot(pt.x-lastPt.x,pt.y-lastPt.y)<2.2)return;smoothPt=pt;strokeMoved=true;const sctx=pages[pageIdx].stroke.getContext('2d'),bw=PEN_SIZES[penSizeKey]||PEN_SIZES.med;sctx.save();if(activePen==='eraser'){sctx.globalCompositeOperation='destination-out';sctx.lineWidth=bw*6.5;}else{sctx.globalCompositeOperation='source-over';sctx.strokeStyle=activePen;sctx.lineWidth=bw;}sctx.lineCap='round';sctx.lineJoin='round';sctx.beginPath();sctx.moveTo(lastPt.x,lastPt.y);sctx.lineTo(pt.x,pt.y);sctx.stroke();sctx.restore();lastPt=pt;if(viewMode==='whiteboard')renderNoteBoard();});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>noteStage.addEventListener(ev,e=>{activePointers.delete(e.pointerId);if(activePointers.size<2){pinchStartDist=0;pinchStartCenter=null;}if(drawing&&shapeStart&&shapePreview&&shapeMode!=='free'&&activePen!=='eraser'){drawShapeOnContext(pages[pageIdx].stroke.getContext('2d'),shapeMode,shapeStart,shapePreview,activePen,PEN_SIZES[penSizeKey]||PEN_SIZES.med,false);strokeMoved=true;}if(drawing&&!strokeMoved&&pages[pageIdx].undoStack.length)pages[pageIdx].undoStack.pop();if(drawing&&strokeMoved)saveNotesAuto();drawing=false;shapeStart=null;shapePreview=null;lastPt=null;smoothPt=null;strokeMoved=false;if(viewMode==='whiteboard')renderNoteBoard();}));
-function toggleFullscreenNote(){document.body.classList.toggle('note-fullscreen');laserDot.style.display='none';setTimeout(applyTransform,50);}
-function switchViewMode(mode){viewMode=mode;document.getElementById('tab-camera').className=mode==='camera'?'btn btn-blue active':'btn btn-sub';document.getElementById('tab-whiteboard').className=mode==='whiteboard'?'btn btn-blue active':'btn btn-sub';document.getElementById('pipCam').classList.toggle('show',mode==='whiteboard'&&!!camStream);if(mode==='whiteboard')renderNoteBoard();}
+boardStage.addEventListener('pointerdown',e=>{ activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(activePointers.size>=2){drawing=false;shapeStart=null;shapePreview=null;lastPt=null;smoothPt=null;laserDot.style.display='none';const m=getPinchMetrics();if(m){pinchStartDist=m.dist;pinchStartZoom=zoomScale;pinchStartCenter=m.center;pinchStartPan={x:panX,y:panY};}return;} if(activePen==='pointer'){showLaser(e.clientX,e.clientY);return;} const pt=getPoint(e); pushUndo(pages[pageIdx]); drawing=true; lastPt=pt; smoothPt=pt; strokeMoved=false; if(shapeMode!=='free' && activePen!=='eraser'){ shapeStart=pt; shapePreview=pt; } else { shapeStart=null; shapePreview=null; } });
+boardStage.addEventListener('pointermove',e=>{ if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(activePointers.size>=2&&pinchStartDist>0&&pinchStartCenter){const m=getPinchMetrics();if(!m)return;zoomScale=pinchStartZoom*(m.dist/pinchStartDist);panX=pinchStartPan.x+(m.center.x-pinchStartCenter.x);panY=pinchStartPan.y+(m.center.y-pinchStartCenter.y);applyTransform();return;} if(activePen==='pointer'&&activePointers.has(e.pointerId)){showLaser(e.clientX,e.clientY);return;} if(!drawing||!lastPt)return; const rawPt=getPoint(e); if(shapeStart && shapeMode!=='free' && activePen!=='eraser'){ shapePreview=rawPt; strokeMoved=true; if(viewMode==='whiteboard') renderBoard(); return; } const alpha=stabilizeOn?0.35:1.0; const pt=smoothPt?{x:smoothPt.x+(rawPt.x-smoothPt.x)*alpha,y:smoothPt.y+(rawPt.y-smoothPt.y)*alpha}:rawPt; if(stabilizeOn&&Math.hypot(pt.x-lastPt.x,pt.y-lastPt.y)<2.2)return; smoothPt=pt; strokeMoved=true; const sctx=pages[pageIdx].stroke.getContext('2d'),bw=PEN_SIZES[penSizeKey]||PEN_SIZES.med; sctx.save(); if(activePen==='eraser'){sctx.globalCompositeOperation='destination-out';sctx.lineWidth=bw*6.5;} else{sctx.globalCompositeOperation='source-over';sctx.strokeStyle=activePen;sctx.lineWidth=bw;} sctx.lineCap='round';sctx.lineJoin='round';sctx.beginPath();sctx.moveTo(lastPt.x,lastPt.y);sctx.lineTo(pt.x,pt.y);sctx.stroke();sctx.restore(); lastPt=pt;if(viewMode==='whiteboard')renderBoard(); });
+['pointerup','pointercancel','pointerleave'].forEach(ev=>boardStage.addEventListener(ev,e=>{ activePointers.delete(e.pointerId); if(activePointers.size<2){pinchStartDist=0;pinchStartCenter=null;} if(drawing && shapeStart && shapePreview && shapeMode!=='free' && activePen!=='eraser'){ drawShapeOnContext(pages[pageIdx].stroke.getContext('2d'),shapeMode,shapeStart,shapePreview,activePen,PEN_SIZES[penSizeKey]||PEN_SIZES.med,false); strokeMoved=true; } if(drawing&&!strokeMoved&&pages[pageIdx].undoStack.length)pages[pageIdx].undoStack.pop(); if(drawing&&strokeMoved)saveNotesAuto(); drawing=false;shapeStart=null;shapePreview=null;lastPt=null;smoothPt=null;strokeMoved=false; if(viewMode==='whiteboard')renderBoard(); }));
+function toggleFullscreenBoard(){document.body.classList.toggle('board-fullscreen');laserDot.style.display='none';setTimeout(applyTransform,50);}
+function openBoardScreen(){showScreen('cameraScreen');}
+function switchViewMode(mode){viewMode=mode;document.getElementById('tab-camera').className=mode==='camera'?'btn btn-blue active':'btn btn-sub';document.getElementById('tab-whiteboard').className=mode==='whiteboard'?'btn btn-blue active':'btn btn-sub';document.getElementById('pipCam').classList.toggle('show',mode==='whiteboard'&&!!camStream);if(mode==='whiteboard')renderBoard();}
 function setPen(pen){activePen=pen;const map={'#0f172a':'black','#dc2626':'red','#2563eb':'blue','eraser':'eraser','pointer':'pointer'};Object.values(map).forEach(k=>{document.getElementById(`pen-${k}`)?.classList.remove('active');document.getElementById(`fs-pen-${k}`)?.classList.remove('active');});const k=map[pen];if(k){document.getElementById(`pen-${k}`)?.classList.add('active');document.getElementById(`fs-pen-${k}`)?.classList.add('active');}if(pen!=='pointer')laserDot.style.display='none';}
 function setPenSize(sk){penSizeKey=PEN_SIZES[sk]?sk:'med';['thin','med','thick'].forEach(k=>{document.getElementById(`size-${k}`)?.classList.remove('active');document.getElementById(`fs-size-${k}`)?.classList.remove('active');});document.getElementById(`size-${penSizeKey}`)?.classList.add('active');document.getElementById(`fs-size-${penSizeKey}`)?.classList.add('active');}
-async function startNoteCamera(){if(isStartingCam)return;isStartingCam=true;const v=document.getElementById('camVideo');try{stopNoteCamera(false);camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=camStream;await v.play();document.getElementById('pipCam').classList.toggle('show',viewMode==='whiteboard');loopCameraNote();}catch(e){alert(`カメラ失敗: ${e.message||e}`);}finally{isStartingCam=false;}}
-function stopNoteCamera(refresh=true){if(rafId){cancelAnimationFrame(rafId);rafId=null;}if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}const v=document.getElementById('camVideo');if(v){v.pause();v.srcObject=null;}document.getElementById('pipCam').classList.remove('show');if(refresh&&viewMode==='whiteboard')renderNoteBoard();}
-function loopCameraNote(){const v=document.getElementById('camVideo');if(!camStream){rafId=null;return;}if(viewMode==='camera'&&v.readyState>=2){const ctx=noteCanvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,NOTE_W,NOTE_H);ctx.drawImage(v,0,0,NOTE_W,NOTE_H);ctx.drawImage(pages[pageIdx].stroke,0,0);}rafId=requestAnimationFrame(loopCameraNote);}
+async function startBoardCamera(){if(isStartingCam)return;isStartingCam=true;const v=document.getElementById('camVideo');try{stopBoardCamera(false);camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=camStream;await v.play();document.getElementById('pipCam').classList.toggle('show',viewMode==='whiteboard');loopCameraBoard();}catch(e){alert(`カメラ失敗: ${e.message||e}`);}finally{isStartingCam=false;}}
+function stopBoardCamera(refresh=true){if(rafId){cancelAnimationFrame(rafId);rafId=null;}if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}const v=document.getElementById('camVideo');if(v){v.pause();v.srcObject=null;}document.getElementById('pipCam').classList.remove('show');if(refresh&&viewMode==='whiteboard')renderBoard();}
+function loopCameraBoard(){const v=document.getElementById('camVideo');if(!camStream){rafId=null;return;}if(viewMode==='camera'&&v.readyState>=2){const ctx=boardCanvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,NOTE_W,NOTE_H);ctx.drawImage(v,0,0,NOTE_W,NOTE_H);ctx.drawImage(pages[pageIdx].stroke,0,0);}rafId=requestAnimationFrame(loopCameraBoard);}
+function saveStudentBoard(){if(viewMode==='whiteboard')renderBoard();mergedDataUrl=boardCanvas.toDataURL('image/jpeg',0.75);const img=document.getElementById('savedBoardPreview');img.src=mergedDataUrl;img.style.display='block';alert('保存しました！');}
 
-/* PeerJS 同期 */
-let peer=null,dataConn=null,localAudioStream=null,isMuted=false;
-function updateConnCountUI(){const el=document.getElementById('connCountBadge');if(el)el.textContent=`接続中: ${dataConn&&dataConn.open?1:0}人`;}
-function flushOutbox(){if(!dataConn||!dataConn.open||!pendingOutbox.length)return;let c=0;while(pendingOutbox.length){dataConn.send(pendingOutbox.shift());c++;}pushSyncLog('再送',`未送信キュー ${c}件を送信完了`);}
-function sendToTeacher(payload,label=''){if(dataConn&&dataConn.open){dataConn.send(payload);flushOutbox();pushSyncLog('送信',label||payload.type);}else{pendingOutbox.push(payload);pushSyncLog('待機キュー',`${label||payload.type}（残り${pendingOutbox.length}件）`);}}
-function requestSyncNow(){sendToTeacher({type:'sync_request'},'同期リクエスト');}
-function handleTeacherSync(payload){
-  if(!payload||!payload.type)return;
-  if(payload.type==='sync_state'){
-    state.teachers=payload.teachers||[]; state.students=payload.students||[]; state.homeworks=payload.homeworks||[]; state.dmThreads=payload.dmThreads||state.dmThreads; state.resetCodes=payload.resetCodes||state.resetCodes;
-    if((payload.revokedStudents||[]).includes(state.name)){alert('管理人により登録が取り消されました。');logoutStudent();return;}
-    saveState(); updateConnCountUI(); pushSyncLog('受信','名簿・課題・DM同期');
-    if(document.getElementById('dmScreen').classList.contains('active'))renderDMView();
-    if(document.getElementById('hwScreen').classList.contains('active'))renderHomeworkStudent();
-  }else if(payload.type==='dm'&&payload.msg){
-    const m=payload.msg;const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName);state.dmThreads[k]=state.dmThreads[k]||[];state.dmThreads[k].push(m);
-    const isForMe=!state.name||(m.toRole==='student'&&m.toName===state.name);
-    const isOpen=document.getElementById('dmScreen').classList.contains('active')&&state.dmTarget.role===m.fromRole&&state.dmTarget.name===m.fromName;
-    if(isForMe&&!isOpen){const uk=peerKey(m.fromRole,m.fromName);state.dmUnread[uk]=(Number(state.dmUnread[uk])||0)+1;}
-    saveState();updateHomeDmUnreadBadge();if(document.getElementById('dmScreen').classList.contains('active'))renderDMView();
-  }else if(payload.type==='roster_revoke'&&payload.role==='student'&&payload.targetName===state.name){alert('管理人により登録が取り消されました。');logoutStudent();}
-}
-async function connectStudentRoom(){
-  const room=document.getElementById('roomInput').value.trim();if(!room){alert('合言葉を入力してね');return;}
-  state.room=room;saveState();
-  if(peer)peer.destroy();dataConn=null;updateConnCountUI();
-  localAudioStream=null;let micOk=false;
-  try{localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});micOk=true;}catch(e){pushSyncLog('マイクなし',e.message||e);}
-  peer=new Peer();
+/* PeerJS 同期（ワンタップ再接続＋未読更新） */
+let peer=null,localAudioStream=null,teacherConn=null,isMuted=false;
+function requestManualSync(){ const me=currentStudent(); sendSynced(teacherConn,{type:'register_student',studentName:sState.studentName,account:me},'生徒名簿登録'); flushOutbox(teacherConn,'再送'); if(teacherConn&&teacherConn.open){ teacherConn.send({type:'sync_request'}); pushSyncLog('送信','sync_request'); } }
+async function joinVoiceRoom(){
+  const room=document.getElementById('roomIdInput').value.trim(); const me=currentStudent(); if(!room){alert('合言葉を入力してね');return;}
+  if(peer) peer.destroy(); teacherConn=null; localAudioStream=null; let micOk=false;
+  try{ localAudioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}); micOk=true; }catch(e){ pushSyncLog('マイクなし',e.message||e); }
+  peer=new Peer(`michi-student-${room}-${me?me.id:'guest'}-${Math.floor(Math.random()*999)}`);
   peer.on('open',()=>{
-    const hostId=`michi-teacher-${room}`;
-    dataConn=peer.connect(hostId);
-    dataConn.on('open',()=>{updateConnCountUI();document.getElementById('syncBadge').textContent='同期オン';flushOutbox();const acc=currentAccount();sendToTeacher({type:'register_student',studentName:state.name,account:acc?{id:acc.id,name:acc.name,room}:null},`生徒登録:${state.name}`);});
-    dataConn.on('data',handleTeacherSync);
-    dataConn.on('close',()=>{updateConnCountUI();document.getElementById('syncBadge').textContent='切断';});
-    if(localAudioStream){const call=peer.call(hostId,localAudioStream);call.on('stream',rs=>{document.getElementById('remoteAudio').srcObject=rs;document.getElementById('callStatus').textContent='🟢 先生と通話中！';});}
-    document.getElementById('callStatus').textContent=micOk?'🟡 接続中・通話可':'🟡 接続中・同期のみ';
-    document.getElementById('muteBtn').style.display=micOk?'inline-block':'none';
+    document.getElementById('syncBadge').textContent='同期オン'; document.getElementById('callStatus').textContent=micOk?'🟡 接続中・通話可':'🟡 接続中・同期のみ（マイクOFF）'; pushSyncLog('接続',`合言葉:${room} へ接続試行 (mic:${micOk?'ON':'OFF'})`);
+    const targetId=`michi-teacher-${room}`;
+    if(localAudioStream){ const call=peer.call(targetId,localAudioStream); call.on('stream',rs=>{document.getElementById('remoteAudio').srcObject=rs;document.getElementById('callStatus').textContent='🟢 先生と通話中！';}); }
+    teacherConn=peer.connect(targetId);
+    teacherConn.on('open',()=>{ pushSyncLog('接続','先生DC接続完了'); requestManualSync(); });
+    teacherConn.on('data',p=>{
+      if(!p) return;
+      if(p.type==='sync_state'){
+        const revT=new Set(p.revokedTeachers||[]), revS=new Set(p.revokedStudents||[]);
+        const baseT=(sState.teachers||[]).filter(t=>!revT.has(t)), baseS=(sState.students||[]).filter(s=>!revS.has(s));
+        const merged=mergeRoster(baseT,baseS,p.teachers||[],p.students||[]);
+        sState.teachers=merged.teachers.filter(t=>!revT.has(t)); sState.students=merged.students.filter(s=>!revS.has(s));
+        sState.homeworks=p.homeworks||[]; sState.dmThreads=p.dmThreads||{}; if(p.resetCodes) sAuth.resetCodes=p.resetCodes;
+        saveSAuth(); saveSData(); renderHomeworkStudent(); renderStudentDM(); pushSyncLog('受信',`名簿同期(先生${sState.teachers.length}・生徒${sState.students.length})`);
+      }else if(p.type==='reset_code_issued'&&p.entry){ sAuth.resetCodes.unshift(p.entry); saveSAuth(); pushSyncLog('受信','仮リセットコード'); }
+      else if(p.type==='homework_create'&&p.homework){ sState.homeworks=[p.homework,...(sState.homeworks||[]).filter(h=>h.id!==p.homework.id)]; saveSData(); renderHomeworkStudent(); pushSyncLog('受信',`課題:${p.homework.title}`); }
+      else if(p.type==='homework_grade'){ const hw=(sState.homeworks||[]).find(h=>h.id===p.hwId); if(hw){ hw.submissions=hw.submissions||{}; hw.submissions[p.studentName]=Object.assign(hw.submissions[p.studentName]||{}, {grade:p.grade}); saveSData(); renderHomeworkStudent(); pushSyncLog('受信',`採点:${p.studentName}`); } }
+      else if(p.type==='dm'&&p.msg){
+        const m=p.msg; const k=dmKey(m.fromRole,m.fromName,m.toRole,m.toName); sState.dmThreads[k]=sState.dmThreads[k]||[]; sState.dmThreads[k].push(m);
+        const meName=sState.studentName||'生徒A';
+        const isForMe=(m.toRole==='student'&&m.toName===meName);
+        const isOpenNow=document.getElementById('dmScreen').classList.contains('active') && sState.dmTarget.role===m.fromRole && sState.dmTarget.name===m.fromName;
+        if(isForMe && !isOpenNow){ const uk=peerKey(m.fromRole,m.fromName); sState.dmUnread[uk]=(Number(sState.dmUnread[uk])||0)+1; }
+        saveSData(); updateHomeDmUnreadBadge();
+        if(document.getElementById('dmScreen').classList.contains('active')) renderStudentDM();
+        pushSyncLog('受信',`DM from ${m.fromName}`);
+      }else if(p.type==='roster_revoke'){
+        pushSyncLog('受信',`登録取消:${p.role}:${p.targetName||p.targetId}`);
+        if(p.role==='teacher'&&p.targetName){ sState.teachers=(sState.teachers||[]).filter(t=>t!==p.targetName); if(sState.dmTarget.role==='teacher'&&sState.dmTarget.name===p.targetName){ sState.dmTarget={role:'teacher',name:sState.teachers[0]||''}; } saveSData(); renderStudentDM(); }
+        else if(p.role==='student'){ const meCur=currentStudent(); const isSelf=(meCur&&(meCur.id===p.targetId||meCur.name===p.targetName))||(sState.studentName===p.targetName); sState.students=(sState.students||[]).filter(s=>s!==p.targetName); if(isSelf){ if(meCur&&sAuth.students[meCur.id]) delete sAuth.students[meCur.id]; sAuth.sessionId=null; saveSAuth(); saveSData(); stopBoardCamera(false); if(peer){ peer.destroy(); peer=null; } document.getElementById('syncBadge').textContent='同期オフ'; alert('管理人により生徒登録が取り消されました。'); showScreen('authScreen'); return; } saveSData(); renderStudentDM(); }
+      }
+    });
+    teacherConn.on('close',()=>{ document.getElementById('syncBadge').textContent='同期オフ'; pushSyncLog('切断','先生DC切断'); });
   });
+  peer.on('disconnected',()=>{ document.getElementById('syncBadge').textContent='再接続待ち'; pushSyncLog('切断','Peer切断→再接続可'); });
+  peer.on('error',err=>pushSyncLog('エラー',err.type));
+  document.getElementById('muteBtn').style.display=micOk?'inline-block':'none';
 }
-function reconnectStudentRoom(){pushSyncLog('再接続','先生ルームへ再接続中');connectStudentRoom();}
-function toggleMute(){if(!localAudioStream)return;isMuted=!isMuted;localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);document.getElementById('muteBtn').textContent=isMuted?'音声ON':'消音';}
+function reconnectStudentRoom(){ pushSyncLog('再接続','先生ルームへ再接続中'); joinVoiceRoom(); }
+function toggleMute(){if(!localAudioStream)return;isMuted=!isMuted;localAudioStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);document.getElementById('muteBtn').textContent=isMuted?'ミュート解除':'ミュート';}
 
-loadAll();
+loadStudent();
 loadNotesAuto();
-setPen('#0f172a');setShapeMode('free');setPenSize('med');updatePageUI();updateStorageSizeLabel();renderNoteBoard();
+setPen('#0f172a'); setShapeMode('free'); setPenSize('med'); updatePageUI(); updateStorageSizeLabel(); renderBoard();
 </script>
 </body>
 </html>
